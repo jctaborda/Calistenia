@@ -45,7 +45,7 @@ export async function renderBuilderView() {
       const exercise = exercises.find(e => String(e.id) === String(ex.exerciseId));
       return {
         ...ex,
-        name: exercise ? exercise.name : 'Unknown Exercise'
+        name: exercise ? exercise.name : t('builder.unknown_exercise')
       };
     });
 
@@ -54,7 +54,7 @@ export async function renderBuilderView() {
       const exercise = exercises.find(e => String(e.id) === String(ex.exerciseId));
       return {
         ...ex,
-        name: exercise ? exercise.name : 'Unknown Exercise'
+        name: exercise ? exercise.name : t('builder.unknown_exercise')
       };
     });
 
@@ -63,7 +63,7 @@ export async function renderBuilderView() {
       const exercise = exercises.find(e => String(e.id) === String(ex.exerciseId));
       return {
         ...ex,
-        name: exercise ? exercise.name : 'Unknown Exercise'
+        name: exercise ? exercise.name : t('builder.unknown_exercise')
       };
     });
   } else if (editingModule && editingModule.module && Array.isArray(editingModule.module.exercises)) {
@@ -91,7 +91,7 @@ export async function renderBuilderView() {
       let exerciseName = ex.name;
       if (!exerciseName) {
         const exercise = exercises.find(e => String(e.id) === String(ex.exerciseId));
-        exerciseName = exercise ? exercise.name : 'Unknown Exercise';
+        exerciseName = exercise ? exercise.name : t('builder.unknown_exercise');
       }
 
       const weightValue = ex.weight || 0;
@@ -103,10 +103,10 @@ export async function renderBuilderView() {
             <span class="exercise-name">${escapeHtml(exerciseName)}</span>
           </div>
           <div class="exercise-form-grid">
-            <label>Sets: <input type="number" min="1" max="10" value="${ex.sets}" data-section="${sectionKey}" data-index="${index}" data-field="sets"></label>
-            <label>Reps: <input type="number" min="1" max="50" value="${ex.reps}" data-section="${sectionKey}" data-index="${index}" data-field="reps"></label>
-            <label>Rest (s): <input type="number" min="15" max="300" step="15" value="${ex.restTime}" data-section="${sectionKey}" data-index="${index}" data-field="restTime"></label>
-            <label>Wt: <input type="number" min="0" max="500" step="0.5" value="${weightValue}" data-section="${sectionKey}" data-index="${index}" data-field="weight" class="weight-input"></label>
+            <label>${t('builder.sets')}: <input type="number" min="1" max="10" value="${ex.sets}" data-section="${sectionKey}" data-index="${index}" data-field="sets"></label>
+            <label>${t('builder.reps')}: <input type="number" min="1" max="50" value="${ex.reps}" data-section="${sectionKey}" data-index="${index}" data-field="reps"></label>
+            <label>${t('builder.rest')}: <input type="number" min="15" max="300" step="15" value="${ex.restTime}" data-section="${sectionKey}" data-index="${index}" data-field="restTime"></label>
+            <label>${t('builder.weight_label')} <input type="number" min="0" max="500" step="0.5" value="${weightValue}" data-section="${sectionKey}" data-index="${index}" data-field="weight" class="weight-input"></label>
             <button type="button" class="btn btn-danger remove-btn" data-section="${sectionKey}" data-remove="${index}">${t('builder.remove')}</button>
           </div>
         </div>
@@ -154,7 +154,7 @@ export async function renderBuilderView() {
           <div class="form-group">
             <label for="routine-category">${t('builder.category')}</label>
             <select id="routine-category" name="category" class="input-accent">
-              <option value="">Select Category...</option>
+              <option value="">${t('builder.select_category')}</option>
               ${categories.map(cat => `
                 <option value="${cat.id}" ${isEditingRoutine && String(editingRoutine.routine?.category) === String(cat.id) ? 'selected' : ''}>
                   ${cat.name}
@@ -276,7 +276,7 @@ export async function renderBuilderView() {
         ${createNewRoutine || isEditingRoutine ? '</div>' : ''}
 
         <div class="card margin-bottom-1 scrollable-exercise-list">
-          <h3>${t('builder.available_exercises')} (${exercises.length} exercises)</h3>
+          <h3>${t('builder.available_exercises')} (${t('builder.exercises_count', { count: exercises.length })})</h3>
           <input 
             type="text" 
             id="available-exercise-filter" 
@@ -371,19 +371,19 @@ export async function renderBuilderView() {
           const targetList = section === 'warmup' ? selectedWarmup :
             section === 'cooldown' ? selectedCooldown : selectedExercises;
           const exerciseId = targetList[index].exerciseId;
-          const exerciseName = targetList[index].name || `Exercise ${index + 1}`;
+          const exerciseName = targetList[index].name || t('builder.exercise_fallback', { number: index + 1 });
 
           const modal = document.createElement('div');
           modal.className = 'modal';
           modal.innerHTML = `
             <div class="modal-content max-w-400">
-              <h2>Remove Exercise</h2>
+              <h2>${t('builder.remove_exercise_title')}</h2>
               <div class="modal-body">
-                <p>Are you sure you want to remove "${escapeHtml(exerciseName)}" from this routine? This will not delete the exercise itself.</p>
+                <p>${t('builder.remove_confirm_text', { name: escapeHtml(exerciseName) })}</p>
               </div>
               <div class="flex-end mt-1rem">
-                <button class="btn btn-secondary remove-cancel flex-btn">Cancel</button>
-                <button class="btn btn-danger remove-ok flex-btn">Remove</button>
+                <button class="btn btn-secondary remove-cancel flex-btn">${t('common.cancel')}</button>
+                <button class="btn btn-danger remove-ok flex-btn">${t('common.remove')}</button>
               </div>
             </div>
           `;
@@ -501,7 +501,7 @@ export async function renderBuilderView() {
         updateAllExerciseLists();
         updateSectionTabCounts();
       } else {
-        show(`"${exerciseName}" is already in this section.`, 'warning');
+        show(t('builder.already_in_section', { name: exerciseName }), 'warning');
         e.target.checked = false;
       }
     } else {
@@ -542,7 +542,7 @@ export async function renderBuilderView() {
       }
       
       if (selectedExercises.length === 1) {
-        show('Tip: Routines with at least 3 exercises are more effective.', 'warning');
+        show(t('builder.tip_more_exercises'), 'warning');
       }
       
       let routineDetails = {};

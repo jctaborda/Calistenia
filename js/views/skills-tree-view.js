@@ -89,7 +89,7 @@ export async function renderSkillsTreeView() {
           name: ex.name,
           category: categoryName,
           difficulty: difficultyName,
-          skill: ex.skill || 'Basic Skills',
+          skill: ex.skill || t('skills_tree.basic_skills'),
           prerequisites: ex.prerequisites || [],
           unlocks: ex.progressions || [],
           description: ex.description || '',
@@ -406,7 +406,7 @@ export async function renderSkillsTreeView() {
                 font-weight="500"
                 class="exercise-label pointer-events-none"
               >${escapeHtml(node.name)}</text>
-              <title>${escapeHtml(node.name)} (${escapeHtml(node.category)})${isCompleted ? ' - Completed' : ''}${isNext ? ' - Next Exercise' : ''}</title>
+              <title>${escapeHtml(node.name)} (${escapeHtml(node.category)})${isCompleted ? t('skills_tree.tooltip_completed') : ''}${isNext ? t('skills_tree.tooltip_next') : ''}</title>
             </g>
           `);
         });
@@ -473,7 +473,7 @@ export async function renderSkillsTreeView() {
               <div class="label-content">
                 <strong>${escapeHtml(node.name)}</strong>
                 <small>${escapeHtml(node.category.charAt(0).toUpperCase() + node.category.slice(1))}</small>
-                <a href="#exercise/${node.exerciseId}" class="tree-link">View Exercise →</a>
+                <a href="#exercise/${node.exerciseId}" class="tree-link">${t('skills_tree.view_exercise')}</a>
               </div>
             </div>
           `);
@@ -537,7 +537,7 @@ export async function renderSkillsTreeView() {
       <div class="flex-between mb-1rem">
         <h1>${t('skills_tree.exercise_progression')}</h1>
         <span style="font-size: 1.5rem; font-weight: bold; color: ${overallProgress >= 80 ? 'var(--btn-start, #4CAF50)' : 'var(--btn-view, #2196F3)'}">
-          ${overallProgress}% Complete (${completedNodes}/${totalNodes} exercises)
+          ${t('skills_tree.progress_label', { percent: overallProgress, completed: completedNodes, total: totalNodes })}
         </span>
       </div>
 
@@ -550,17 +550,19 @@ export async function renderSkillsTreeView() {
         </select>
         <select id="tree-difficulty-filter" class="tree-filter-select">
           <option value="">${t('skills_tree.all_difficulties') || 'All Difficulties'}</option>
-          <option value="beginner">Beginner</option>
-          <option value="intermediate">Intermediate</option>
-          <option value="advanced">Advanced</option>
+          <option value="beginner">${t('difficulty.beginner')}</option>
+          <option value="intermediate">${t('difficulty.intermediate')}</option>
+          <option value="advanced">${t('difficulty.advanced')}</option>
         </select>
         <button id="tree-reset-filters" class="btn btn-secondary btn-sm">${t('common.clear') || 'Clear'}</button>
       </div>
 
       <p class="tree-description">
-        Visual progression path organized by prerequisite chains (left to right).
-        Green = Completed, Orange = Ready to unlock (→ = next exercise), Gray = Prerequisites required, Blue = Available.
-        Purple dashed lines = Module dependencies (color intensity = prerequisite module completion).
+        ${t('skills_tree.desc_1')}
+        <br/>
+        ${t('skills_tree.desc_2')}
+        <br/>
+        ${t('skills_tree.desc_3')}
       </p>
 
       <div class="overflow-scroll">
@@ -575,29 +577,29 @@ export async function renderSkillsTreeView() {
       </div>
 
       <div class="card legend-card mt-2rem">
-        <h3>Legend</h3>
+        <h3>${t('skills_tree.legend')}</h3>
         <div class="flex-gap-xl">
           <div class="flex-center-gap">
             <div class="legend-item completed"></div>
-            <span>Completed</span>
+            <span>${t('skills_tree.legend_completed')}</span>
           </div>
           <div class="flex-center-gap">
             <div class="legend-item unlockable"></div>
-            <span>Ready to Unlock</span>
+            <span>${t('skills_tree.legend_unlockable')}</span>
           </div>
           <div class="flex-center-gap">
             <div class="legend-item prereq-required"></div>
-            <span>Prerequisites Required</span>
+            <span>${t('skills_tree.legend_prereq')}</span>
           </div>
           <div class="flex-center-gap">
             <div class="legend-item available"></div>
-            <span>Available</span>
+            <span>${t('skills_tree.legend_available')}</span>
           </div>
           <div class="flex-center-gap">
             <div class="legend-item next-exercise">
               <span class="legend-next-arrow">→</span>
             </div>
-            <span>Next Exercise</span>
+            <span>${t('skills_tree.legend_next')}</span>
           </div>
 
         </div>

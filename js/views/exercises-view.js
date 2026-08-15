@@ -91,7 +91,7 @@ export async function renderExercisesView() {
     return (diffId) => {
       if (!cache.has(diffId)) {
         const diff = difficulties.find(d => d.id === diffId);
-        cache.set(diffId, diff ? ValidationService.sanitizeText(diff.label) : `Difficulty ${diffId}`);
+        cache.set(diffId, diff ? ValidationService.sanitizeText(diff.label) : t('exercises.difficulty_fallback', { id: diffId }));
       }
       return cache.get(diffId);
     };
@@ -298,11 +298,11 @@ export async function renderExercisesView() {
       if (current > 1) {
         prevButton.classList.remove('disabled');
         prevButton.disabled = false;
-        prevButton.title = 'Previous page';
+        prevButton.title = t('exercises.previous_page');
       } else {
         prevButton.classList.add('disabled');
         prevButton.disabled = true;
-        prevButton.title = 'Previous page';
+        prevButton.title = t('exercises.previous_page');
       }
     }
     
@@ -310,11 +310,11 @@ export async function renderExercisesView() {
       if (current < total) {
         nextButton.classList.remove('disabled');
         nextButton.disabled = false;
-        nextButton.title = 'Next page';
+        nextButton.title = t('exercises.next_page');
       } else {
         nextButton.classList.add('disabled');
         nextButton.disabled = true;
-        nextButton.title = 'Next page';
+        nextButton.title = t('exercises.next_page');
       }
     }
   }
@@ -364,15 +364,15 @@ export async function renderExercisesView() {
     
     <!-- Filter Section -->
     <div class="filter-section">
-      <button class="btn btn-primary" id="add-exercise-btn" aria-label="Add new exercise">➕ ${t('exercises.add')}</button>
-      <input type="text" id="exercise-filter" class="filter-input" aria-label="Filter exercises by name" 
+      <button class="btn btn-primary" id="add-exercise-btn" aria-label="${t('exercises.aria_add')}">➕ ${t('exercises.add')}</button>
+      <input type="text" id="exercise-filter" class="filter-input" aria-label="${t('exercises.aria_filter')}" 
         placeholder="${t('exercises.search')}" autocomplete="off">
       
       <!-- Favorites Toggle -->
-      <button class="btn btn-secondary" id="favorites-toggle" aria-label="Toggle favorites only view">★ ${t('exercises.favorites_only')}</button>
+      <button class="btn btn-secondary" id="favorites-toggle" aria-label="${t('exercises.aria_favorites_toggle')}">${t('exercises.favorites_only')}</button>
       
       <!-- Filter Bottom Sheet Toggle -->
-      <button class="btn btn-accent" id="open-filters-btn" aria-label="Open filters menu">🔍 ${t('exercises.filter')} <span id="filter-count" class="hidden">(0)</span></button>
+      <button class="btn btn-accent" id="open-filters-btn" aria-label="${t('exercises.aria_open_filters')}">🔍 ${t('exercises.filter')} <span id="filter-count" class="hidden">(0)</span></button>
     </div>
 
     <!-- Exercises Grid -->
@@ -387,10 +387,10 @@ export async function renderExercisesView() {
     ` : ''}
     
     <!-- Pagination -->
-    <div class="pagination" role="navigation" aria-label="Exercise pagination">
-      <button class="pagination-nav-btn" data-action="prev" disabled aria-label="Previous page"><<<</button>
-      <div id="pagination-numbers-wrapper" role="group" aria-label="Page numbers"></div>
-      <button class="pagination-nav-btn" data-action="next" disabled aria-label="Next page">>></button>
+    <div class="pagination" role="navigation" aria-label="${t('exercises.aria_pagination')}">
+      <button class="pagination-nav-btn" data-action="prev" disabled aria-label="${t('exercises.previous_page')}"><<<</button>
+      <div id="pagination-numbers-wrapper" role="group" aria-label="${t('exercises.aria_page_numbers')}"></div>
+      <button class="pagination-nav-btn" data-action="next" disabled aria-label="${t('exercises.next_page')}">>></button>
     </div>
   </div>
 
@@ -399,7 +399,7 @@ export async function renderExercisesView() {
     <div class="bottom-sheet" id="filter-bottom-sheet">
       <div class="bottom-sheet-header">
         <h3>${t('exercises.filter_title')}</h3>
-        <button class="bottom-sheet-close" id="close-filters-btn" aria-label="Close filters">&times;</button>
+        <button class="bottom-sheet-close" id="close-filters-btn" aria-label="${t('exercises.aria_close_filters')}">&times;</button>
       </div>
       
       <div class="bottom-sheet-content">
@@ -595,10 +595,10 @@ export async function renderExercisesView() {
       const toggleBtn = main.querySelector('#favorites-toggle');
       if (currentFilters.showFavoritesOnly) {
         toggleBtn.classList.add('active');
-        toggleBtn.innerHTML = '★ Showing Favorites';
+        toggleBtn.innerHTML = t('exercises.showing_favorites');
       } else {
         toggleBtn.classList.remove('active');
-        toggleBtn.innerHTML = '★ Favorites Only';
+        toggleBtn.innerHTML = t('exercises.favorites_only');
       }
     
       applyFilters();
@@ -647,7 +647,7 @@ export async function renderExercisesView() {
       const toggleBtn = main.querySelector('#favorites-toggle');
       if (toggleBtn) {
         toggleBtn.classList.remove('active');
-        toggleBtn.innerHTML = '★ Favorites Only';
+        toggleBtn.innerHTML = t('exercises.favorites_only');
       }
     
       applyFilters();

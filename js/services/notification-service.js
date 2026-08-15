@@ -3,6 +3,8 @@
  * Includes: rest timer notifications, streak reminders, and scheduled workout reminders
  */
 
+import { t } from '../i18n.js';
+
 export class NotificationService {
   constructor() {
     this.permission = 'Notification' in window ? Notification.permission : null;
@@ -49,8 +51,8 @@ export class NotificationService {
 
     // Only notify when rest time is complete (elapsed >= restTime)
     if (elapsed >= restTime) {
-      const notification = new Notification('Rest Complete!', {
-        body: `Time to start: ${exerciseName}`,
+      const notification = new Notification(t('notification.rest_complete'), {
+        body: t('notification.time_to_start', { name: exerciseName }),
         icon: 'assets/icons/favicon-192x192.png',
         badge: 'assets/icons/favicon-32x32.png',
         // Static tag so a new rest-complete notification replaces the previous one
@@ -77,8 +79,8 @@ export class NotificationService {
   sendScheduledWorkoutReminder(routineData, scheduledDate) {
     if (!this.areNotificationsEnabled()) return;
 
-    const notification = new Notification('Scheduled Workout Time!', {
-      body: `Time for: ${routineData.name}`,
+    const notification = new Notification(t('notification.workout_time'), {
+      body: t('notification.time_for', { name: routineData.name }),
       icon: 'assets/icons/favicon-192x192.png',
       badge: 'assets/icons/favicon-32x32.png',
       tag: `scheduled-workout-${scheduledDate.getTime()}`,
@@ -128,11 +130,21 @@ export class NotificationService {
       return;
     }
 
+    const { workoutData, routineData } = payload || {};
+    const title = type === 'routine-reminder'
+      ? t('notification.workout_time')
+      : t('notification.rest_complete');
+    const body = type === 'routine-reminder'
+      ? t('notification.time_for', { name: routineData?.name || t('notification.scheduled_workout') })
+      : t('notification.time_to_start', { name: workoutData?.exerciseName || t('notification.next_exercise') });
+
     navigator.serviceWorker.ready.then(registration => {
       registration.active.postMessage({
         type: 'SCHEDULE_NOTIFICATION',
         delaySeconds: delaySeconds,
         notificationType: type,
+        title: title,
+        body: body,
         ...payload
       });
     }).catch(error => {

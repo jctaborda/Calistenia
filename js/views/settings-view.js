@@ -28,8 +28,8 @@ export function renderSettingsView() {
         <div class="setting-item">
           <label for="units-select">${t('settings.unit_system') || 'Unit System'}</label>
           <select id="units-select" class="setting-select">
-            <option value="metric" ${settings.units === 'metric' ? 'selected' : ''}>Metric (kg, cm)</option>
-            <option value="imperial" ${settings.units === 'imperial' ? 'selected' : ''}>Imperial (lbs, inches)</option>
+            <option value="metric" ${settings.units === 'metric' ? 'selected' : ''}>${t('settings.units_metric')}</option>
+            <option value="imperial" ${settings.units === 'imperial' ? 'selected' : ''}>${t('settings.units_imperial')}</option>
           </select>
         </div>
       </div>
@@ -63,17 +63,17 @@ export function renderSettingsView() {
         <div class="setting-item">
           <label for="theme-select">${t('settings.theme') || 'Theme'}</label>
           <select id="theme-select" class="setting-select">
-            <option value="light" ${settings.appearance?.theme === 'light' ? 'selected' : ''}>Light</option>
-            <option value="dark" ${settings.appearance?.theme === 'dark' ? 'selected' : ''}>Dark</option>
-            <option value="system" ${settings.appearance?.theme === 'system' ? 'selected' : ''}>System Default</option>
+            <option value="light" ${settings.appearance?.theme === 'light' ? 'selected' : ''}>${t('settings.theme_light')}</option>
+            <option value="dark" ${settings.appearance?.theme === 'dark' ? 'selected' : ''}>${t('settings.theme_dark')}</option>
+            <option value="system" ${settings.appearance?.theme === 'system' ? 'selected' : ''}>${t('settings.theme_system')}</option>
           </select>
         </div>
         <div class="setting-item">
           <label for="font-size-select">${t('settings.font_size') || 'Font Size'}</label>
           <select id="font-size-select" class="setting-select">
-            <option value="small" ${settings.appearance?.fontSize === 'small' ? 'selected' : ''}>Small</option>
-            <option value="medium" ${settings.appearance?.fontSize === 'medium' ? 'selected' : ''}>Medium</option>
-            <option value="large" ${settings.appearance?.fontSize === 'large' ? 'selected' : ''}>Large</option>
+            <option value="small" ${settings.appearance?.fontSize === 'small' ? 'selected' : ''}>${t('settings.font_small')}</option>
+            <option value="medium" ${settings.appearance?.fontSize === 'medium' ? 'selected' : ''}>${t('settings.font_medium')}</option>
+            <option value="large" ${settings.appearance?.fontSize === 'large' ? 'selected' : ''}>${t('settings.font_large')}</option>
           </select>
         </div>
       </div>
@@ -290,7 +290,7 @@ function handleSettingToggle(e) {
     }
 
     const settingName = toggle.parentElement.querySelector('span')?.textContent || settingPath;
-    show(`${settingName}: ${toggle.checked ? 'On' : 'Off'}`, 'success');
+    show(`${settingName}: ${toggle.checked ? t('settings.toggle_on') : t('settings.toggle_off')}`, 'success');
   }
 }
 

@@ -94,7 +94,7 @@ export async function renderModuleAdminView(editId = null) {
             <div class="flex-between">
               <div class="drag-handle">
                 <span>⋮⋮</span>
-                <strong>${escapeHtml(exercise?.name || `Exercise ${exId}`)}</strong>
+                <strong>${escapeHtml(exercise?.name || t('module_admin.exercise_fallback', { id: exId }))}</strong>
                 <span class="text-sm text-gray-600">
                   ${exercise ? getDifficultyLabel(exercise.difficulty) : t('module_admin.unknown_difficulty')}
                 </span>
@@ -181,7 +181,7 @@ export async function renderModuleAdminView(editId = null) {
         <!-- Exercise Selection Section -->
         <div class="card margin-bottom-1">
           <div class="flex-between mb-1rem">
-            <h3>${t('module_admin.exercises')} (${selectedExerciseIds.length} selected)</h3>
+            <h3>${t('module_admin.exercises')} ${t('module_admin.selected_count', { count: selectedExerciseIds.length })}</h3>
             <button type="button" class="btn btn-secondary btn-sm" data-reset-exercises ${selectedExerciseIds.length === 0 ? 'disabled' : ''}>
               ${t('common.clear')}
             </button>
@@ -235,7 +235,7 @@ export async function renderModuleAdminView(editId = null) {
           </button>
           ${editId ? `
             <button type="button" class="btn btn-danger" data-confirm-delete data-edit-id="${editId}">
-              ${t('common.delete')} Module
+              ${t('module_admin.delete_module')}
             </button>
           ` : ''}
           <button type="button" class="btn btn-secondary" data-nav="#skill-modules">
@@ -366,7 +366,7 @@ export async function renderModuleAdminView(editId = null) {
     if (e.target.matches('[data-confirm-delete]')) {
       const editIdBtn = e.target.dataset.editId;
       const deleteBtn = e.target;
-      showConfirmation('Are you sure you want to delete this module?').then((confirmed) => {
+      showConfirmation(t('module_admin.delete_confirm')).then((confirmed) => {
         if (confirmed) {
           deleteBtn.disabled = true;
           deleteBtn.textContent = t('common.loading');
@@ -381,7 +381,7 @@ export async function renderModuleAdminView(editId = null) {
               console.error('Error deleting module:', error);
               show(t('module_admin.delete_error') + error.message, 'error');
               deleteBtn.disabled = false;
-              deleteBtn.textContent = t('common.delete') + ' Module';
+              deleteBtn.textContent = t('module_admin.delete_module');
             })
             .finally(() => {
               hideSpinner();
@@ -535,7 +535,7 @@ export async function renderModuleAdminView(editId = null) {
       const header = main.querySelector('h3');
       if (header && header.textContent.includes('(')) {
         const parts = header.textContent.split('(');
-        header.textContent = parts[0] + ` (${selectedExerciseIds.length} selected)`;
+        header.textContent = parts[0].trim() + ' ' + t('module_admin.selected_count', { count: selectedExerciseIds.length });
       }
       
       return;
@@ -553,7 +553,7 @@ export async function renderModuleAdminView(editId = null) {
           <div class="flex-between">
             <div class="drag-handle">
               <span>⋮⋮</span>
-              <strong>${escapeHtml(exercise?.name || `Exercise ${exId}`)}</strong>
+              <strong>${escapeHtml(exercise?.name || t('module_admin.exercise_fallback', { id: exId }))}</strong>
               <span class="text-sm text-gray-600">
                 ${exercise ? getDifficultyLabel(exercise.difficulty) : t('module_admin.unknown_difficulty')}
               </span>
@@ -581,7 +581,7 @@ export async function renderModuleAdminView(editId = null) {
     const header = main.querySelector('h3');
     if (header && header.textContent.includes('(')) {
       const parts = header.textContent.split('(');
-      header.textContent = parts[0] + ` (${selectedExerciseIds.length} selected)`;
+      header.textContent = parts[0].trim() + ' ' + t('module_admin.selected_count', { count: selectedExerciseIds.length });
     }
   }
   
@@ -596,12 +596,12 @@ export default { render: renderModuleAdminView };
 // ==================== UTILITY FUNCTIONS ====================
 
 function getDifficultyLabel(difficulty) {
-  if (!difficulty) return 'Unknown';
+  if (!difficulty) return t('module_admin.unknown_level');
   const difficultyObj = Array.isArray(difficulty) ? difficulty : [difficulty];
   const labels = {
-    1: 'Beginner',
-    2: 'Intermediate', 
-    3: 'Advanced'
+    1: t('difficulty.beginner'),
+    2: t('difficulty.intermediate'),
+    3: t('difficulty.advanced')
   };
-  return difficultyObj.map(id => labels[id] || `Level ${id}`).join(', ');
+  return difficultyObj.map(id => labels[id] || t('module_admin.level_format', { id })).join(', ');
 }

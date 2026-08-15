@@ -11,7 +11,7 @@ export function renderOnboardingView() {
       <h1>${t('onboarding.welcome')}</h1>
       <form id="onboarding-form" class="onboarding-form">
         <div class="form-group">
-          <label for="onboarding-name">${t('onboarding.name_label')} <input type="text" id="onboarding-name" name="name" required maxlength="50" title="Use only letters, numbers, spaces, hyphens, apostrophes, and commas"></label>
+          <label for="onboarding-name">${t('onboarding.name_label')} <input type="text" id="onboarding-name" name="name" required maxlength="50" title="${t('onboarding.name_title')}"></label>
         </div><br><br>
         <div class="form-group">
           <label for="onboarding-level">${t('onboarding.fitness_level')}

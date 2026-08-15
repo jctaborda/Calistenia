@@ -3,6 +3,7 @@ import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { getUnlockedAchievements } from '../services/achievements.js';
 import { formatWorkoutSummary } from '../utils/workout-summary.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 
 export function renderWorkoutSummaryView() {
   const main = document.getElementById('app');
@@ -19,47 +20,47 @@ export function renderWorkoutSummaryView() {
 
   main.innerHTML = renderHeader() + `
     <div class="card">
-  <h1>Workout Complete!</h1>
+  <h1>${t('summary.complete_title')}</h1>
   
-  ${lastWorkout ? `\n  <h2>${lastWorkout.routine?.name || t('summary.custom_workout')}</h2>\n  <p>You completed ${lastWorkout.exercises?.length || 0} exercises today! Great work!</p>\n  ${totalVolume > 0 ? `<p class="volume-stats"><strong>Total Volume:</strong> ${totalVolume} kg</p>` : ''}\n  ` : ''}
+  ${lastWorkout ? `\n  <h2>${lastWorkout.routine?.name || t('summary.custom_workout')}</h2>\n  <p>${t('summary.completed_exercises', { count: lastWorkout.exercises?.length || 0 })}</p>\n  ${totalVolume > 0 ? `<p class="volume-stats"><strong>${t('summary.total_volume')}</strong> ${totalVolume} kg</p>` : ''}\n  ` : ''}
   
   ${unlockedAchievements.length > 0 ? `
   <div class="achievements-section">
-  <h3>🎉 Recent Achievements</h3>
+  <h3>${t('summary.recent_achievements')}</h3>
   ${unlockedAchievements.slice(0, 5).map(ach => `
   <div class="achievement-item">
   <span class="achievement-emoji">${ach.emoji}</span>
   <div class="achievement-details">
-  <strong>${ach.name}</strong>
-  <p>${ach.description}</p>
+  <strong>${escapeHtml(ach.name)}</strong>
+  <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
   `).join('')}
   </div>
   ` : ''}
   
-  <h3 class="feedback-heading">How was today's workout?</h3>
-  <p class="feedback-instruction">Rate the difficulty to help us improve your future workouts:</p>
+  <h3 class="feedback-heading">${t('summary.feedback_heading')}</h3>
+  <p class="feedback-instruction">${t('summary.feedback_instruction')}</p>
   
   <div class="difficulty-buttons">
   <button class="btn btn-difficulty btn-difficult-easy" data-rating="too_easy">
-  😊 Too Easy
+  😊 ${t('summary.rating_easy')}
   </button>
   <button class="btn btn-difficulty btn-difficulty-right" data-rating="just_right">
-  😐 Just Right
+  😐 ${t('summary.rating_right')}
   </button>
   <button class="btn btn-difficulty btn-difficulty-hard" data-rating="too_hard">
-  😓 Too Hard
+  😓 ${t('summary.rating_hard')}
   </button>
   </div>
   
   <div id="adaptive-suggestion" class="adaptive-suggestion hidden"></div>
   
   <div class="summary-actions">
-  <button class="btn share-workout-btn" data-share-workout>📋 Copy to Clipboard</button>
-  <button class="btn btn-secondary view-progress-btn" data-nav="#progress">📈 View Progress</button>
+  <button class="btn share-workout-btn" data-share-workout>${t('summary.copy_clipboard')}</button>
+  <button class="btn btn-secondary view-progress-btn" data-nav="#progress">${t('summary.view_progress')}</button>
   <button class="btn btn-secondary back-to-home-btn" data-nav="#home">${t('summary.back')}</button>
-  <button class="btn btn-secondary view-profile-btn" data-nav="#profile">View Profile</button>
+  <button class="btn btn-secondary view-profile-btn" data-nav="#profile">${t('summary.view_profile')}</button>
   </div>
     </div>
   `;
@@ -95,13 +96,13 @@ function showAdaptiveSuggestion(rating) {
   case 'too_easy':
   message = `
   <div class="suggestion-card">
-  <h4>💡 Suggestion: Try to Increase Intensity!</h4>
-  <p>If today felt too easy, consider:</p>
+  <h4>${t('summary.suggestion_easy_title')}</h4>
+  <p>${t('summary.suggestion_easy_intro')}</p>
   <ul>
-  <li>Adding more sets or reps to your exercises</li>
-  <li>Reducing rest time between sets (e.g., from 60s to 45s)</li>
-  <li>Progressing to a harder variation of exercises</li>
-  <li>Moving to an intermediate routine next time</li>
+  <li>${t('summary.suggestion_easy_1')}</li>
+  <li>${t('summary.suggestion_easy_2')}</li>
+  <li>${t('summary.suggestion_easy_3')}</li>
+  <li>${t('summary.suggestion_easy_4')}</li>
   </ul>
   </div>
   `;
@@ -110,8 +111,8 @@ function showAdaptiveSuggestion(rating) {
   case 'just_right':
   message = `
   <div class="suggestion-card">
-  <h4>👍 Perfect! Keep This Up!</h4>
-  <p>Your current routine seems well-suited to your fitness level. Continue with it for the next 2-3 weeks, then consider progressing to a slightly harder routine or adding volume.</p>
+  <h4>${t('summary.suggestion_right_title')}</h4>
+  <p>${t('summary.suggestion_right_desc')}</p>
   </div>
   `;
   break;
@@ -119,13 +120,13 @@ function showAdaptiveSuggestion(rating) {
   case 'too_hard':
   message = `
   <div class="suggestion-card">
-  <h4>💪 Good Job! Try These Adjustments:</h4>
-  <p>If today felt too hard, consider:</p>
+  <h4>${t('summary.suggestion_hard_title')}</h4>
+  <p>${t('summary.suggestion_hard_intro')}</p>
   <ul>
-  <li>Reducing the number of sets (e.g., from 3 to 2)</li>
-  <li>Using easier exercise variations</li>
-  <li>Increasing rest time between sets</li>
-  <li>Moving to a beginner routine for now</li>
+  <li>${t('summary.suggestion_hard_1')}</li>
+  <li>${t('summary.suggestion_hard_2')}</li>
+  <li>${t('summary.suggestion_hard_3')}</li>
+  <li>${t('summary.suggestion_hard_4')}</li>
   </ul>
   </div>
   `;

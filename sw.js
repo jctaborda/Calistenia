@@ -513,9 +513,9 @@ self.addEventListener('message', event => {
 
   // Handle scheduled notifications from the main app
   if (event.data && event.data.type === 'SCHEDULE_NOTIFICATION') {
-    const { delaySeconds, workoutData, streakData, routineData, notificationType } = event.data;
+    const { delaySeconds, workoutData, streakData, routineData, notificationType, title, body } = event.data;
     
-    const content = buildNotificationContent(notificationType, { workoutData, streakData, routineData });
+    const content = buildNotificationContent(notificationType, { workoutData, streakData, routineData, title, body });
     if (!content) return;
 
     const tag = notificationType === 'routine-reminder'
@@ -594,26 +594,27 @@ self.addEventListener('message', event => {
  * @param {Object} payload - Type-specific data
  * @returns {Object|null} { title, body, data } or null for unknown types
  */
-function buildNotificationContent(notificationType, { workoutData, streakData, routineData }) {
+function buildNotificationContent(notificationType, payload) {
+  const { workoutData, streakData, routineData, title, body } = payload || {};
   switch (notificationType) {
     case 'rest-timer':
       return {
-        title: 'Rest Complete!',
-        body: `Time to start: ${workoutData?.exerciseName || 'Next exercise'}`,
+        title: title || 'Rest Complete!',
+        body: body || `Time to start: ${workoutData?.exerciseName || 'Next exercise'}`,
         data: { type: 'rest-complete' }
       };
     case 'streak-reminder':
       return {
-        title: 'Workout Streak Reminder',
-        body: streakData?.currentStreak
+        title: title || 'Workout Streak Reminder',
+        body: body || (streakData?.currentStreak
           ? `Current streak: ${streakData.currentStreak} day${streakData.currentStreak !== 1 ? 's' : ''}!`
-          : 'Keep up the good work!',
+          : 'Keep up the good work!'),
         data: { type: 'streak-reminder' }
       };
     case 'routine-reminder':
       return {
-        title: 'Scheduled Workout Time!',
-        body: routineData?.name || 'Your scheduled workout',
+        title: title || 'Scheduled Workout Time!',
+        body: body || (routineData?.name || 'Your scheduled workout'),
         data: {
           type: 'scheduled-workout',
           routineId: routineData?.id

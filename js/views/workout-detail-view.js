@@ -32,52 +32,52 @@ export function renderWorkoutDetailView(workoutIndex) {
 
       <!-- Statistics Overview -->
       <div class="stats-overview">
-        <h2>📊 Statistics</h2>
+        <h2>${t('workout_detail.stats_title')}</h2>
         <div class="stats-grid">
           <div class="stat-card">
             <span class="stat-value">${stats.totalSets}</span>
-            <span class="stat-label">Sets Completed</span>
+            <span class="stat-label">${t('workout_detail.sets_completed')}</span>
           </div>
           <div class="stat-card">
             <span class="stat-value">${stats.totalReps}</span>
-            <span class="stat-label">Total Reps</span>
+            <span class="stat-label">${t('workout_detail.total_reps')}</span>
           </div>
           <div class="stat-card">
             <span class="stat-value">${formatDuration(stats.totalDuration)}</span>
-            <span class="stat-label">Total Duration</span>
+            <span class="stat-label">${t('workout_detail.total_duration')}</span>
           </div>
           <div class="stat-card">
             <span class="stat-value">${formatDuration(stats.avgRestTime)}</span>
-            <span class="stat-label">Avg Rest Time</span>
+            <span class="stat-label">${t('workout_detail.avg_rest')}</span>
           </div>
           <div class="stat-card">
             <span class="stat-value">${formatDuration(stats.avgSetTime)}</span>
-            <span class="stat-label">Avg Set Time</span>
+            <span class="stat-label">${t('workout_detail.avg_set')}</span>
           </div>
           <div class="stat-card">
             <span class="stat-value">${exercisesList.length}</span>
-            <span class="stat-label">Exercises</span>
+            <span class="stat-label">${t('workout_detail.exercises_count')}</span>
           </div>
         </div>
       </div>
 
       <!-- Exercise Details -->
       <div class="exercise-details">
-        <h2>💪 Exercise Details</h2>
+        <h2>${t('workout_detail.exercise_details')}</h2>
         ${exercisesList.map((exercise, exIndex) => `
           <div class="exercise-card">
             <h3>${escapeHtml(exercise.exerciseName)}</h3>
-            <p class="exercise-target"><strong>Target:</strong> ${exercise.targetSets} sets ✕ ${exercise.targetReps} reps</p>
+            <p class="exercise-target"><strong>${t('completion.target', { sets: exercise.targetSets, reps: exercise.targetReps })}</strong></p>
             
             <div class="sets-table">
               <table>
                 <thead>
                   <tr>
-                    <th>Set</th>
-                    <th>Reps</th>
-                    ${workout.exercises[exIndex]?.actualRepsWithWeight ? '<th>Weight (kg)</th>' : ''}
-                    <th>Set Time</th>
-                    <th>Rest Time</th>
+                    <th>${t('workout_detail.table_set')}</th>
+                    <th>${t('workout_detail.table_reps')}</th>
+                    ${workout.exercises[exIndex]?.actualRepsWithWeight ? `<th>${t('workout_detail.table_weight')}</th>` : ''}
+                    <th>${t('workout_detail.table_set_time')}</th>
+                    <th>${t('workout_detail.table_rest_time')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -110,9 +110,9 @@ export function renderWorkoutDetailView(workoutIndex) {
 
       <!-- Action Buttons -->
       <div class="workout-actions">
-        <button id="copy-workout-btn" class="btn btn-primary">📋 Copy to Memory</button>
-        <button id="share-workout-btn" class="btn btn-secondary">📤 Share Workout</button>
-        <button id="back-btn" class="btn btn-secondary">← Back to Profile</button>
+        <button id="copy-workout-btn" class="btn btn-primary">${t('workout_detail.copy_memory')}</button>
+        <button id="share-workout-btn" class="btn btn-secondary">${t('workout_detail.share')}</button>
+        <button id="back-btn" class="btn btn-secondary">${t('workout_detail.back_profile')}</button>
       </div>
     </div>
   `;
@@ -221,29 +221,29 @@ function copyWorkoutToMemory(workout, exercises) {
   const stats = calculateWorkoutStatistics(workout);
   
   // Create a formatted text summary
-  let summary = `🏋 **Workout: ${workout.routine?.name || t('summary.custom_workout')}**\n`;
-  summary += `📅 Date: ${formatDate(workout.date)}\n\n`;
+  let summary = `${t('workout_detail.copy_title', { name: workout.routine?.name || t('summary.custom_workout') })}\n`;
+  summary += `${t('workout_detail.copy_date', { date: formatDate(workout.date) })}\n\n`;
   
-  summary += `📊 **Statistics**\n`;
-  summary += `- Sets Completed: ${stats.totalSets}\n`;
-  summary += `- Total Reps: ${stats.totalReps}\n`;
-  summary += `- Duration: ${formatDuration(stats.totalDuration)}\n`;
-  summary += `- Avg Rest: ${formatDuration(stats.avgRestTime)}\n`;
-  summary += `- Avg Set Time: ${formatDuration(stats.avgSetTime)}\n\n`;
+  summary += `${t('workout_detail.copy_stats')}\n`;
+  summary += `${t('workout_detail.copy_sets', { count: stats.totalSets })}\n`;
+  summary += `${t('workout_detail.copy_reps', { count: stats.totalReps })}\n`;
+  summary += `${t('workout_detail.copy_duration', { duration: formatDuration(stats.totalDuration) })}\n`;
+  summary += `${t('workout_detail.copy_avg_rest', { duration: formatDuration(stats.avgRestTime) })}\n`;
+  summary += `${t('workout_detail.copy_avg_set', { duration: formatDuration(stats.avgSetTime) })}\n\n`;
   
-  summary += `💪 **Exercises**\n`;
+  summary += `${t('workout_detail.copy_exercises')}\n`;
   exercises.forEach((exercise, exIndex) => {
     summary += `\n**${exercise.exerciseName}**\n`;
-    summary += `Target: ${exercise.targetSets} sets ✕ ${exercise.targetReps} reps\n`;
-    summary += `Sets:\n`;
+    summary += `${t('workout_detail.copy_target', { sets: exercise.targetSets, reps: exercise.targetReps })}\n`;
+    summary += `${t('workout_detail.copy_sets_label')}\n`;
     
     exercise.actualReps.forEach((reps, setIndex) => {
       const setTime = stats.setDetails[exIndex]?.[setIndex]?.setTime || 0;
       const restTime = stats.setDetails[exIndex]?.[setIndex]?.restTime || 0;
-      summary += `  - Set ${setIndex + 1}: ${reps} reps`;
+      summary += `  ${t('workout_detail.copy_set_line', { number: setIndex + 1, reps })}`;
       if (setTime > 0) summary += ` (${formatDuration(setTime)})`;
       if (restTime > 0 && setIndex < exercise.actualReps.length - 1) {
-        summary += ` | Rest: ${formatDuration(restTime)}`;
+        summary += `${t('workout_detail.copy_rest', { duration: formatDuration(restTime) })}`;
       }
       summary += '\n';
     });
@@ -251,9 +251,9 @@ function copyWorkoutToMemory(workout, exercises) {
 
   // Copy to clipboard
   navigator.clipboard.writeText(summary).then(() => {
-    show('Workout copied to clipboard! You can paste it anywhere.', 'success');
+    show(t('workout_detail.copy_success'), 'success');
   }).catch(err => {
-    show('Failed to copy workout. Please try again.', 'error');
+    show(t('workout_detail.copy_failed'), 'error');
     console.error('Copy error:', err);
   });
 }
@@ -264,7 +264,7 @@ function copyWorkoutToMemory(workout, exercises) {
 function shareWorkout(workout, exercises, stats) {
   // For now, just copy to clipboard with a share-friendly format
   copyWorkoutToMemory(workout, exercises);
-  show('Workout copied! Share it with your trainer or friends.', 'info');
+  show(t('workout_detail.share_copied'), 'info');
 }
 
 // Export for router usage

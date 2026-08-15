@@ -63,17 +63,17 @@ function getFormHTML(isEditing, editId) {
 
         <div class="form-group">
           <label for="name">${t('exercise.details.title')}</label>
-          <input type="text" id="name" name="name" required minlength="2" maxlength="100" placeholder="e.g., Push-Up">
+          <input type="text" id="name" name="name" required minlength="2" maxlength="100" placeholder="${t('exercise_form.name_placeholder')}">
         </div>
 
         <div class="form-group">
           <label for="description">${t('exercise.details.description')}</label>
-          <textarea id="description" name="description" required maxlength="2000" placeholder="Describe the exercise..."></textarea>
+          <textarea id="description" name="description" required maxlength="2000" placeholder="${t('exercise_form.description_placeholder')}"></textarea>
         </div>
 
         <div class="form-group">
           <label for="skill">${t('builder.category')}</label>
-          <input type="text" id="skill" name="skill" required minlength="2" maxlength="100" placeholder="e.g., Push-Up Variations">
+          <input type="text" id="skill" name="skill" required minlength="2" maxlength="100" placeholder="${t('exercise_form.skill_placeholder')}">
         </div>
 
         <div class="form-group">
@@ -84,18 +84,18 @@ function getFormHTML(isEditing, editId) {
         <div class="form-group">
           <label for="difficulty">${t('builder.difficulty')}</label>
           <select id="difficulty" name="difficulty">
-            <option value="">Select Difficulty...</option>
+            <option value="">${t('exercise_form.select_difficulty')}</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label for="image_url">Image URL (optional)</label>
-          <input type="text" id="image_url" name="image_url" placeholder="assets/images/exercises/... or https://..." maxlength="500" title="Enter image path or URL">
+          <label for="image_url">${t('exercise_form.image_url')}</label>
+          <input type="text" id="image_url" name="image_url" placeholder="assets/images/exercises/... or https://..." maxlength="500" title="${t('exercise_form.image_url_title')}">
         </div>
 
         <div class="form-group">
-          <label for="video_url">Video URL (optional)</label>
-          <input type="text" id="video_url" name="video_url" placeholder="assets/videos/exercises/... or https://..." maxlength="500" title="Enter video path or URL">
+          <label for="video_url">${t('exercise_form.video_url')}</label>
+          <input type="text" id="video_url" name="video_url" placeholder="assets/videos/exercises/... or https://..." maxlength="500" title="${t('exercise_form.video_url_title')}">
         </div>
 
         <div class="form-group">
@@ -117,18 +117,18 @@ function getFormHTML(isEditing, editId) {
         <div class="form-group">
           <label for="prerequisites">${t('exercise.details.prerequisites')}</label>
           <select id="prerequisites" multiple size="6" class="w-100">
-            <option value="">-- Select Prerequisites --</option>
+            <option value="">${t('exercise_form.select_prereq')}</option>
           </select>
-          <small class="form-hint">Hold Ctrl/Cmd to select multiple exercises that are prerequisites for this exercise.</small>
+          <small class="form-hint">${t('exercise_form.prereq_hint')}</small>
         </div>
 
         <!-- Progressions: Exercises that can be done after mastering this one -->
         <div class="form-group">
           <label for="progressions">${t('exercise.details.progressions')}</label>
           <select id="progressions" multiple size="6" class="w-100">
-            <option value="">-- Select Progressions --</option>
+            <option value="">${t('exercise_form.select_progressions')}</option>
           </select>
-          <small class="form-hint">Hold Ctrl/Cmd to select multiple exercises that are progressions from this one.</small>
+          <small class="form-hint">${t('exercise_form.progression_hint')}</small>
         </div>
 
         <!-- Form Cues: Dynamic list of technique cues -->
@@ -136,8 +136,8 @@ function getFormHTML(isEditing, editId) {
           <label for="formCues">${t('exercise.details.form_cues')}</label>
           <div id="formCuesContainer" class="mb-05rem">
             <div class="dynamic-list-item" id="formCue-1">
-              <input type="text" class="dynamic-list-input" placeholder="e.g., Keep your core tight">
-              <button type="button" class="btn btn-danger btn-sm remove-item" title="Remove">✕</button>
+              <input type="text" class="dynamic-list-input" placeholder="${t('exercise_form.form_cue_placeholder')}">
+              <button type="button" class="btn btn-danger btn-sm remove-item" title="${t('exercise_form.remove')}">✕</button>
             </div>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="addFormCueBtn">+ ${t('common.add')}</button>
@@ -148,8 +148,8 @@ function getFormHTML(isEditing, editId) {
           <label for="commonMistakes">${t('exercise.details.common_mistakes')}</label>
           <div id="commonMistakesContainer" class="mb-05rem">
             <div class="dynamic-list-item" id="mistake-1">
-              <input type="text" class="dynamic-list-input" placeholder="e.g., Don't let hips sag">
-              <button type="button" class="btn btn-danger btn-sm remove-item" title="Remove">✕</button>
+              <input type="text" class="dynamic-list-input" placeholder="${t('exercise_form.mistake_placeholder')}">
+              <button type="button" class="btn btn-danger btn-sm remove-item" title="${t('exercise_form.remove')}">✕</button>
             </div>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="addMistakeBtn">+ ${t('common.add')}</button>

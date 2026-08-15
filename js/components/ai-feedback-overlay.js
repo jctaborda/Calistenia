@@ -1,6 +1,6 @@
 // AI Feedback Overlay - Canvas overlay for pose visualization and feedback
 // Renders skeleton, rep counter, form score, and violation messages
-import { t } from '../i18n.js';
+import { t, getLocale } from '../i18n.js';
 
 export class AIFeedbackOverlay {
   constructor(containerId) {
@@ -350,7 +350,9 @@ export class AIFeedbackOverlay {
       ctx.textAlign = 'center';
       
       this.violations.slice(0, 2).forEach((violation, index) => {
-        const message = violation.message_en || violation.message;
+        const message = getLocale() === 'es'
+          ? (violation.message_es || violation.message_en || violation.message)
+          : (violation.message_en || violation.message);
         const y = height - 60 + (index * 25);
         ctx.fillText(message, width / 2, y);
       });

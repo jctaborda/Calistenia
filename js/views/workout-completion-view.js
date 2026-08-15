@@ -12,7 +12,7 @@ export async function renderWorkoutCompletionView() {
   const { activeWorkout, exercises = [], history = [] } = state;
   
   if (!activeWorkout || !activeWorkout.routine) {
-    main.innerHTML = renderHeader() + '<div class="card"><p>No active workout to complete.</p></div>';
+    main.innerHTML = renderHeader() + `<div class="card"><p>${t('completion.no_active')}</p></div>`;
     return;
   }
 
@@ -32,7 +32,7 @@ export async function renderWorkoutCompletionView() {
   // Show toast notifications for newly unlocked achievements
   if (newlyUnlockedAchievements && newlyUnlockedAchievements.length > 0) {
     newlyUnlockedAchievements.forEach(ach => {
-  show(`🎉 Achievement Unlocked: ${ach.name}! ${ach.description}`, 'success');
+  show(t('completion.achievement_unlocked', { name: ach.name, description: ach.description }), 'success');
     });
   }
 
@@ -43,24 +43,24 @@ export async function renderWorkoutCompletionView() {
   
   ${workoutStats.totalDuration ? `
   <div class="workout-stats">
-    <h3>📊 Workout Statistics</h3>
-    <p><strong>Total Duration:</strong> ${formatDuration(workoutStats.totalDuration)}</p>
-    <p><strong>Total Sets Completed:</strong> ${workoutStats.totalSets}</p>
-    <p><strong>Avg Rest Time:</strong> ${formatDuration(workoutStats.avgRestTime)}</p>
+    <h3>${t('completion.stats_title')}</h3>
+    <p><strong>${t('completion.total_duration')}</strong> ${formatDuration(workoutStats.totalDuration)}</p>
+    <p><strong>${t('completion.total_sets')}</strong> ${workoutStats.totalSets}</p>
+    <p><strong>${t('completion.avg_rest')}</strong> ${formatDuration(workoutStats.avgRestTime)}</p>
   </div>
   ` : ''}
   
-  <p>Great job! Now let's log the reps you actually completed for each set.</p>
+  <p>${t('completion.log_reps_prompt')}</p>
   
   ${newlyUnlockedAchievements.length > 0 ? `
   <div class="achievements-unlocked">
-  <h3>🎉 Achievements Unlocked!</h3>
+  <h3>${t('completion.achievements_unlocked')}</h3>
   ${newlyUnlockedAchievements.map(ach => `
   <div class="achievement-item">
   <span class="achievement-emoji">${ach.emoji}</span>
   <div class="achievement-details">
-  <strong>${ach.name}</strong>
-  <p>${ach.description}</p>
+  <strong>${escapeHtml(ach.name)}</strong>
+  <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
   `).join('')}
@@ -73,12 +73,12 @@ export async function renderWorkoutCompletionView() {
   return `
   <div class="card completion-exercise-card">
   <h3>${exercise ? escapeHtml(exercise.name) : t('completion.unknown_exercise')}</h3>
-  <p><strong>Target:</strong> ${exerciseData.sets} sets ✕ ${exerciseData.reps} reps</p>
+  <p><strong>${t('completion.target', { sets: exerciseData.sets, reps: exerciseData.reps })}</strong></p>
   
   ${Array.from({ length: exerciseData.sets }, (_, setIndex) => `
   <div class="set-input-row">
   <label>
-  Set ${setIndex + 1} - Reps completed:
+  ${t('completion.set_reps', { number: setIndex + 1 })}
   <input type="number" 
   name="exercise-${exerciseIndex}-set-${setIndex}" 
   min="0" 
@@ -87,7 +87,7 @@ export async function renderWorkoutCompletionView() {
   class="reps-input">
   </label>
   <label class="weight-input-label">
-  Weight (kg):
+  ${t('completion.weight_kg')}
   <input type="number" 
   name="exercise-${exerciseIndex}-set-${setIndex}-weight" 
   min="0" 
@@ -105,7 +105,7 @@ export async function renderWorkoutCompletionView() {
   }).join('')}
   
   <div class="form-actions">
-  <button type="submit" class="btn save-workout-btn">Save Workout Log</button>
+  <button type="submit" class="btn save-workout-btn">${t('completion.save_log')}</button>
   <button type="button" id="skip-logging-btn" class="btn skip-workout-btn">${t('completion.skip')}</button>
   </div>
   </form>

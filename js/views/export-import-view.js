@@ -24,53 +24,52 @@ export function renderExportImportView() {
       <div class="content-section">
         <section class="card export-section">
           <h3>${t('export_import.title')}</h3>
-          <p class="description">Download a backup of your workout history and custom routines as a JSON file.</p>
+          <p class="description">${t('export_import.export_desc')}</p>
           
           ${hasWorkouts || hasPrograms 
             ? `
             <button id="btn-download-export" class="btn btn-primary btn-large">
-              <span class="icon">⬇</span> Download Backup
+              ${t('export_import.download_btn')}
             </button>
             ` 
             : `
             <div class="empty-state">
               <p class="empty-icon">[PACKAGE]</p>
-              <p>No data to export yet. Complete some workouts first!</p>
+              <p>${t('export_import.no_data')}</p>
             </div>
             `
           }
           
           <div id="export-info" class="info-box hidden">
-            <p><strong>Backup created:</strong> <span id="export-timestamp"></span></p>
-            <p><strong>Includes:</strong> <span id="export-counts"></span></p>
-            <p class="small"><em>This file can be used to restore your data on another device.</em></p>
+            <p><strong>${t('export_import.backup_created')}</strong> <span id="export-timestamp"></span></p>
+            <p><strong>${t('export_import.includes')}</strong> <span id="export-counts"></span></p>
+            <p class="small"><em>${t('export_import.backup_hint')}</em></p>
           </div>
         </section>
 
         <section class="card import-section">
-          <h3>[INBOX] Import Data</h3>
-          <p class="description">Restore your workout history and custom routines from a backup file.</p>
+          <h3>${t('export_import.import_title')}</h3>
+          <p class="description">${t('export_import.import_desc')}</p>
           
           <label for="import-file" class="file-input-label">
             <input type="file" id="import-file" accept=".json,application/json" hidden />
-            <span class="btn btn-secondary btn-large">📁 Select Backup File</span>
+            <span class="btn btn-secondary btn-large">${t('export_import.select_file')}</span>
           </label>
           
           <div id="import-status" class="status-box hidden" role="alert" aria-live="polite" aria-atomic="true"></div>
           
           <div class="warning-box">
-            <strong>⚠️ Note:</strong> Imported data will be merged with existing data. 
-            Duplicate workouts (same ID) will be skipped.
+            <strong>${t('export_import.note')}</strong> ${t('export_import.merge_desc')}
           </div>
         </section>
 
         ${hasWorkouts || hasPrograms ? `
         <section class="card danger-section">
-          <h3>🗑 Clear User Data</h3>
-          <p class="description">Permanently delete all your workouts, custom routines, and skill modules from this device.</p>
+          <h3>${t('export_import.clear_user_data')}</h3>
+          <p class="description">${t('export_import.clear_desc')}</p>
           
           <button id="btn-clear-data" class="btn btn-danger btn-large">
-            <span class="icon">🗑</span> Clear All My Data
+            <span class="icon">🗑</span> ${t('export_import.clear_my_data_btn')}
           </button>
           
           <div id="clear-status" class="status-box hidden" role="alert" aria-live="polite" aria-atomic="true"></div>
@@ -135,7 +134,7 @@ async function handleDownloadExport() {
   
   try {
     downloadBtn.disabled = true;
-    downloadBtn.innerHTML = '<span class="spinner-sm"></span> Generating...';
+    downloadBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.generating')}`;
     
     const metadata = await getExportMetadata();
     
@@ -146,20 +145,23 @@ async function handleDownloadExport() {
     // Show success info
     exportInfo.classList.remove('hidden');
     document.getElementById('export-timestamp').textContent = new Date(metadata.exportedAt).toLocaleString();
-    document.getElementById('export-counts').textContent = 
-      `${metadata.workoutCount} workouts, ${metadata.routineCount} routines, ${metadata.moduleCount} modules`;
+    document.getElementById('export-counts').textContent = t('export_import.export_counts', {
+      workouts: metadata.workoutCount,
+      routines: metadata.routineCount,
+      modules: metadata.moduleCount,
+    });
     
-    downloadBtn.innerHTML = '<span class="icon">✅</span> Backup Downloaded';
+    downloadBtn.innerHTML = t('export_import.backup_downloaded');
     
     setTimeout(() => {
       downloadBtn.disabled = false;
-      downloadBtn.innerHTML = '<span class="icon">⬇</span> Download Another Backup';
+      downloadBtn.innerHTML = t('export_import.download_another');
     }, 2000);
     
   } catch (error) {
-    show('Error: ' + error.message, 'error');
+    show(`${t('export_import.error_label')}${error.message}`, 'error');
     downloadBtn.disabled = false;
-    downloadBtn.innerHTML = '<span class="icon">⬇</span> Download Backup';
+    downloadBtn.innerHTML = t('export_import.download_btn');
   }
 }
 
@@ -172,7 +174,7 @@ async function handleImportFile(event) {
 
   try {
     importBtn.disabled = true;
-    importBtn.innerHTML = '<span class="spinner-sm"></span> Importing...';
+    importBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.importing')}`;
     
     const result = await importFromFile(file);
     
@@ -182,14 +184,14 @@ async function handleImportFile(event) {
       importStatus.classList.remove('hidden');
       importStatus.className = 'status-box success';
       importStatus.innerHTML = `
-        <p><strong>✅ Import Complete!</strong></p>
+        <p><strong>${t('export_import.import_complete')}</strong></p>
         <ul>
-          ${stats.workouts.imported > 0 ? `<li>Workouts: ${stats.workouts.imported} imported, ${stats.workouts.skipped} skipped</li>` : ''}
-          ${stats.routines.imported > 0 ? `<li>Routines: ${stats.routines.imported} imported, ${stats.routines.skipped} skipped</li>` : ''}
-          ${stats.skillModules.imported > 0 ? `<li>Skill Modules: ${stats.skillModules.imported} imported, ${stats.skillModules.skipped} skipped</li>` : ''}
+          ${stats.workouts.imported > 0 ? `<li>${t('export_import.stats_workouts', { imported: stats.workouts.imported, skipped: stats.workouts.skipped })}</li>` : ''}
+          ${stats.routines.imported > 0 ? `<li>${t('export_import.stats_routines', { imported: stats.routines.imported, skipped: stats.routines.skipped })}</li>` : ''}
+          ${stats.skillModules.imported > 0 ? `<li>${t('export_import.stats_modules', { imported: stats.skillModules.imported, skipped: stats.skillModules.skipped })}</li>` : ''}
         </ul>
         ${result.stats.errors.length > 0 
-          ? `<p class="error"><strong>Errors:</strong><br/>${result.stats.errors.join('<br/>')}</p>` 
+          ? `<p class="error"><strong>${t('export_import.errors')}</strong><br/>${result.stats.errors.join('<br/>')}</p>` 
           : ''}
       `;
       
@@ -202,18 +204,18 @@ async function handleImportFile(event) {
       importStatus.classList.remove('hidden');
       importStatus.className = 'status-box error';
       
-      let errorHtml = `<p><strong>❌ Import Failed:</strong></p>`;
+      let errorHtml = `<p><strong>${t('export_import.import_failed')}</strong></p>`;
       
       if (result.error) {
-        errorHtml += `<p>${result.error}</p>`;
+        errorHtml += `<p>${escapeHtml(result.error)}</p>`;
       }
       
       if (result.validationErrors && result.validationErrors.length > 0) {
         errorHtml += `
           <div class="validation-errors">
-            <p><strong>Validation Errors:</strong></p>
+            <p><strong>${t('export_import.validation_errors')}</strong></p>
             <ul>
-              ${result.validationErrors.map(err => `<li>${err}</li>`).join('')}
+              ${result.validationErrors.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
             </ul>
           </div>
         `;
@@ -225,10 +227,10 @@ async function handleImportFile(event) {
   } catch (error) {
     importStatus.classList.remove('hidden');
     importStatus.className = 'status-box error';
-    importStatus.innerHTML = `<p><strong>❌ Import Failed:</strong> ${escapeHtml(error.message)}</p>`;
+    importStatus.innerHTML = `<p><strong>${t('export_import.import_failed')}</strong> ${escapeHtml(error.message)}</p>`;
   } finally {
     importBtn.disabled = false;
-    importBtn.innerHTML = '📁 Select Backup File';
+    importBtn.innerHTML = t('export_import.select_file');
     event.target.value = ''; // Reset file input
   }
 }
@@ -237,25 +239,25 @@ async function handleClearData() {
   const clearStatus = document.getElementById('clear-status');
   const clearBtn = document.getElementById('btn-clear-data');
   
-  const confirmed = await showConfirmation('Are you sure you want to delete ALL your workout history, custom routines, and skill modules? This cannot be undone.');
+  const confirmed = await showConfirmation(t('export_import.clear_confirm_long'));
   if (!confirmed) {
     return;
   }
 
   try {
     clearBtn.disabled = true;
-    clearBtn.innerHTML = '<span class="spinner-sm"></span> Clearing...';
+    clearBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.clearing')}`;
     
     const result = await clearUserData();
     
     clearStatus.classList.remove('hidden');
     clearStatus.className = 'status-box success';
     clearStatus.innerHTML = `
-      <p><strong>✅ Data Cleared!</strong></p>
+      <p><strong>${t('export_import.data_cleared')}</strong></p>
       <ul>
-        <li>${result.deleted.workouts} workouts deleted</li>
-        <li>${result.deleted.routines} routines deleted</li>
-        <li>${result.deleted.modules} skill modules deleted</li>
+        <li>${t('export_import.deleted_workouts', { count: result.deleted.workouts })}</li>
+        <li>${t('export_import.deleted_routines', { count: result.deleted.routines })}</li>
+        <li>${t('export_import.deleted_modules', { count: result.deleted.modules })}</li>
       </ul>
     `;
     
@@ -266,9 +268,9 @@ async function handleClearData() {
   } catch (error) {
     clearStatus.classList.remove('hidden');
     clearStatus.className = 'status-box error';
-    clearStatus.innerHTML = `<p><strong>❌ Error:</strong> ${escapeHtml(error.message)}</p>`;
+    clearStatus.innerHTML = `<p><strong>${t('export_import.error_label')}</strong> ${escapeHtml(error.message)}</p>`;
   } finally {
     clearBtn.disabled = false;
-    clearBtn.innerHTML = '<span class="icon">🗑</span> Clear All My Data';
+    clearBtn.innerHTML = `<span class="icon">🗑</span> ${t('export_import.clear_my_data_btn')}`;
   }
 }

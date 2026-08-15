@@ -53,7 +53,7 @@ export async function renderRoutineDetailsView(type, id) {
           <div class="exercise-info">
             <strong>${escapeHtml(exercise ? exercise.name : t('routine_details.unknown_exercise') + ex.exerciseId + ')')}</strong>
             <div class="exercise-details">
-              Sets: ${ex.sets} | Reps: ${ex.reps} | Rest: ${ex.restTime}s${ex.weight ? ` | Weight: ${ex.weight}kg` : ''}
+              ${t('routine_details.sets')}: ${ex.sets} | ${t('routine_details.reps')}: ${ex.reps} | ${t('routine_details.rest')}: ${ex.restTime}s${ex.weight ? ` | ${t('routine_details.weight')}: ${ex.weight}kg` : ''}
             </div>
           </div>
         </li>
@@ -88,7 +88,7 @@ export async function renderRoutineDetailsView(type, id) {
         const muscle = muscleData.find(m => m.id === muscleId);
         if (muscle && muscle.is_front === isFront) {
           const folder = isSecondary ? 'secondary' : 'main';
-          return `<img src="assets/images/muscles/${folder}/muscle-${muscleId}.svg" alt="Muscle ${muscleId}" class="muscle-layer" loading="lazy" />`;
+          return `<img src="assets/images/muscles/${folder}/muscle-${muscleId}.svg" alt="${t('routine_details.muscle_alt', { id: muscleId })}" class="muscle-layer" loading="lazy" />`;
         }
         return '';
       }).join('');
@@ -122,7 +122,7 @@ export async function renderRoutineDetailsView(type, id) {
         ${routine.description ? `<p class="routine-desc">${escapeHtml(routine.description)}</p>` : ''}
         <div class="routine-meta">
           ${routine.category ? `<span class="routine-meta-item">📁 ${categories.find(c => String(c.id) === String(routine.category))?.name || routine.category}</span>` : ''}
-          ${routine.duration ? `<span class="routine-meta-item">⏱ ${routine.duration} min</span>` : ''}
+          ${routine.duration ? `<span class="routine-meta-item">⏱ ${t('routine_details.duration_min', { minutes: routine.duration })}</span>` : ''}
         </div>
         ${renderExerciseList(routine.warmup, t('routine_details.warmup'))}
         
@@ -137,7 +137,7 @@ export async function renderRoutineDetailsView(type, id) {
                 <div class="exercise-info">
                   <strong>${escapeHtml(exercise ? exercise.name : t('routine_details.unknown_exercise') + ex.exerciseId + ')')}</strong>
                   <div class="exercise-details">
-                    Sets: ${ex.sets} | Reps: ${ex.reps} | Rest: ${ex.restTime}s${ex.weight ? ` | Weight: ${ex.weight}kg` : ''}
+                    ${t('routine_details.sets')}: ${ex.sets} | ${t('routine_details.reps')}: ${ex.reps} | ${t('routine_details.rest')}: ${ex.restTime}s${ex.weight ? ` | ${t('routine_details.weight')}: ${ex.weight}kg` : ''}
                   </div>
                 </div>
               </li>
@@ -164,12 +164,12 @@ export async function renderRoutineDetailsView(type, id) {
           <h3 class="section-title">${t('routine_details.target_muscles')}</h3>
           <div class="muscle-container">
             <div class="muscle-diagram-front">
-              <img src="./assets/images/muscles/muscular_system_front.svg" alt="Muscular System Front" class="base-image" loading="lazy">
+              <img src="./assets/images/muscles/muscular_system_front.svg" alt="${t('routine_details.muscle_front')}" class="base-image" loading="lazy">
               ${generateMuscleImages(routine.exercises, muscles, true, true)}
               ${generateMuscleImages(routine.exercises, muscles, false, true)}
             </div>
             <div class="muscle-diagram-back">
-              <img src="./assets/images/muscles/muscular_system_back.svg" alt="Muscular System Back" class="base-image" loading="lazy">
+              <img src="./assets/images/muscles/muscular_system_back.svg" alt="${t('routine_details.muscle_back')}" class="base-image" loading="lazy">
               ${generateMuscleImages(routine.exercises, muscles, true, false)}
               ${generateMuscleImages(routine.exercises, muscles, false, false)}
             </div>
@@ -217,7 +217,7 @@ export async function renderRoutineDetailsView(type, id) {
              routineText += `*${t('routine_details.warmup')}*\n`;
              routine.warmup.forEach(ex => {
                const exercise = findExerciseById(ex.exerciseId);
-               routineText += `- ${exercise ? exercise.name : t('completion.unknown')}: ${ex.sets} sets ✕ ${ex.reps} reps (Rest: ${ex.restTime}s${ex.weight ? `, Weight: ${ex.weight}kg` : ''})\n`;
+               routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
              });
              routineText += '\n';
            }
@@ -225,14 +225,14 @@ export async function renderRoutineDetailsView(type, id) {
            routineText += `*${t('routine_details.exercises_section')}*\n`;
            routine.exercises.forEach(ex => {
              const exercise = findExerciseById(ex.exerciseId);
-             routineText += `- ${exercise ? exercise.name : t('completion.unknown')}: ${ex.sets} sets ✕ ${ex.reps} reps (Rest: ${ex.restTime}s${ex.weight ? `, Weight: ${ex.weight}kg` : ''})\n`;
+             routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
            });
       
            if (routine.cooldown && routine.cooldown.length > 0) {
              routineText += `\n*${t('routine_details.cooldown')}*\n`;
              routine.cooldown.forEach(ex => {
                const exercise = findExerciseById(ex.exerciseId);
-               routineText += `- ${exercise ? exercise.name : t('completion.unknown')}: ${ex.sets} sets ✕ ${ex.reps} reps (Rest: ${ex.restTime}s${ex.weight ? `, Weight: ${ex.weight}kg` : ''})\n`;
+               routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
              });
            }
       
@@ -265,7 +265,7 @@ export async function renderRoutineDetailsView(type, id) {
         hideSpinner();
         
         if (generatedWarmUp.length === 0) {
-          show('Could not generate a warm-up. Try adding exercises that target specific muscle groups.', 'warning');
+          show(t('routine_details.warmup_failed'), 'warning');
           generateWarmUpBtn.disabled = false;
           generateWarmUpBtn.textContent = t('routine_details.generate_warmup');
           return;
@@ -273,9 +273,9 @@ export async function renderRoutineDetailsView(type, id) {
         
         const duration = warmUpGeneratorService.getWarmUpDuration(generatedWarmUp);
         const confirmed = await showConfirmation(
-          `Generate a custom warm-up targeting the muscles in this routine? This will replace the current warm-up.\n\n` +
-          `Estimated duration: ${duration} minutes\n` +
-          `Exercises: ${generatedWarmUp.map(w => w.name).join(', ')}`
+          `${t('routine_details.warmup_confirm')}\n\n` +
+          `${t('routine_details.warmup_confirm_duration', { duration })}\n` +
+          `${t('routine_details.warmup_confirm_exercises', { names: generatedWarmUp.map(w => w.name).join(', ') })}`
         );
         
         if (!confirmed) {
@@ -300,13 +300,13 @@ export async function renderRoutineDetailsView(type, id) {
         await import('../services/database.js').then(db => db.storeRoutines(updatedRoutines));
         updateState({ routines: updatedRoutines });
         
-        show(`Warm-up generated successfully! ${duration} minutes.`, 'success');
+        show(t('routine_details.warmup_success', { duration }), 'success');
         
         // Re-render to show new warm-up
         await renderRoutineDetailsView(type, id);
       } catch (error) {
         console.error('Error generating warm-up:', error);
-        show('Failed to generate warm-up. Please try again.', 'error');
+        show(t('routine_details.warmup_error'), 'error');
       } finally {
         hideSpinner();
         if (generateWarmUpBtn) {

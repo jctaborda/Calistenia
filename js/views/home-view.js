@@ -153,7 +153,7 @@ function getRatingLabel(rating) {
  */
 async function renderHomeView() {
   const state = getState();
-  const user = state.user || { name: 'Athlete' };
+  const user = state.user || { name: t('home.default_name') };
   const history = state.history || [];
   const achievements = state.user?.achievements || [];
   
@@ -238,7 +238,7 @@ async function renderHomeView() {
   <span class="action-desc">${t('home.quick_actions.start_routine.desc')}</span>
   </button>
   
-  <button class="action-card" data-action="create-routine" aria-label="Create new routine">
+  <button class="action-card" data-action="create-routine" aria-label="${t('home.quick_actions.create_routine.aria')}">
   <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
     <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
   </svg>
@@ -274,10 +274,10 @@ async function renderHomeView() {
   <h3>${escapeHtml(routine.name)}</h3>
   <span class="difficulty-badge difficulty-${getDifficultyColor(routine.difficulty)}">${routine.difficulty || t('exercises.intermediate')}</span>
   </div>
-  <p class="routine-desc">${escapeHtml(routine.description || 'A comprehensive workout routine')}</p>
+  <p class="routine-desc">${escapeHtml(routine.description || t('home.featured.routine_default_desc'))}</p>
   <div class="routine-stats">
   <span>📅 ${routine.duration || `${t('routine_details.duration')}: 30 min`}</span>
-  <span>💪 ${routine.exercises?.length || 0} exercises</span>
+  <span>💪 ${t('home.featured.exercises_count', { count: routine.exercises?.length || 0 })}</span>
   ${routine.category ? `<span class="routine-meta-item">📁 ${state.categories?.find(c => String(c.id) === String(routine.category))?.name || routine.category}</span>` : ''}
   </div>
   <button class="btn btn-primary" data-start-routine data-routine-index="${state.routines.indexOf(routine)}">${t('home.featured.start')}</button>
@@ -299,7 +299,7 @@ async function renderHomeView() {
   <span class="workout-date">${formatDate(workout.date)}</span>
   </div>
   <div class="workout-details">
-  <span class="badge">💪 ${getWorkoutTotalReps(workout)} total reps</span>
+  <span class="badge">💪 ${t('home.recent.total_reps', { count: getWorkoutTotalReps(workout) })}</span>
   ${workout.rating ? `<span class="badge rating-${workout.rating}">${getRatingLabel(workout.rating)}</span>` : ''}
   </div>
   </div>

@@ -21,8 +21,8 @@ export async function renderSkillModuleDetailView(moduleId) {
   } catch (error) {
     main.innerHTML = renderHeader() + `
       <div class="card">
-        <h1>Skill Module</h1>
-        <p class="error-message">Unable to load skill module. Please try again later.</p>
+        <h1>${t('skill_module_detail.title')}</h1>
+        <p class="error-message">${t('skill_module_detail.load_error')}</p>
       </div>
     `;
     return;
@@ -73,27 +73,27 @@ export async function renderSkillModuleDetailView(moduleId) {
   const htmlContent = renderHeader() + `
     <div class="card">
       <div class="module-detail-header">
-        <button class="btn btn-secondary" data-nav="#skill-modules">← Back to Modules</button>
+        <button class="btn btn-secondary" data-nav="#skill-modules">${t('skill_module_detail.back_modules')}</button>
         <span class="module-progress">${progress}%</span>
       </div>
 
       <h1 class="module-name">${escapeHtml(module.name)}</h1>
       <p class="module-description-text">${escapeHtml(module.description || t('skill_module_detail.no_description'))}</p>
-      <p><strong>Category:</strong> ${escapeHtml(module.category || t('skill_module_detail.na'))}</p>
-      <p><strong>Difficulty:</strong> ${escapeHtml(module.difficulty || t('skill_module_detail.mixed'))}</p>
-      <p><strong>Total Exercises:</strong> ${module.exercises.length}</p>
+      <p><strong>${t('skill_module_detail.category')}:</strong> ${escapeHtml(module.category || t('skill_module_detail.na'))}</p>
+      <p><strong>${t('skill_module_detail.difficulty')}:</strong> ${escapeHtml(module.difficulty || t('skill_module_detail.mixed'))}</p>
+      <p><strong>${t('skill_module_detail.total_exercises')}</strong> ${module.exercises.length}</p>
 
       <div class="progression-section">
-        <h3>Progression Path</h3>
+        <h3>${t('skill_module_detail.progression')}</h3>
         <p class="progression-description">
-          Complete these exercises in order to master ${escapeHtml(module.name)}
+          ${t('skill_module_detail.progression_desc', { name: escapeHtml(module.name) })}
         </p>
 
         <div class="list-container">
           ${module.exercises.map((exerciseId, index) => {
             const isCompleted = isExerciseCompleted(exerciseId);
             const exerciseData = getExerciseData(exerciseId);
-            const exerciseName = exerciseData ? exerciseData.name : `Exercise ${exerciseId}`;
+            const exerciseName = exerciseData ? exerciseData.name : t('skill_module_detail.exercise_fallback', { id: exerciseId });
             const description = exerciseData ? exerciseData.description : '';
             
             // Get difficulty class based on exercise difficulty ID (1=beginner, 2=intermediate, 3=advanced)
@@ -116,7 +116,7 @@ export async function renderSkillModuleDetailView(moduleId) {
                   <div class="flex-1">
                     <div class="exercise-header">
                       <strong class="exercise-number">${index + 1}. ${escapeHtml(exerciseName)}</strong>
-                      ${isCompleted ? '<span class="completed-indicator">✅ Completed</span>' : ''}
+                      ${isCompleted ? `<span class="completed-indicator">${t('skill_module_detail.completed')}</span>` : ''}
                     </div>
                    <p class="exercise-desc">${escapeHtml(description)}</p>
 
@@ -127,16 +127,16 @@ export async function renderSkillModuleDetailView(moduleId) {
                             ${Array.isArray(exerciseData.equipment) 
                               ? exerciseData.equipment.map(eqId => {
                                   const equipment = equipmentList.find(e => e.id === eqId);
-                                  return equipment ? escapeHtml(equipment.name) : `Equipment ${eqId}`;
+                                  return equipment ? escapeHtml(equipment.name) : t('skill_module_detail.equipment_fallback', { id: eqId });
                                 }).join(', ') 
                               : t('skill_module_detail.na')}
                           </span>
                         ` : ''}
-                        <span>Difficulty: 
+                        <span>${t('skill_module_detail.difficulty')}: 
                           ${exerciseData.difficulty ? (Array.isArray(exerciseData.difficulty) 
                             ? exerciseData.difficulty.map(diffId => {
                                 const difficulty = difficultiesList.find(d => d.id === diffId);
-                                return difficulty ? escapeHtml(difficulty.label) : `Difficulty ${diffId}`;
+                                return difficulty ? escapeHtml(difficulty.label) : t('skill_module_detail.difficulty_fallback', { id: diffId });
                               }).join(', ') 
                             : t('skill_module_detail.na')) : t('skill_module_detail.na')}
                         </span>
@@ -144,7 +144,7 @@ export async function renderSkillModuleDetailView(moduleId) {
                    ` : ''}
                   </div>
                   <div class="flex-1">
-                    <a href="#exercise/${escapeHtml(String(exerciseId))}" class="view-details-link">View Details →</a>
+                    <a href="#exercise/${escapeHtml(String(exerciseId))}" class="view-details-link">${t('skill_module_detail.view_details')}</a>
                   </div>
                 </div>
               </div>
@@ -155,12 +155,12 @@ export async function renderSkillModuleDetailView(moduleId) {
 
       ${progress === 100 ? `
         <div class="card completion-card">
-          <h3>🎉 Congratulations!</h3>
-          <p>You've completed all exercises in the ${escapeHtml(module.name)} progression. Great work on your dedication and progress!</p>
+          <h3>${t('skill_module_detail.congrats')}</h3>
+          <p>${t('skill_module_detail.congrats_desc', { name: escapeHtml(module.name) })}</p>
         </div>
       ` : ''}
 
-      <button class="btn" data-nav="#skill-modules" style="margin-top: 2rem;">Back to Modules</button>
+      <button class="btn" data-nav="#skill-modules" style="margin-top: 2rem;">${t('skill_module_detail.back_modules')}</button>
     </div>
   `;
 

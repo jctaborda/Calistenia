@@ -117,11 +117,11 @@ export async function renderProfileView() {
              ${history.map((w, index) => `
                 <li class="workout-item" data-workout-item data-index="${index}">
                  <div class="workout-info">
-                   <span class="workout-routine">${w.routine?.name || 'Custom Workout'}</span>
+                   <span class="workout-routine">${w.routine?.name || t('summary.custom_workout')}</span>
                    <span class="workout-date">${formatWorkoutDate(w.date, false)}</span>
                  </div>
-                 ${w.completedExercises ? `<span class="workout-count">${w.completedExercises.length} exercises</span>` : ''}
-                 <button class="btn btn-danger btn-sm" data-delete-workout data-index="${index}" aria-label="Delete workout">✕</button>
+                 ${w.completedExercises ? `<span class="workout-count">${t('profile.exercises_count', { count: w.completedExercises.length })}</span>` : ''}
+                  <button class="btn btn-danger btn-sm" data-delete-workout data-index="${index}" aria-label="${t('profile.delete_workout_aria')}">✕</button>
                </li>
              `).join('')}
            </ul>
@@ -131,7 +131,7 @@ export async function renderProfileView() {
   <!-- Export/Import Section -->
   <div class="profile-section">
   <h2>${t('profile.data_management')}</h2>
-  <p><strong>Backup & Restore:</strong> Export your workout history and routines, or restore from a backup file.</p>
+  <p>${t('profile.data_management_desc')}</p>
   <a href="#export-import" class="btn btn-primary">
   ${t('profile.export_import')}
   </a>
@@ -141,7 +141,7 @@ export async function renderProfileView() {
   <div class="profile-section">
   <h2>${t('profile.storage_usage')}</h2>
   <div id="storage-stats">
-    <p><em>Loading storage stats...</em></p>
+    <p><em>${t('profile.storage_loading')}</em></p>
   </div>
   <button id="clear-data-btn" class="btn btn-danger clear-data-btn" aria-label="Clear all data">${t('profile.clear_data')}</button>
   </div>
@@ -192,7 +192,7 @@ async function initProfileStorageStats() {
   // Clear data button handler
   const handleClearData = async () => {
     const confirmed = await import('../services/confirmation-modal.js').then(m => 
-      m.showConfirmation('This will delete ALL your data including workouts, routines, and custom exercises. This cannot be undone!')
+      m.showConfirmation(t('profile.clear_confirm'))
     );
     
     if (!confirmed) return;
@@ -200,11 +200,11 @@ async function initProfileStorageStats() {
     try {
       const result = await clearUserData();
       const total = result.deleted.workouts + result.deleted.routines + result.deleted.modules;
-      show(`All data cleared (${total} items). Please reload the page.`, 'success');
+      show(t('profile.clear_success', { count: total }), 'success');
       setTimeout(() => window.location.reload(), 1500);
     } catch (error) {
       console.error('Failed to clear database:', error);
-      show('Failed to clear data. Please try again.', 'error');
+      show(t('profile.clear_failed'), 'error');
     }
   };
 
@@ -238,20 +238,20 @@ async function loadStorageStats() {
       quotaBar += `<div class="quota-bar-fill" style="width: ${Math.min(usagePercent, 100)}%;"></div></div>`;
       
       statsContainer.innerHTML = `
-        <p><strong>Storage Used:</strong> ${usageMB} MB / ${quotaMB} MB (${usagePercent}% full)</p>
+        <p><strong>${t('profile.storage_used')}</strong> ${usageMB} MB / ${quotaMB} MB (${usagePercent}% full)</p>
         ${quotaBar}
-        <p><strong>Data Items:</strong> ${totalItems} items across ${storeCount} stores</p>
+        <p><strong>${t('profile.data_items', { count: totalItems, stores: storeCount })}</strong></p>
         <p class="storage-status-text">
-          ${usagePercent >= 90 ? `<strong class="storage-critical">⚠️ Storage nearly full! Consider clearing old data or exporting a backup.</strong>` : ''}
-          ${usagePercent >= 70 && usagePercent < 90 ? `<span class="storage-warning">⚠️ Storage getting full. Consider periodic cleanup.</span>` : ''}
+          ${usagePercent >= 90 ? `<strong class="storage-critical">${t('profile.storage_nearly_full')}</strong>` : ''}
+          ${usagePercent >= 70 && usagePercent < 90 ? `<span class="storage-warning">${t('profile.storage_getting_full')}</span>` : ''}
         </p>
       `;
     } else {
-      statsContainer.innerHTML = `<p><strong>Data Items:</strong> ${totalItems} items across ${storeCount} stores</p>`;
+      statsContainer.innerHTML = `<p><strong>${t('profile.data_items', { count: totalItems, stores: storeCount })}</strong></p>`;
     }
   } catch (error) {
     console.error('Failed to load storage stats:', error);
-    statsContainer.innerHTML = '<p><em>Could not load storage stats.</em></p>';
+    statsContainer.innerHTML = `<p><em>${t('profile.storage_load_error')}</em></p>`;
   }
 }
 
@@ -384,8 +384,8 @@ function renderWeightPerformanceChart(bodyMetrics, history, container) {
   });
   
   // Labels
-  svgContent += `<text x="${padding}" y="${padding - 5}" font-size="10" fill="var(--gray-600)">Weight (kg/lbs)</text>`;
-  svgContent += `<text x="${width - padding}" y="${height - padding + 15}" font-size="10" fill="var(--gray-600)">Reps per workout</text>`;
+  svgContent += `<text x="${padding}" y="${padding - 5}" font-size="10" fill="var(--gray-600)">${t('profile.chart_weight')}</text>`;
+  svgContent += `<text x="${width - padding}" y="${height - padding + 15}" font-size="10" fill="var(--gray-600)">${t('profile.chart_reps')}</text>`;
   
   svgContent += `</svg>`;
   
