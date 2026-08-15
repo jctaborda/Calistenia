@@ -4,6 +4,7 @@ import { t } from '../i18n.js';
 import { getState } from '../services/state.js';
 import { getModuleById } from '../services/modules-service.js';
 import { fetchSkillModules } from '../services/api.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 
 export async function renderSkillModuleDetailView(moduleId) {
   const main = document.getElementById('app');
@@ -83,16 +84,16 @@ export async function renderSkillModuleDetailView(moduleId) {
         <span class="module-progress">${progress}%</span>
       </div>
 
-      <h1 class="module-name">${module.name}</h1>
-      <p class="module-description-text">${module.description || t('skill_module_detail.no_description')}</p>
-      <p><strong>Category:</strong> ${module.category || t('skill_module_detail.na')}</p>
-      <p><strong>Difficulty:</strong> ${module.difficulty || t('skill_module_detail.mixed')}</p>
+      <h1 class="module-name">${escapeHtml(module.name)}</h1>
+      <p class="module-description-text">${escapeHtml(module.description || t('skill_module_detail.no_description'))}</p>
+      <p><strong>Category:</strong> ${escapeHtml(module.category || t('skill_module_detail.na'))}</p>
+      <p><strong>Difficulty:</strong> ${escapeHtml(module.difficulty || t('skill_module_detail.mixed'))}</p>
       <p><strong>Total Exercises:</strong> ${module.exercises.length}</p>
 
       <div class="progression-section">
         <h3>Progression Path</h3>
         <p class="progression-description">
-          Complete these exercises in order to master ${module.name}
+          Complete these exercises in order to master ${escapeHtml(module.name)}
         </p>
 
         <div class="list-container">
@@ -121,14 +122,14 @@ export async function renderSkillModuleDetailView(moduleId) {
               : (difficultyClass ? '' : '4px solid var(--gray-400)');
 
             return `
-              <div class="exercise-progression-card ${difficultyClass}" style="border-left: ${isCompleted ? '4px solid #4CAF50' : (difficultyClass ? '' : '4px solid var(--gray-400)')};" data-exercise-id="${exerciseId}">
+              <div class="exercise-progression-card ${difficultyClass}" style="border-left: ${isCompleted ? '4px solid #4CAF50' : (difficultyClass ? '' : '4px solid var(--gray-400)')};" data-exercise-id="${escapeHtml(String(exerciseId))}">
                 <div class="flex-container">
                   <div class="flex-1">
                     <div class="exercise-header">
-                      <strong class="exercise-number">${index + 1}. ${exerciseName}</strong>
+                      <strong class="exercise-number">${index + 1}. ${escapeHtml(exerciseName)}</strong>
                       ${isCompleted ? '<span class="completed-indicator">✅ Completed</span>' : ''}
                     </div>
-                   <p class="exercise-desc">${description}</p>
+                   <p class="exercise-desc">${escapeHtml(description)}</p>
 
                     ${exerciseData ? `
                       <div class="exercise-meta">
@@ -137,7 +138,7 @@ export async function renderSkillModuleDetailView(moduleId) {
                             ${Array.isArray(exerciseData.equipment) 
                               ? exerciseData.equipment.map(eqId => {
                                   const equipment = equipmentList.find(e => e.id === eqId);
-                                  return equipment ? equipment.name : `Equipment ${eqId}`;
+                                  return equipment ? escapeHtml(equipment.name) : `Equipment ${eqId}`;
                                 }).join(', ') 
                               : t('skill_module_detail.na')}
                           </span>
@@ -146,7 +147,7 @@ export async function renderSkillModuleDetailView(moduleId) {
                           ${exerciseData.difficulty ? (Array.isArray(exerciseData.difficulty) 
                             ? exerciseData.difficulty.map(diffId => {
                                 const difficulty = difficultiesList.find(d => d.id === diffId);
-                                return difficulty ? difficulty.label : `Difficulty ${diffId}`;
+                                return difficulty ? escapeHtml(difficulty.label) : `Difficulty ${diffId}`;
                               }).join(', ') 
                             : t('skill_module_detail.na')) : t('skill_module_detail.na')}
                         </span>
@@ -154,7 +155,7 @@ export async function renderSkillModuleDetailView(moduleId) {
                    ` : ''}
                   </div>
                   <div class="flex-1">
-                    <a href="#exercise/${exerciseId}" class="view-details-link">View Details →</a>
+                    <a href="#exercise/${escapeHtml(String(exerciseId))}" class="view-details-link">View Details →</a>
                   </div>
                 </div>
               </div>
@@ -166,7 +167,7 @@ export async function renderSkillModuleDetailView(moduleId) {
       ${progress === 100 ? `
         <div class="card completion-card">
           <h3>🎉 Congratulations!</h3>
-          <p>You've completed all exercises in the ${module.name} progression. Great work on your dedication and progress!</p>
+          <p>You've completed all exercises in the ${escapeHtml(module.name)} progression. Great work on your dedication and progress!</p>
         </div>
       ` : ''}
 

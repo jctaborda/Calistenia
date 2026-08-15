@@ -1,7 +1,7 @@
 // Export/Import Service - JSON backup and restore functionality
 import { 
   loadWorkouts, 
-  storeWorkout, 
+  storeWorkouts,
   deleteWorkout,
   routinesLoad,
   storeRoutines,
@@ -12,6 +12,9 @@ import {
 import { saveModules } from './modules-service.js';
 
 const EXPORT_VERSION = '1.0';
+
+// Reject import files above this size to avoid blocking the main thread with a huge JSON.parse
+const MAX_IMPORT_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
 
 /**
  * JSON Schema definition for data export/import validation
@@ -264,22 +267,27 @@ export async function importUserData(jsonData) {
       errors: []
     };
 
-    // Import workouts (avoid duplicate IDs)
+    // Import workouts (avoid duplicate IDs), batched in one IDB transaction
     const existingWorkouts = (await loadWorkouts()) || [];
     const existingWorkoutIds = new Set(existingWorkouts.map(w => w.id));
 
+    const workoutsToImport = [];
     for (const workout of importData.workouts) {
       if (existingWorkoutIds.has(workout.id)) {
         stats.workouts.skipped++;
       } else {
-        try {
-          await storeWorkout(workout);
-          stats.workouts.imported++;
-        } catch (error) {
-          const errorMsg = `Failed to import workout ${workout.id}: ${error.message}`;
-          stats.errors.push(errorMsg);
-          console.error(errorMsg, error);
-        }
+        workoutsToImport.push(workout);
+      }
+    }
+
+    if (workoutsToImport.length > 0) {
+      try {
+        await storeWorkouts(workoutsToImport);
+        stats.workouts.imported = workoutsToImport.length;
+      } catch (error) {
+        const errorMsg = `Failed to import ${workoutsToImport.length} workouts: ${error.message}`;
+        stats.errors.push(errorMsg);
+        console.error(errorMsg, error);
       }
     }
 
@@ -388,8 +396,8 @@ export async function downloadExport(filename = 'calisthenics-backup.json') {
     link.click();
     document.body.removeChild(link);
     
-    // Clean up
-    URL.revokeObjectURL(url);
+    // Clean up asynchronously — revoking synchronously can abort the download
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     
     return { success: true };
   } catch (error) {
@@ -403,6 +411,11 @@ export async function downloadExport(filename = 'calisthenics-backup.json') {
  */
 export async function readImportFile(file) {
   return new Promise((resolve, reject) => {
+    if (file && file.size > MAX_IMPORT_FILE_SIZE) {
+      reject(new Error('File is too large to import'));
+      return;
+    }
+
     const reader = new FileReader();
     
     reader.onload = (event) => {
@@ -471,7 +484,9 @@ export async function clearUserData() {
     const modules = (await modulesLoad()) || { modules: [] };
 
     await storeRoutines([]);
-    await storeModules([]);
+    // storeModules expects the { en: { modules }, es: { modules } } shape — a
+    // bare array would mangle the locale-specific module store.
+    await storeModules({ en: { modules: [] }, es: { modules: [] } });
 
     return {
       success: true,

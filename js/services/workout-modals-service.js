@@ -12,19 +12,17 @@ export class WorkoutModalsService {
   /**
    * Show a generic modal with title and content
    * @param {string} title - Modal title
-   * @param {string} content - HTML content for modal body (will be escaped)
+   * @param {string} content - HTML content for modal body (trusted markup, escape interpolated values before passing)
    * @returns {object} Controller to close the modal manually if needed
    */
   show(title, content) {
     const modal = document.createElement('div');
     modal.className = 'modal';
     const escapedTitle = escapeHtml(title);
-    // Escape content to prevent XSS - treat as plain text, not HTML
-    const escapedContent = escapeHtml(content);
     modal.innerHTML = `
       <div class="modal-content">
         <h2>${escapedTitle}</h2>
-        <div class="modal-body">${escapedContent}</div>
+        <div class="modal-body">${content}</div>
         <button class="btn btn-secondary close-modal">${t('common.close')}</button>
       </div>
     `;
@@ -153,10 +151,10 @@ export class WorkoutModalsService {
          .map((e) => {
            const isSuggested = suggestions.some(s => s.id === e.id);
            const suggestion = suggestions.find(s => s.id === e.id);
-           const suggestionBadge = isSuggested 
-             ? `<span style="color: var(--success, #28a745); font-size: 0.85em; margin-left: 0.5rem;">⭐ ${suggestion.suggestionReason}</span>`
-             : '';
-           return `<option value="${e.id}" data-suggested="${isSuggested}">${e.name} ${suggestionBadge}</option>`;
+            const suggestionBadge = isSuggested 
+              ? `<span style="color: var(--success, #28a745); font-size: 0.85em; margin-left: 0.5rem;">⭐ ${escapeHtml(suggestion.suggestionReason)}</span>`
+              : '';
+            return `<option value="${e.id}" data-suggested="${isSuggested}">${escapeHtml(e.name)} ${suggestionBadge}</option>`;
          }).join('');
 
        const suggestionsHtml = suggestions.length > 0 ? `
@@ -164,8 +162,8 @@ export class WorkoutModalsService {
            <strong style="color: var(--success, #28a745);">⭐ Suggestions based on same muscle groups:</strong>
            <ul style="margin: 0.5rem 0 0 1.5rem; font-size: 0.9em;">
              ${suggestions.slice(0, 3).map(s => `
-               <li>${s.name} - ${s.suggestionReason}</li>
-             `).join('')}
+                <li>${escapeHtml(s.name)} - ${escapeHtml(s.suggestionReason)}</li>
+              `).join('')}
            </ul>
          </div>
        ` : '';

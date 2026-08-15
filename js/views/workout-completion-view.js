@@ -4,6 +4,7 @@ import { t } from '../i18n.js';
 import { checkAchievements } from '../services/achievements.js';
 import { show } from '../services/toast-service.js';
 import { formatDuration } from '../utils/formatters.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 
 export async function renderWorkoutCompletionView() {
   const main = document.getElementById('app');
@@ -38,7 +39,7 @@ export async function renderWorkoutCompletionView() {
   main.innerHTML = renderHeader() + `
     <div class="card">
   <h1>${t('completion.title')}</h1>
-  <h2>${routine.name}</h2>
+  <h2>${escapeHtml(routine.name)}</h2>
   
   ${workoutStats.totalDuration ? `
   <div class="workout-stats">
@@ -71,7 +72,7 @@ export async function renderWorkoutCompletionView() {
   const exercise = exercises.find(e => String(e.id) === String(exerciseData.exerciseId));
   return `
   <div class="card completion-exercise-card">
-  <h3>${exercise ? exercise.name : t('completion.unknown_exercise')}</h3>
+  <h3>${exercise ? escapeHtml(exercise.name) : t('completion.unknown_exercise')}</h3>
   <p><strong>Target:</strong> ${exerciseData.sets} sets ✕ ${exerciseData.reps} reps</p>
   
   ${Array.from({ length: exerciseData.sets }, (_, setIndex) => `
@@ -113,7 +114,7 @@ export async function renderWorkoutCompletionView() {
 
   const form = main.querySelector('#workout-completion-form');
   if (form) {
-    form.addEventListener('submit', e => {
+    const handleCompletionSubmit = e => {
   e.preventDefault();
   
   // Collect all the rep data
@@ -159,16 +160,35 @@ export async function renderWorkoutCompletionView() {
   
   // Navigate to summary with difficulty feedback
   window.location.hash = '#summary';
-    });
+    };
+
+    form.addEventListener('submit', handleCompletionSubmit);
+    main._handleCompletionSubmit = handleCompletionSubmit;
   }
 
   const skipBtn = main.querySelector('#skip-logging-btn');
   if (skipBtn) {
-    skipBtn.addEventListener('click', () => {
+    const handleSkipLogging = () => {
   updateState({ activeWorkout: null });
   window.location.hash = '#summary';
-    });
+    };
+    skipBtn.addEventListener('click', handleSkipLogging);
+    main._handleSkipLogging = handleSkipLogging;
   }
+
+  // Clean up view-local listeners on navigation away
+  main._currentViewCleanup = () => {
+    const currentForm = document.getElementById('workout-completion-form');
+    if (currentForm && main._handleCompletionSubmit) {
+      currentForm.removeEventListener('submit', main._handleCompletionSubmit);
+    }
+    const currentSkipBtn = document.getElementById('skip-logging-btn');
+    if (currentSkipBtn && main._handleSkipLogging) {
+      currentSkipBtn.removeEventListener('click', main._handleSkipLogging);
+    }
+    delete main._handleCompletionSubmit;
+    delete main._handleSkipLogging;
+  };
 }
 
 /**

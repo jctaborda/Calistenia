@@ -360,7 +360,7 @@ export async function renderSkillsTreeView() {
           const radius = 20;
           const labelY = y + 45;
 
-          const tooltipData = `data-tooltip-name="${escapeHtml(node.name)}" data-tooltip-category="${escapeHtml(node.category)}" data-tooltip-module-progress="${JSON.stringify(node.moduleProgress.map(m => m.progress).join(', '))}"`;
+          const tooltipData = `data-tooltip-name="${escapeHtml(node.name)}" data-tooltip-category="${escapeHtml(node.category)}" data-tooltip-module-progress="${node.moduleProgress.map(m => m.progress).join(', ')}"`;
 
           const pulseRing = isNext ? `
             <circle cx="${x}" cy="${y}" r="${radius + 8}" fill="none" stroke="var(--warning-dark, #FF9800)" stroke-width="2" stroke-dasharray="4,3">
@@ -472,8 +472,8 @@ export async function renderSkillsTreeView() {
           labels.push(`
             <div class="tree-label" style="transform: translate(${x}px, ${y}px);" data-node-id="${node.exerciseId}">
               <div class="label-content">
-                <strong>${node.name}</strong>
-                <small>${node.category.charAt(0).toUpperCase() + node.category.slice(1)}</small>
+                <strong>${escapeHtml(node.name)}</strong>
+                <small>${escapeHtml(node.category.charAt(0).toUpperCase() + node.category.slice(1))}</small>
                 <a href="#exercise/${node.exerciseId}" class="tree-link">View Exercise →</a>
               </div>
             </div>

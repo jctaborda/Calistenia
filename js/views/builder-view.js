@@ -100,7 +100,7 @@ export async function renderBuilderView() {
         <div class="card margin-bottom-1 draggable-item" draggable="true" data-section="${sectionKey}" data-index="${index}">
           <div class="drag-handle">
             <span>⋮⋮</span>
-            <span class="exercise-name">${exerciseName}</span>
+            <span class="exercise-name">${escapeHtml(exerciseName)}</span>
           </div>
           <div class="exercise-form-grid">
             <label>Sets: <input type="number" min="1" max="10" value="${ex.sets}" data-section="${sectionKey}" data-index="${index}" data-field="sets"></label>
@@ -288,10 +288,10 @@ export async function renderBuilderView() {
             ${exercises.length > 0 ? exercises.map(e => {
               const isSelected = isExerciseInActiveList(e.id);
               return `
-                <li data-exercise-name="${e.name.toLowerCase()}">
+                <li data-exercise-name="${escapeHtml(e.name.toLowerCase())}">
                   <label>
-                    <input type="checkbox" data-exercise-id="${e.id}" data-exercise-name="${e.name}" ${isSelected ? 'checked' : ''}>
-                    <span>${e.name}</span>
+                    <input type="checkbox" data-exercise-id="${e.id}" data-exercise-name="${escapeHtml(e.name)}" ${isSelected ? 'checked' : ''}>
+                    <span>${escapeHtml(e.name)}</span>
                   </label>
                 </li>
               `;
@@ -465,7 +465,7 @@ export async function renderBuilderView() {
 
   const filterInput = main.querySelector('#available-exercise-filter');
   if (filterInput) {
-    filterInput.addEventListener('input', (e) => {
+    const handleBuilderFilterInput = (e) => {
       const searchText = e.target.value.toLowerCase().trim();
       const checkboxes = main.querySelectorAll('input[type="checkbox"][data-exercise-id]');
 
@@ -478,40 +478,45 @@ export async function renderBuilderView() {
           li.classList.add('hidden');
         }
       });
-    });
+    };
+    filterInput.addEventListener('input', handleBuilderFilterInput);
+    main._handleBuilderFilterInput = handleBuilderFilterInput;
   }
 
-  main.querySelectorAll('input[type="checkbox"][data-exercise-id]').forEach(checkbox => {
-    checkbox.addEventListener('change', e => {
-      const exerciseId = parseInt(e.target.dataset.exerciseId);
-      const exerciseName = e.target.dataset.exerciseName;
-      const targetList = getActiveList();
+  const handleBuilderCheckboxChange = (e) => {
+    const exerciseId = parseInt(e.target.dataset.exerciseId);
+    const exerciseName = e.target.dataset.exerciseName;
+    const targetList = getActiveList();
 
-      if (e.target.checked) {
-        if (!targetList.some(ex => ex.exerciseId === exerciseId)) {
-          targetList.push({
-            exerciseId,
-            name: exerciseName,
-            sets: activeSection === 'warmup' || activeSection === 'cooldown' ? 2 : 3,
-            reps: activeSection === 'warmup' || activeSection === 'cooldown' ? 12 : 8,
-            restTime: activeSection === 'warmup' || activeSection === 'cooldown' ? 30 : 60,
-            weight: 0
-          });
-          updateAllExerciseLists();
-          updateSectionTabCounts();
-        } else {
-          show(`"${exerciseName}" is already in this section.`, 'warning');
-          e.target.checked = false;
-        }
+    if (e.target.checked) {
+      if (!targetList.some(ex => ex.exerciseId === exerciseId)) {
+        targetList.push({
+          exerciseId,
+          name: exerciseName,
+          sets: activeSection === 'warmup' || activeSection === 'cooldown' ? 2 : 3,
+          reps: activeSection === 'warmup' || activeSection === 'cooldown' ? 12 : 8,
+          restTime: activeSection === 'warmup' || activeSection === 'cooldown' ? 30 : 60,
+          weight: 0
+        });
+        updateAllExerciseLists();
+        updateSectionTabCounts();
       } else {
-        const index = targetList.findIndex(ex => ex.exerciseId === exerciseId);
-        if (index !== -1) {
-          targetList.splice(index, 1);
-          updateAllExerciseLists();
-          updateSectionTabCounts();
-        }
+        show(`"${exerciseName}" is already in this section.`, 'warning');
+        e.target.checked = false;
       }
-    });
+    } else {
+      const index = targetList.findIndex(ex => ex.exerciseId === exerciseId);
+      if (index !== -1) {
+        targetList.splice(index, 1);
+        updateAllExerciseLists();
+        updateSectionTabCounts();
+      }
+    }
+  };
+  main._handleBuilderCheckboxChange = handleBuilderCheckboxChange;
+
+  main.querySelectorAll('input[type="checkbox"][data-exercise-id]').forEach(checkbox => {
+    checkbox.addEventListener('change', handleBuilderCheckboxChange);
   });
 
   updateAllExerciseLists();
@@ -519,7 +524,7 @@ export async function renderBuilderView() {
 
   const form = main.querySelector('#builder-form');
   if (form) {
-    form.addEventListener('submit', async e => {
+    const handleBuilderSubmit = async e => {
       e.preventDefault();
 
       const nameInput = main.querySelector('#routine-name');
@@ -679,8 +684,31 @@ export async function renderBuilderView() {
           submitBtn.disabled = false;
         }
       }
-    });
+    };
+    form.addEventListener('submit', handleBuilderSubmit);
+    main._handleBuilderSubmit = handleBuilderSubmit;
   }
+
+  // Clean up view-local listeners on navigation away (router invokes this before re-render)
+  main._currentViewCleanup = () => {
+    const currentForm = document.getElementById('builder-form');
+    if (currentForm && main._handleBuilderSubmit) {
+      currentForm.removeEventListener('submit', main._handleBuilderSubmit);
+    }
+    const currentFilter = document.getElementById('available-exercise-filter');
+    if (currentFilter && main._handleBuilderFilterInput) {
+      currentFilter.removeEventListener('input', main._handleBuilderFilterInput);
+    }
+    const currentCheckboxes = document.querySelectorAll('input[type="checkbox"][data-exercise-id]');
+    currentCheckboxes.forEach((checkbox) => {
+      if (main._handleBuilderCheckboxChange) {
+        checkbox.removeEventListener('change', main._handleBuilderCheckboxChange);
+      }
+    });
+    delete main._handleBuilderSubmit;
+    delete main._handleBuilderFilterInput;
+    delete main._handleBuilderCheckboxChange;
+  };
 }
 
 export default { render: renderBuilderView };

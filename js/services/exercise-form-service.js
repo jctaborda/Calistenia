@@ -47,16 +47,13 @@ export async function initExerciseForm(editId, setStateFn) {
 
   async function loadReferences() {
     try {
-      const { getDataFilename } = await import('./data-cache.js');
-      const filename = getDataFilename();
-      const response = await fetch(filename);
-      if (!response.ok) throw new Error('Failed to load data');
-      const data = await response.json();
+      const dataCache = await import('./data-cache.js');
+      await dataCache.initializeDataCache();
       
-      references.categories = data.categories;
-      references.muscles = data.muscles;
-      references.equipment = data.equipment;
-      references.difficulties = data.difficulties;
+      references.categories = await dataCache.loadAllCategories();
+      references.muscles = await dataCache.loadAllMuscles();
+      references.equipment = await dataCache.loadAllEquipment();
+      references.difficulties = await dataCache.loadAllDifficulties();
       
       references.exercises = await loadAllExercises();
       
@@ -122,7 +119,7 @@ export async function initExerciseForm(editId, setStateFn) {
       ).join('');
     }
 
-    const secondaryContainer = document.getElementById('muscles-secondary-container');
+    const secondaryContainer = document.getElementById('muscles_secondary-container');
     if (secondaryContainer) {
       secondaryContainer.innerHTML = references.muscles.map(mus => 
         `<label class="checkbox-item">
@@ -376,8 +373,8 @@ export async function initExerciseForm(editId, setStateFn) {
       }
     } catch (err) {
       console.error('Validation service not available:', err);
-      // Re-throw to prevent submit on validation failure
-      throw err;
+      show('Validation service unavailable. Please refresh and try again.', 'error');
+      return;
     }
     
     data.categories = getCheckedValues('categories');

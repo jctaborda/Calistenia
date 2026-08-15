@@ -93,23 +93,40 @@ export async function render() {
 export default { render };
 
 function setupEventListeners() {
+  const viewContainer = document.getElementById('app');
+  const listeners = [];
+
   // Download export button
   const downloadBtn = document.getElementById('btn-download-export');
   if (downloadBtn) {
-    downloadBtn.addEventListener('click', handleDownloadExport);
+    const handler = () => handleDownloadExport();
+    downloadBtn.addEventListener('click', handler);
+    listeners.push([downloadBtn, 'click', handler]);
   }
 
   // Import file input
   const importInput = document.getElementById('import-file');
   if (importInput) {
-    importInput.addEventListener('change', handleImportFile);
+    const handler = (e) => handleImportFile(e);
+    importInput.addEventListener('change', handler);
+    listeners.push([importInput, 'change', handler]);
   }
 
   // Clear data button
   const clearBtn = document.getElementById('btn-clear-data');
   if (clearBtn) {
-    clearBtn.addEventListener('click', handleClearData);
+    const handler = () => handleClearData();
+    clearBtn.addEventListener('click', handler);
+    listeners.push([clearBtn, 'click', handler]);
   }
+
+  // Clean up on view exit (router invokes this before re-rendering)
+  viewContainer._currentViewCleanup = () => {
+    listeners.forEach(([el, type, handler]) => {
+      el.removeEventListener(type, handler);
+    });
+    listeners.length = 0;
+  };
 }
 
 async function handleDownloadExport() {

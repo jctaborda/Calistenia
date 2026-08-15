@@ -164,9 +164,11 @@ async function initializeDataCacheInternal() {
 }
 
 // Fetch and parse locale-specific data.json
+// A '?t=' cache-buster forces a network request — otherwise the Service Worker
+// would serve its cached copy of the file.
 async function fetchLocaleData() {
   const filename = getDataFilename();
-  const response = await fetch(filename);
+  const response = await fetch(filename + '?t=' + Date.now());
   if (!response.ok) {
     throw new Error(`Failed to fetch ${filename}: ${response.status} ${response.statusText}`);
   }
@@ -174,10 +176,13 @@ async function fetchLocaleData() {
 }
 
 // Fetch the data version from locale-specific data.json
+// A '?t=' cache-buster forces a network request — otherwise the Service Worker
+// would serve its cached copy of the file and isCacheStale() would never see
+// server-side updates.
 async function fetchServerVersion() {
   try {
     const filename = getDataFilename();
-    const response = await fetch(filename);
+    const response = await fetch(filename + '?t=' + Date.now());
     const data = await response.json();
     return data.dataVersion || null;
   } catch (error) {

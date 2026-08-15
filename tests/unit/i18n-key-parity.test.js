@@ -13,24 +13,45 @@ const i18nContent = readFileSync(__dirname + '/../../js/i18n.js', 'utf-8');
 // Handles escaped quotes within values
 function extractTranslations(content) {
   const translations = {};
-  
+
   // Split by newlines and process each line
   const lines = content.split('\n');
+  let currentKey = null;
+  let currentValue = '';
+
   for (const line of lines) {
-    // Match lines with translation keys
-    const match = line.match(/^[\s]*'([^']+)':\s*["'](.*)["'],\s*$/);
-    if (match) {
-      const key = match[1];
-      let value = match[2];
+    // A line that starts a new key/value pair (value may be inline or start
+    // on the next line for long strings)
+    const startMatch = line.match(/^[\s]*'([^']+)':\s*["']?(.*)$/);
+    if (startMatch) {
+      if (currentKey !== null) {
+        translations[currentKey] = currentValue;
+      }
+      currentKey = startMatch[1];
+      currentValue = startMatch[2];
+    } else if (currentKey !== null) {
+      // Continuation line of a multi-line value
+      currentValue += ' ' + line.trim();
+    }
+
+    // If the value is complete (closes with quote + optional comma), store it
+    if (currentKey !== null && currentValue !== '' && /["'](?:,)?\s*$/.test(currentValue)) {
+      currentValue = currentValue.replace(/["'](?:,)?\s*$/, '');
       // Unescape common escape sequences
-      value = value
+      currentValue = currentValue
         .replace(/\\'/g, "'")
         .replace(/\\"/g, '"')
         .replace(/\\\\/g, '\\');
-      translations[key] = value;
+      translations[currentKey] = currentValue;
+      currentKey = null;
+      currentValue = '';
     }
   }
-  
+
+  if (currentKey !== null) {
+    translations[currentKey] = currentValue;
+  }
+
   return translations;
 }
 

@@ -158,8 +158,23 @@ export async function renderProfileView() {
   
   // Render weight-performance correlation chart if data available
   if (bodyMetrics.length > 0 && history.length > 0) {
-    renderWeightPerformanceChart(bodyMetrics, history);
+    const chartContainer = document.getElementById('weight-performance-chart-container');
+    renderWeightPerformanceChart(bodyMetrics, history, chartContainer);
   }
+
+  // Clean up view-local listeners on navigation away (router invokes this before re-render)
+  main._currentViewCleanup = () => {
+    const clearBtn = document.getElementById('clear-data-btn');
+    if (clearBtn && main._handleProfileClearData) {
+      clearBtn.removeEventListener('click', main._handleProfileClearData);
+    }
+    const form = document.getElementById('body-metrics-form');
+    if (form && main._handleBodyMetricsSubmit) {
+      form.removeEventListener('submit', main._handleBodyMetricsSubmit);
+    }
+    delete main._handleProfileClearData;
+    delete main._handleBodyMetricsSubmit;
+  };
 }
 
 // Named + default export for maximum flexibility (Pattern 3)
@@ -175,7 +190,7 @@ async function initProfileStorageStats() {
   await loadStorageStats();
   
   // Clear data button handler
-  clearDataBtn.addEventListener('click', async () => {
+  const handleClearData = async () => {
     const confirmed = await import('../services/confirmation-modal.js').then(m => 
       m.showConfirmation('This will delete ALL your data including workouts, routines, and custom exercises. This cannot be undone!')
     );
@@ -191,7 +206,11 @@ async function initProfileStorageStats() {
       console.error('Failed to clear database:', error);
       show('Failed to clear data. Please try again.', 'error');
     }
-  });
+  };
+
+  clearDataBtn.addEventListener('click', handleClearData);
+  const main = document.getElementById('app');
+  main._handleProfileClearData = handleClearData;
 }
 
 async function loadStorageStats() {
@@ -241,7 +260,7 @@ function initBodyMetricsForm() {
   const form = document.getElementById('body-metrics-form');
   if (!form) return;
   
-  form.addEventListener('submit', async (e) => {
+  const handleBodyMetricsSubmit = async (e) => {
     e.preventDefault();
     
     const weightInput = document.getElementById('weight');
@@ -289,13 +308,18 @@ function initBodyMetricsForm() {
     
     // Re-render profile view to show new metric
     await renderProfileView();
-  });
+  };
+
+  form.addEventListener('submit', handleBodyMetricsSubmit);
+  const main = document.getElementById('app');
+  main._handleBodyMetricsSubmit = handleBodyMetricsSubmit;
 }
 
 /**
  * Render weight-performance correlation chart
  */
-function renderWeightPerformanceChart(bodyMetrics, history) {
+function renderWeightPerformanceChart(bodyMetrics, history, container) {
+  if (!container) return;
   
   // Sort both arrays by date
   const sortedMetrics = [...bodyMetrics].sort((a, b) => new Date(a.date) - new Date(b.date));

@@ -6,6 +6,7 @@ import { getState, updateState } from '../services/state.js';
 import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { show } from '../services/toast-service.js';
+import { notificationService } from '../services/notification-service.js';
 
 export function renderSettingsView() {
   const main = document.getElementById('app');
@@ -130,9 +131,11 @@ export function renderSettingsView() {
   `;
 
   // Wire up event handlers
+  const handlers = [];
+
   const unitsSelect = main.querySelector('#units-select');
   if (unitsSelect) {
-    unitsSelect.addEventListener('change', (e) => {
+    const handler = (e) => {
       const state = getState();
       updateState({
         settings: {
@@ -141,12 +144,14 @@ export function renderSettingsView() {
         },
       });
       show(t('settings.units_updated') || 'Units updated', 'success');
-    });
+    };
+    unitsSelect.addEventListener('change', handler);
+    handlers.push([unitsSelect, 'change', handler]);
   }
 
   const themeSelect = main.querySelector('#theme-select');
   if (themeSelect) {
-    themeSelect.addEventListener('change', (e) => {
+    const handler = (e) => {
       const state = getState();
       updateState({
         settings: {
@@ -161,12 +166,14 @@ export function renderSettingsView() {
       // Apply theme immediately
       applyTheme(e.target.value);
       show(t('settings.theme_updated') || 'Theme updated', 'success');
-    });
+    };
+    themeSelect.addEventListener('change', handler);
+    handlers.push([themeSelect, 'change', handler]);
   }
 
   const fontSizeSelect = main.querySelector('#font-size-select');
   if (fontSizeSelect) {
-    fontSizeSelect.addEventListener('change', (e) => {
+    const handler = (e) => {
       const state = getState();
       updateState({
         settings: {
@@ -180,20 +187,33 @@ export function renderSettingsView() {
 
       applyFontSize(e.target.value);
       show(t('settings.font_size_updated') || 'Font size updated', 'success');
-    });
+    };
+    fontSizeSelect.addEventListener('change', handler);
+    handlers.push([fontSizeSelect, 'change', handler]);
   }
 
   // Toggle switches
   const toggles = main.querySelectorAll('.setting-toggle');
   toggles.forEach((toggle) => {
-    toggle.addEventListener('change', (e) => handleSettingToggle(e, state));
+    const handler = (e) => handleSettingToggle(e);
+    toggle.addEventListener('change', handler);
+    handlers.push([toggle, 'change', handler]);
   });
+
+  // Clean up on view exit (router invokes this before re-rendering)
+  main._currentViewCleanup = () => {
+    handlers.forEach(([el, type, handler]) => {
+      el.removeEventListener(type, handler);
+    });
+    handlers.length = 0;
+  };
 }
 
 /**
  * Handle toggle switch changes
  */
-function handleSettingToggle(e, state) {
+function handleSettingToggle(e) {
+  const state = getState();
   const toggle = e.target;
   const settingPath = toggle.id.replace('-toggle', '');
 
@@ -263,6 +283,12 @@ function handleSettingToggle(e, state) {
 
   if (Object.keys(updates).length > 0) {
     updateState(updates);
+
+    // Request notification permission when enabling notifications
+    if (settingPath === 'notifications' && toggle.checked) {
+      notificationService.requestPermission();
+    }
+
     const settingName = toggle.parentElement.querySelector('span')?.textContent || settingPath;
     show(`${settingName}: ${toggle.checked ? 'On' : 'Off'}`, 'success');
   }
@@ -270,21 +296,20 @@ function handleSettingToggle(e, state) {
 
 /**
  * Apply theme to the app
+ * The stylesheet only responds to the `.dark` class on <html>, so we toggle
+ * that class and keep the saved `theme` value in localStorage in sync.
  */
 function applyTheme(theme) {
-  if (theme === 'system') {
-    // Use system preference
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    } else {
-      document.documentElement.setAttribute('data-theme', 'light');
-    }
-  } else {
-    document.documentElement.setAttribute('data-theme', theme);
-  }
+  const root = document.documentElement;
+  const prefersDark =
+    window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark = theme === 'system' ? Boolean(prefersDark) : theme === 'dark';
 
-  // Save to localStorage for immediate access
-  localStorage.setItem('theme', theme);
+  root.classList.toggle('dark', isDark);
+  root.removeAttribute('data-theme');
+
+  // Save the resolved value so the index.html startup script applies the same theme
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
 }
 
 const FONT_SIZE_MAP = {

@@ -17,6 +17,7 @@ let mockLoadWorkoutsResult = [];
 vi.mock('../../js/services/database.js', () => ({
   loadWorkouts: vi.fn(() => Promise.resolve(mockLoadWorkoutsResult)),
   storeWorkout: vi.fn(() => Promise.resolve({ success: true })),
+  storeWorkouts: vi.fn(() => Promise.resolve({ success: true, count: 0 })),
   deleteWorkout: vi.fn(() => Promise.resolve({ success: true })),
   clearDatabase: vi.fn(() => Promise.resolve({ success: true })),
   routinesLoad: vi.fn(() => Promise.resolve([])),

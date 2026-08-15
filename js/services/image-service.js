@@ -3,6 +3,8 @@
  * Provides graceful degradation when images are missing or URLs are invalid
  */
 
+import { escapeHtml } from '../utils/html-helpers.js';
+
 export class ImageService {
   /**
    * Create an image element with error handling
@@ -100,7 +102,7 @@ export class ImageService {
 
    if (!useVideoTag) {
       // Use <img> tag for images and GIFs - no error handler to avoid display issues
-      return `<img src="${url}" alt="${alt}" class="img-thumb">`;
+      return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" class="img-thumb">`;
     } else if (type === 'video') {
       // Detect file extension to set correct MIME type for actual video files
       const mimeType = ext === 'webm' ? 'video/webm' :
@@ -108,7 +110,7 @@ export class ImageService {
                        ext === 'mp4' ? 'video/mp4' : 'video/mp4';
 
       return `<video controls class="media-video" width="300">
-          <source src="${url}" type="${mimeType}">
+          <source src="${escapeHtml(url)}" type="${escapeHtml(mimeType)}">
           Your browser does not support the video tag.
         </video>`;
     }

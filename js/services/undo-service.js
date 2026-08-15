@@ -6,11 +6,12 @@ import {
   clearExpiredDeletedItems,
   exercisesLoad,
   routinesLoad,
+  storeRoutines,
 } from './database.js';
 import { loadModules, saveModules } from './modules-service.js';
 import { loadExercises, saveExercises } from './storage.js';
 import { show } from './toast-service.js';
-import { getState } from './state.js';
+import { getState, updateState } from './state.js';
 import {
   UNDO_RETENTION_MS,
   UNDO_CLEANUP_INTERVAL_MS,
@@ -76,7 +77,6 @@ ${label} deleted.
   undoBtn.addEventListener('click', undoHandler);
 
   // Store handler reference for cleanup
-  undoToasts.set(type, { toast, timeoutId, undoHandler });
   // Auto-dismiss after duration
   const timeoutId = setTimeout(() => {
     if (toast.parentNode) {
@@ -84,7 +84,7 @@ ${label} deleted.
     }
     undoToasts.delete(type);
   }, UNDO_TOAST_DURATION_MS);
-  undoToasts.set(type, { toast, timeoutId });
+  undoToasts.set(type, { toast, timeoutId, undoHandler });
 }
 /**
  * Dismiss and clean up a specific undo toast

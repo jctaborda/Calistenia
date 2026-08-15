@@ -36,6 +36,7 @@ import { t } from './i18n.js';
 import './components/install-banner.js';
 import { registerGlobalErrorHandlers } from './services/error-boundary-service.js';
 import { voiceCuesService } from './services/voice-cues-service.js';
+import { routineSchedulingService } from './services/routine-scheduling-service.js';
 
 initializeState();
 
@@ -99,6 +100,12 @@ async function initializeApp() {
 
   // Initialize voice cues service
   voiceCuesService.initialize();
+
+  // Start periodic checks for scheduled workout reminders
+  routineSchedulingService.startReminderCheck();
+
+  // Periodically check for server-side data updates (stale cache detection)
+  scheduleDataSyncCheck();
 
   // Initialize event delegation after router is set up
   setTimeout(() => {
@@ -178,7 +185,7 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
         console.error(`Failed to load ${key}:`, error);
         if (showErrorView) {
           const main = document.getElementById('app');
-          if (main) main.innerHTML = renderErrorViewModule(errorMessage || `Failed to load ${key}. Please check your connection.`);
+          if (main) main.innerHTML = renderErrorViewModule(errorMessage || t('error.load_failed', { item: key }));
         }
       } finally {
         loadingFlags[key] = false;
@@ -193,14 +200,14 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
 function ensureExercisesLoaded() {
   return ensureDataLoaded('exercises', fetchExercises, {
     showErrorView: true,
-    errorMessage: 'Failed to load exercises. Please check your connection.'
+    errorMessage: t('error.load_exercises_failed')
   });
 }
 
 function ensureRoutinesLoaded() {
   return ensureDataLoaded('routines', fetchRoutines, {
     showErrorView: true,
-    errorMessage: 'Failed to load routines. Please check your connection.'
+    errorMessage: t('error.load_routines_failed')
   });
 }
 
@@ -248,13 +255,15 @@ const renderRoutes = {
 };
 
 // Routes with dynamic parameters
+// `args` is an array of parts[] indices to pass as params, or a function
+// receiving the split path that returns the params array.
 const paramRoutes = {
-  '#exercise/':              { view: 'exercise-details-view.js',       fn: 'renderExerciseDetailsView',       args: [1],  awaitRender: true },
-  '#routine-details/':       { view: 'routine-details-view.js',        fn: 'renderRoutineDetailsView',        args: null, awaitRender: true },  // args computed
-  '#skill-module/':          { view: 'skill-module-detail-view.js',    fn: 'renderSkillModuleDetailView', args: [1],  awaitRender: true },
-  '#shared-workout/':        { view: 'shared-workout-view.js',         fn: 'renderSharedWorkoutView',       args: [1],  awaitRender: true },
-  '#workout-detail/':        { view: 'workout-detail-view.js',         fn: 'renderWorkoutDetailView',         args: [1],  awaitRender: true },
-  '#ai-workout/':            { view: 'ai-workout-view.js',             fn: 'render',                          args: [1],  awaitRender: true },
+  '#exercise/':        { view: 'exercise-details-view.js',    fn: 'renderExerciseDetailsView',    args: [1],    awaitRender: true },
+  '#routine-details/': { view: 'routine-details-view.js',     fn: 'renderRoutineDetailsView',     args: (parts) => parts.length === 3 ? [parts[1], parts[2]] : ['routine', parts[1]], awaitRender: true },
+  '#skill-module/':    { view: 'skill-module-detail-view.js', fn: 'renderSkillModuleDetailView', args: [1],    awaitRender: true },
+  '#shared-workout/':  { view: 'shared-workout-view.js',      fn: 'renderSharedWorkoutView',      args: [1],    awaitRender: true },
+  '#workout-detail/':  { view: 'workout-detail-view.js',      fn: 'renderWorkoutDetailView',      args: (parts) => [parseInt(parts[1])], awaitRender: true },
+  '#ai-workout/':      { view: 'ai-workout-view.js',          fn: 'render',                       args: [1],    awaitRender: true },
 };
 
 /**
@@ -267,31 +276,14 @@ function resolveRoute(hash) {
   }
 
   // Check param-based routes
+  const cleanHash = hash.replace('#', '');
+  const parts = cleanHash.split('/');
+
   for (const [prefix, config] of Object.entries(paramRoutes)) {
     if (hash.startsWith(prefix)) {
-      const cleanHash = hash.replace('#', '');
-      const parts = cleanHash.split('/');
-
-      // Build args based on the route type
-      let args = [];
-      if (prefix === '#exercise/') {
-        args = [parts[1]];
-      } else if (prefix === '#routine-details/') {
-        // Format: #routine-details/type/id or #routine-details/id
-        if (parts.length === 3) {
-          args = [parts[1], parts[2]];
-        } else {
-          args = ['routine', parts[1]];
-        }
-      } else if (prefix === '#skill-module/') {
-        args = [parts[1]];
-      } else if (prefix === '#shared-workout/') {
-        args = [parts[1]];
-      } else if (prefix === '#workout-detail/') {
-        args = [parseInt(parts[1])];
-      } else if (prefix === '#ai-workout/') {
-        args = [parts[1]];
-      }
+      const args = typeof config.args === 'function'
+        ? config.args(parts)
+        : config.args.map(index => parts[index]);
 
       return { ...config, params: args };
     }
@@ -378,7 +370,7 @@ async function router() {
     // Error/404 fallback
     if (hash.startsWith('#error')) {
       const main = document.getElementById('app');
-      if (main) main.innerHTML = renderErrorViewModule('Page not found. The requested route does not exist.');
+      if (main) main.innerHTML = renderErrorViewModule(t('error.page_not_found'));
       return;
     }
 
@@ -386,7 +378,7 @@ async function router() {
     const routeConfig = resolveRoute(hash);
     if (!routeConfig) {
       const main = document.getElementById('app');
-      if (main) main.innerHTML = renderErrorViewModule('Page not found. The requested route does not exist.');
+      if (main) main.innerHTML = renderErrorViewModule(t('error.page_not_found'));
       return;
     }
 
@@ -400,7 +392,7 @@ async function router() {
   } catch (error) {
     console.error('Router error:', error);
     const main = document.getElementById('app');
-    if (main) main.innerHTML = renderErrorViewModule('An error occurred while loading this page.');
+    if (main) main.innerHTML = renderErrorViewModule(t('error.message'));
   }
 }
 
@@ -476,36 +468,20 @@ async function checkForDataUpdates() {
   if (!navigator.onLine) {
     return;
   }
-  
+
   try {
-    const filename = '/data/data-es.json';
-    const response = await fetch(filename + '?t=' + Date.now());
-    if (!response.ok) {
-      return;
-    }
-    
-    const newData = await response.json();
-    
-    // Only check version if the new data has a version field
-    if (!newData.dataVersion) {
-      return;
-    }
-    
-    const db = await import('./services/database.js');
-    const currentVersion = await db.loadDataVersion();
-    
-    // Compare versions
-    if (newData.dataVersion && currentVersion !== newData.dataVersion) {
+    // isCacheStale() compares the server's dataVersion (fetched with a
+    // cache-busting query) against the version stored in IndexedDB.
+    if (await isCacheStale()) {
       const { show } = await import('./services/toast-service.js');
       show('Updating exercise data...', 'info');
-      
+
       // Sync the cache
-      const { syncDataCache } = await import('./services/data-cache.js');
       await syncDataCache();
-      
+
       // Re-render current view to reflect updates
       router();
-      
+
       show('Data updated successfully!', 'success');
     }
   } catch (error) {
@@ -519,7 +495,7 @@ function scheduleDataSyncCheck() {
   if (timeSinceLastCheck > CHECK_INTERVAL_MS || lastCheckTime === 0) {
     checkForDataUpdates();
   }
-  
+
   // Schedule next check
   setTimeout(() => {
     lastCheckTime = Date.now();

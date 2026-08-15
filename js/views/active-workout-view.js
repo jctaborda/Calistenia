@@ -16,7 +16,7 @@ import { workoutModalsService } from '../services/workout-modals-service.js';
 import { workoutWorkflowService } from '../services/workout-workflow-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { voiceCuesService } from '../services/voice-cues-service.js';
-import { soundService } from '../services/sound-service.js';
+import { feedbackService } from '../services/feedback-service.js';
 import { show } from '../services/toast-service.js';
 import { aiFormService } from '../services/ai-form-service.js';
 import { aiFeedbackOverlay } from '../components/ai-feedback-overlay.js';
@@ -38,6 +38,11 @@ let aiCurrentExerciseId = null;
 
 export function renderActiveWorkoutView() {
   const main = document.getElementById('app');
+
+  // Reset module-level view state so stale rest/AI state doesn't leak across renders
+  currentSetStartTime = null;
+  currentRestStartTime = null;
+  isShowingRestTimer = false;
 
   // Clean up any stale timers from previous render before starting new ones
   workoutTimerService.cleanup();
@@ -166,6 +171,16 @@ export function renderActiveWorkoutView() {
 
   document.addEventListener('stateChange', handleActiveWorkoutStateChange);
   main._handleActiveWorkoutStateChange = handleActiveWorkoutStateChange;
+
+  // Register router-exit hook so timers and AI camera are stopped when navigating away
+  main._currentViewCleanup = () => {
+    workoutTimerService.cleanup();
+    cleanupAI();
+    if (main._handleActiveWorkoutStateChange) {
+      document.removeEventListener('stateChange', main._handleActiveWorkoutStateChange);
+      delete main._handleActiveWorkoutStateChange;
+    }
+  };
 }
 
 /**
@@ -468,18 +483,7 @@ function handleNextSetClick() {
         currentRestStartTime = Date.now();
         isShowingRestTimer = true;
         workoutTimerService.displayRestTimer(restTime, restEl, () => {
-          const settings = getState().settings || {};
-          const timerFeedback = settings.timerFeedback || {};
-
-          if (timerFeedback.sound !== false) {
-            soundService.playRestComplete();
-          }
-          if (timerFeedback.vibration !== false) {
-            soundService.vibrate([100, 50, 100]);
-          }
-          if (voiceCuesService.isEnabled()) {
-            voiceCuesService.announceRestComplete();
-          }
+          feedbackService.playRestComplete();
         });
       }
 
@@ -547,7 +551,8 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
       }
     }
 
-    updateState({ stateChange: true }, { silent: false });
+    // Re-render the workout UI (state was already updated silently above)
+    document.dispatchEvent(new CustomEvent('stateChange'));
   } else {
     const { activeWorkout } = getState();
     const actualRestTime = currentRestStartTime
@@ -564,7 +569,8 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
     isShowingRestTimer = false;
 
     updateState({ activeWorkout: result.newState }, { silent: true });
-    updateState({ stateChange: true }, { silent: false });
+    // Re-render the workout UI (state was already updated silently above)
+    document.dispatchEvent(new CustomEvent('stateChange'));
   }
 }
 
@@ -580,7 +586,6 @@ function handleAdjustSets({ exerciseIndex, exerciseData, activeWorkout, routine 
     if (idx === exerciseIndex) {
       updateState({
         activeWorkout: { ...activeWorkout, routine: updatedRoutine },
-        stateChange: true,
       });
     }
 
@@ -613,7 +618,6 @@ function handleSwapExercise({
     if (idx === currentExerciseIndex) {
       updateState({
         activeWorkout: { ...activeWorkout, routine: updatedRoutine },
-        stateChange: true,
       });
     }
 

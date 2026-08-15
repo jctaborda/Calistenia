@@ -44,9 +44,10 @@ export async function loadModules() {
     
     // Store in IndexedDB for offline access with correct locale key
     // Preserve existing data for the other locale
+    // storeModules expects { en: { modules }, es: { modules } } wrappers
     const existingData = await modulesLoad();
-    const enData = locale === 'es' ? (existingData?.modules || {}) : modules;
-    const esData = locale === 'es' ? modules : (existingData?.es || {});
+    const enData = locale === 'es' ? { modules: existingData?.modules || [] } : { modules };
+    const esData = locale === 'es' ? { modules } : (existingData?.es || { modules: [] });
     await storeModules({ en: enData, es: esData });
     modulesCache = modules;
     
@@ -64,7 +65,7 @@ export async function loadModules() {
 export async function saveModules(modules) {
   try {
     // Load existing ES data from cache or IndexedDB to preserve it
-    let esData = {};
+    let esData = { modules: [] };
     try {
       const cached = await modulesLoad();
       if (cached && cached.es) {
@@ -72,7 +73,7 @@ export async function saveModules(modules) {
       }
     } catch (e) { /* ignore */ }
     
-    const data = { modules, es: esData };
+    const data = { en: { modules }, es: esData };
     await storeModules(data);
     modulesCache = modules;
     return { success: true, message: 'Saved to IndexedDB' };

@@ -5,6 +5,7 @@ import { show } from '../services/toast-service.js';
 import { voiceCuesService } from '../services/voice-cues-service.js';
 import { t } from '../i18n.js';
 import { getState } from '../services/state.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 
 let aiViewCleanup = null;
 let aiRepCallback = null;
@@ -47,7 +48,7 @@ async function render(exerciseId) {
           <label for="exercise-select">${t('ai_select_exercise')}:</label>
           <select id="exercise-select" class="form-select">
             <option value="">${t('ai_select_exercise_prompt')}</option>
-            ${exercises.map(ex => `<option value="${ex.id}">${ex.name}</option>`).join('')}
+            ${exercises.map(ex => `<option value="${escapeHtml(String(ex.id))}">${escapeHtml(ex.name)}</option>`).join('')}
           </select>
         </div>
         
@@ -104,6 +105,11 @@ async function render(exerciseId) {
   `;
   
   console.log('[AIWorkoutView] View DOM created, initializing overlay...');
+
+  // Register router-exit hook so camera/pose tracking stops when navigating away
+  app._currentViewCleanup = () => {
+    stopAITracking();
+  };
   
   // Initialize exercise selector
   const exerciseSelect = document.getElementById('exercise-select');
@@ -388,6 +394,7 @@ function stopAITracking() {
     aiViewCleanup();
     aiViewCleanup = null;
   }
+  aiRepCallback = null;
 }
 
 // Export in the pattern expected by ErrorBoundaryService.wrapView

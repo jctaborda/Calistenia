@@ -4,6 +4,7 @@ import { t } from '../i18n.js';
 import { formatDate } from '../utils/date-formatter.js';
 import { show } from '../services/toast-service.js';
 import { formatDuration } from '../utils/formatters.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 
 export function renderWorkoutDetailView(workoutIndex) {
   const main = document.getElementById('app');
@@ -25,7 +26,7 @@ export function renderWorkoutDetailView(workoutIndex) {
   main.innerHTML = renderHeader() + `
     <div class="card">
       <div class="workout-detail-header">
-        <h1>${workout.routine?.name || t('summary.custom_workout')}</h1>
+        <h1>${escapeHtml(workout.routine?.name || t('summary.custom_workout'))}</h1>
         <p class="workout-date">${formatDate(workout.date)}</p>
       </div>
 
@@ -65,7 +66,7 @@ export function renderWorkoutDetailView(workoutIndex) {
         <h2>💪 Exercise Details</h2>
         ${exercisesList.map((exercise, exIndex) => `
           <div class="exercise-card">
-            <h3>${exercise.exerciseName}</h3>
+            <h3>${escapeHtml(exercise.exerciseName)}</h3>
             <p class="exercise-target"><strong>Target:</strong> ${exercise.targetSets} sets ✕ ${exercise.targetReps} reps</p>
             
             <div class="sets-table">
@@ -119,20 +120,39 @@ export function renderWorkoutDetailView(workoutIndex) {
   // Wire up event handlers
   const copyBtn = main.querySelector('#copy-workout-btn');
   if (copyBtn) {
-    copyBtn.addEventListener('click', () => copyWorkoutToMemory(workout, exercisesList));
+    const handler = () => copyWorkoutToMemory(workout, exercisesList);
+    copyBtn.addEventListener('click', handler);
+    main._handleCopyWorkout = handler;
   }
 
   const shareBtn = main.querySelector('#share-workout-btn');
   if (shareBtn) {
-    shareBtn.addEventListener('click', () => shareWorkout(workout, exercisesList, stats));
+    const handler = () => shareWorkout(workout, exercisesList, stats);
+    shareBtn.addEventListener('click', handler);
+    main._handleShareWorkout = handler;
   }
 
   const backBtn = main.querySelector('#back-btn');
   if (backBtn) {
-    backBtn.addEventListener('click', () => {
+    const handler = () => {
       window.location.hash = '#profile';
-    });
+    };
+    backBtn.addEventListener('click', handler);
+    main._handleBackToProfile = handler;
   }
+
+  // Clean up view-local listeners on navigation away
+  main._currentViewCleanup = () => {
+    const copy = document.getElementById('copy-workout-btn');
+    if (copy && main._handleCopyWorkout) copy.removeEventListener('click', main._handleCopyWorkout);
+    const share = document.getElementById('share-workout-btn');
+    if (share && main._handleShareWorkout) share.removeEventListener('click', main._handleShareWorkout);
+    const back = document.getElementById('back-btn');
+    if (back && main._handleBackToProfile) back.removeEventListener('click', main._handleBackToProfile);
+    delete main._handleCopyWorkout;
+    delete main._handleShareWorkout;
+    delete main._handleBackToProfile;
+  };
 }
 
 /**

@@ -28,7 +28,7 @@ export function renderOnboardingView() {
   `;
   const form = main.querySelector('#onboarding-form');
   if (form) {
-    form.addEventListener('submit', e => {
+    const handleOnboardingSubmit = (e) => {
       e.preventDefault();
       const formData = new FormData(form);
       
@@ -49,7 +49,14 @@ export function renderOnboardingView() {
       };
       updateState({ user });
       window.location.hash = '#home';
-    });
+    };
+
+    form.addEventListener('submit', handleOnboardingSubmit);
+    main._handleOnboardingSubmit = handleOnboardingSubmit;
+    main._currentViewCleanup = () => {
+      form.removeEventListener('submit', main._handleOnboardingSubmit);
+      delete main._handleOnboardingSubmit;
+    };
   }
 } 
 

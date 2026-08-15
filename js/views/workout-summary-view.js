@@ -148,7 +148,7 @@ function calculateTotalVolume(workout) {
   let totalVolume = 0;
   
   (workout.exercises || []).forEach(exercise => {
-    const sets = exercise.actualRepsWithWeight || exercise.actualReps.map(reps => ({ reps }));
+    const sets = exercise.actualRepsWithWeight || (exercise.actualReps ? exercise.actualReps.map(reps => ({ reps })) : []);
     
     sets.forEach(set => {
       const reps = typeof set === 'object' ? set.reps : set;

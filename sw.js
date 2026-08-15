@@ -308,8 +308,9 @@ self.addEventListener('fetch', event => {
           return network;
         }
         
-        // Strategy 2: JS modules -> Network-first (don't cache modules to avoid corruption)
-        // ES modules need to be fetched fresh to avoid caching issues
+        // Strategy 2: JS modules -> Network-first (fetched fresh each time to
+        // avoid stale code). The fresh response IS cached afterwards so modules
+        // still work offline; the network is simply the primary source.
         if (request.destination === 'script') {
           const network = await fetch(request);
           if (network.ok) {
@@ -390,6 +391,19 @@ function isDataJson(request) {
   return /\/data\/(data|skill-modules).*\.json$/.test(request.url);
 }
 
+/**
+ * Extract a sortable timestamp key from a cache name.
+ * Cache names end with '<yyyyMMdd-HHmm>' (see scripts/update-sw-version.js).
+ * Returns '' for names without a parseable timestamp so they sort first and
+ * get cleaned up before timestamped caches.
+ * @param {string} cacheName - Cache name
+ * @returns {string} Sortable timestamp string ('' when absent)
+ */
+function cacheSortKey(cacheName) {
+  const match = cacheName.match(/(\d{8}-\d{4})$/);
+  return match ? match[1] : '';
+}
+
 // Activate event: cleanup old caches and take control
 self.addEventListener('activate', event => {
   
@@ -408,8 +422,12 @@ self.addEventListener('activate', event => {
           const otherCaches = cacheNames.filter(name => name !== CACHE_NAME);
           
           if (otherCaches.length > MAX_CACHES_TO_KEEP - 1) {
-            // Sort by age (oldest first), delete oldest ones
-            otherCaches.sort(); // Lexicographic sort works for timestamp-based names
+            // Sort by embedded build timestamp (oldest first). Cache names are
+            // 'calisthenics-app-commit-<hash>-<timestamp>' or
+            // 'calisthenics-app-timestamp-<timestamp>'; lexicographic sort is NOT
+            // chronological. Names without a parseable timestamp are treated as
+            // the oldest and cleaned up first.
+            otherCaches.sort((a, b) => cacheSortKey(a).localeCompare(cacheSortKey(b)));
             
             const deleteCount = otherCaches.length - (MAX_CACHES_TO_KEEP - 1);
             for (let i = 0; i < deleteCount; i++) {
@@ -418,7 +436,7 @@ self.addEventListener('activate', event => {
           }
         } else {
           // No current cache, keep only N-1 from all existing
-          const sortedCaches = [...cacheNames].sort();
+          const sortedCaches = [...cacheNames].sort((a, b) => cacheSortKey(a).localeCompare(cacheSortKey(b)));
           const deleteCount = Math.max(0, sortedCaches.length - MAX_CACHES_TO_KEEP);
           
           for (let i = 0; i < deleteCount; i++) {
@@ -510,48 +528,37 @@ self.addEventListener('message', event => {
   if (event.data && event.data.type === 'SCHEDULE_NOTIFICATION') {
     const { delaySeconds, workoutData, streakData, routineData, notificationType } = event.data;
     
-    // Schedule notification using setTimeout
-    const notificationHandler = setTimeout(() => {
-      let title = '';
-      let body = '';
-      let data = {};
+    const content = buildNotificationContent(notificationType, { workoutData, streakData, routineData });
+    if (!content) return;
 
-      switch (notificationType) {
-        case 'rest-timer':
-          title = 'Rest Complete!';
-          body = `Time to start: ${workoutData?.exerciseName || 'Next exercise'}`;
-          data = { type: 'rest-complete' };
-          break;
-        case 'streak-reminder':
-          title = 'Workout Streak Reminder';
-          body = streakData?.currentStreak 
-            ? `Current streak: ${streakData.currentStreak} day${streakData.currentStreak !== 1 ? 's' : ''}!` 
-            : 'Keep up the good work!';
-          data = { type: 'streak-reminder' };
-          break;
-        case 'routine-reminder':
-          title = 'Scheduled Workout Time!';
-          body = routineData?.name || 'Your scheduled workout';
-          data = { 
-            type: 'scheduled-workout', 
-            routineId: routineData?.id 
-          };
-          break;
-        default:
-          return;
-      }
+    const tag = notificationType === 'routine-reminder'
+      ? `routine-reminder-${routineData?.id}`
+      : notificationType;
 
-      const options = {
-        body: body,
-        icon: 'assets/icons/favicon-192x192.png',
-        badge: 'assets/icons/favicon-32x32.png',
-        tag: `${notificationType}-${Date.now()}`,
-        requireInteraction: false,
-        data: data
-      };
+    const options = {
+      body: content.body,
+      icon: 'assets/icons/favicon-192x192.png',
+      badge: 'assets/icons/favicon-32x32.png',
+      tag: tag,
+      requireInteraction: false,
+      data: content.data
+    };
 
-      self.registration.showNotification(title, options);
-      clearTimeout(notificationHandler);
+    // Prefer the NotificationTrigger API when available: the OS keeps the
+    // notification until the trigger time even if this Service Worker is
+    // terminated. Fall back to an in-SW setTimeout otherwise.
+    if (typeof TimestampTrigger !== 'undefined' && 'showTrigger' in Notification.prototype) {
+      self.registration.showNotification(content.title, {
+        ...options,
+        showTrigger: new TimestampTrigger(Date.now() + delaySeconds * 1000)
+      }).catch(error => {
+        console.error('[Service Worker] Failed to schedule notification:', error);
+      });
+      return;
+    }
+
+    const handler = setTimeout(() => {
+      self.registration.showNotification(content.title, options);
     }, delaySeconds * 1000);
 
     // Store the timeout ID so it can be cancelled if needed
@@ -559,12 +566,76 @@ self.addEventListener('message', event => {
       self.scheduledNotifications = [];
     }
     self.scheduledNotifications.push({
-      id: Date.now(),
-      handler: notificationHandler,
+      tag: tag,
+      handler: handler,
       type: notificationType
     });
   }
+
+  // Cancel previously scheduled notifications (timeouts and triggered ones)
+  if (event.data && event.data.type === 'CANCEL_SCHEDULED_NOTIFICATIONS') {
+    const cancelTag = event.data.tag;
+
+    // Clear pending in-SW timeouts
+    if (self.scheduledNotifications) {
+      self.scheduledNotifications = self.scheduledNotifications.filter(scheduled => {
+        const matches = cancelTag === undefined || scheduled.tag === cancelTag;
+        if (matches) clearTimeout(scheduled.handler);
+        return !matches;
+      });
+    }
+
+    // Close notifications already shown/triggered for the tag
+    const closeNotifications = (notifications) => {
+      notifications.forEach(n => n.close());
+    };
+    if (cancelTag) {
+      self.registration.getNotifications({ tag: cancelTag })
+        .then(closeNotifications)
+        .catch(() => {});
+    } else {
+      self.registration.getNotifications()
+        .then(closeNotifications)
+        .catch(() => {});
+    }
+  }
 });
+
+/**
+ * Build title/body/data for a scheduled notification type
+ * @param {string} notificationType - Notification type
+ * @param {Object} payload - Type-specific data
+ * @returns {Object|null} { title, body, data } or null for unknown types
+ */
+function buildNotificationContent(notificationType, { workoutData, streakData, routineData }) {
+  switch (notificationType) {
+    case 'rest-timer':
+      return {
+        title: 'Rest Complete!',
+        body: `Time to start: ${workoutData?.exerciseName || 'Next exercise'}`,
+        data: { type: 'rest-complete' }
+      };
+    case 'streak-reminder':
+      return {
+        title: 'Workout Streak Reminder',
+        body: streakData?.currentStreak
+          ? `Current streak: ${streakData.currentStreak} day${streakData.currentStreak !== 1 ? 's' : ''}!`
+          : 'Keep up the good work!',
+        data: { type: 'streak-reminder' }
+      };
+    case 'routine-reminder':
+      return {
+        title: 'Scheduled Workout Time!',
+        body: routineData?.name || 'Your scheduled workout',
+        data: {
+          type: 'scheduled-workout',
+          routineId: routineData?.id
+        }
+      };
+    default:
+      return null;
+  }
+}
 
 // Push notifications for workout reminders (optional feature)
 self.addEventListener('push', event => {

@@ -25,13 +25,19 @@ class SoundService {
    * @param {number} duration - seconds (default 0.15)
    * @param {number} volume - 0-1 (default 0.3)
    */
-  playBeep(frequency = 880, duration = 0.15, volume = 0.3) {
+  async playBeep(frequency = 880, duration = 0.15, volume = 0.3) {
     const ctx = this._getContext();
     if (!ctx) return;
 
-    // Resume context if suspended (autoplay policy)
+    // Resume context if suspended (autoplay policy) — await so the oscillator
+    // is scheduled on a running context
     if (ctx.state === 'suspended') {
-      ctx.resume();
+      try {
+        await ctx.resume();
+      } catch (error) {
+        console.warn('AudioContext resume failed:', error);
+        return;
+      }
     }
 
     const oscillator = ctx.createOscillator();
@@ -53,8 +59,8 @@ class SoundService {
   /**
    * Play a triple-beep pattern (rising tones) for rest complete
    */
-  playRestComplete() {
-    this.playBeep(660, 0.1, 0.3);
+  async playRestComplete() {
+    await this.playBeep(660, 0.1, 0.3);
     setTimeout(() => this.playBeep(880, 0.1, 0.3), 120);
     setTimeout(() => this.playBeep(1100, 0.2, 0.3), 240);
   }
@@ -66,6 +72,16 @@ class SoundService {
   vibrate(pattern = 200) {
     if (navigator.vibrate) {
       navigator.vibrate(pattern);
+    }
+  }
+
+  /**
+   * Release the AudioContext (call when audio is no longer needed)
+   */
+  dispose() {
+    if (this._audioCtx && typeof this._audioCtx.close === 'function') {
+      this._audioCtx.close().catch(() => {});
+      this._audioCtx = null;
     }
   }
 }

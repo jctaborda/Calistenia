@@ -7,8 +7,7 @@ export function renderSpinner() {
 }
 
 export function hideSpinner() {
-  const spinner = document.querySelector('.spinner-overlay');
-  if (spinner) {
+  document.querySelectorAll('.spinner-overlay').forEach((spinner) => {
     spinner.remove();
-  }
+  });
 }

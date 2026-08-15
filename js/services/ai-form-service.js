@@ -70,6 +70,8 @@ export class AIFormService {
     this.formViolations = [];
     this.formScores = [];
     this.maxFormScores = 50;
+    // Last-trigger timestamp per violation type (throttles repeated callbacks)
+    this.lastViolationTimes = {};
 
     // Config-driven state
     this.aiConfig = null;
@@ -87,7 +89,30 @@ export class AIFormService {
       // under a subpath (e.g. GitHub Pages at /Calistenia/).
       const mediaBase = new URL('../../assets/mediapipe/', import.meta.url).href;
 
-      await import(`${mediaBase}pose.js`);
+      // pose.js is a classic (UMD) script, not an ES module, so dynamic import
+      // is unreliable across bundlers/browsers. Load it via a <script> tag and
+      // wait for the load/error event instead.
+      if (!Pose && typeof window !== 'undefined' && !window.Pose) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = `${mediaBase}pose.js`;
+          script.async = true;
+          const timeout = setTimeout(() => {
+            script.remove();
+            reject(new Error('Timed out loading MediaPipe pose.js'));
+          }, 15000);
+          script.onload = () => {
+            clearTimeout(timeout);
+            resolve();
+          };
+          script.onerror = () => {
+            clearTimeout(timeout);
+            script.remove();
+            reject(new Error('Failed to load MediaPipe pose.js'));
+          };
+          document.head.appendChild(script);
+        });
+      }
       Pose = window.Pose;
 
       if (!Pose) {
@@ -150,8 +175,6 @@ export class AIFormService {
       }
     }
 
-    console.log('[AIFormService] Camera stream acquired');
-
     // ---- Phase 2: initialize MediaPipe (heavy, not gesture-gated) ----
     try {
       await this.initialize();
@@ -169,9 +192,15 @@ export class AIFormService {
     this.video.srcObject = stream;
     this.video.setAttribute('playsinline', true);
     this.video.muted = true;
+    // Keep the element in the DOM (hidden) — some mobile browsers refuse to
+    // start playback on elements that are never attached to the document.
+    this.video.style.cssText = `position: fixed; top: -10000px; left: -10000px; width: ${resolution.width}px; height: ${resolution.height}px; pointer-events: none;`;
+    document.body.appendChild(this.video);
 
     await new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {
+        stream.getTracks().forEach((t) => t.stop());
+        this.video.remove();
         reject(new Error('Video loading timed out'));
       }, 10000);
       this.video.addEventListener('loadeddata', () => {
@@ -180,8 +209,13 @@ export class AIFormService {
       });
     });
 
-    this.video.play().catch((err) => {
-      console.error('[AIFormService] Video play failed:', err);
+    await this.video.play().catch((err) => {
+      // Surface the failure so callers know detection will not work
+      stream.getTracks().forEach((t) => t.stop());
+      this.video.remove();
+      const error = new Error('Camera playback failed: ' + err.message);
+      error.name = 'PlaybackError';
+      throw error;
     });
 
     this.canvas = document.createElement('canvas');
@@ -273,9 +307,10 @@ export class AIFormService {
       if (violations.length > 0 && this.formCallback) {
         violations.forEach((v) => {
           const now = Date.now();
-          if (!this.lastViolationTime || now - this.lastViolationTime > 3000) {
+          const lastTime = this.lastViolationTimes[v.type] || 0;
+          if (now - lastTime > 3000) {
             this.formCallback(v);
-            this.lastViolationTime = now;
+            this.lastViolationTimes[v.type] = now;
           }
         });
       }
@@ -463,6 +498,10 @@ export class AIFormService {
       this.video.srcObject = null;
     }
 
+    if (this.video) {
+      this.video.remove();
+    }
+
     if (this.pose) {
       this.pose.close().catch(() => {});
       this.pose = null;
@@ -473,6 +512,7 @@ export class AIFormService {
     this.canvasCtx = null;
     this.aiConfig = null;
     this.sideLandmarks = null;
+    this.lastViolationTimes = {};
   }
 
   /**

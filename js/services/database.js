@@ -404,7 +404,9 @@ export async function storeAIConfigs(data) {
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.AI_CONFIGS);
 
-  const putRequest = store.put(data);
+  // Store keyed by lang ('en'/'es') so entries don't overwrite each other
+  const storeKeyPath = store.keyPath;
+  const putRequest = storeKeyPath ? store.put(data) : store.put(data, data.lang);
 
   return new Promise((resolve, reject) => {
     putRequest.onsuccess = () => resolve({ success: true });
@@ -427,11 +429,16 @@ export async function aiConfigsLoad() {
           resolve(null);
           return;
         }
-        // Merge bilingual entries into a single object
-        const merged = { configs: [] };
+        // Return bilingual entries separated by lang so callers can pick
+        // the configs matching the current locale instead of a mixed merge
+        const merged = { en: [], es: [] };
         results.forEach((entry) => {
-          if (entry.configs && Array.isArray(entry.configs)) {
-            merged.configs.push(...entry.configs);
+          if (Array.isArray(entry.configs)) {
+            if (entry.lang === 'es') {
+              merged.es.push(...entry.configs);
+            } else {
+              merged.en.push(...entry.configs);
+            }
           }
         });
         resolve(merged);
@@ -483,6 +490,41 @@ export async function storeWorkout(workout) {
   return new Promise((resolve, reject) => {
     putRequest.onsuccess = () => resolve({ success: true });
     putRequest.onerror = () => reject(putRequest.error);
+  });
+}
+
+// Store multiple workouts in a single transaction (batch import)
+export async function storeWorkouts(workouts) {
+  if (!Array.isArray(workouts) || workouts.length === 0) {
+    return { success: true, count: 0 };
+  }
+
+  const database = await openDatabase();
+  const transaction = database.transaction([STORES.WORKOUTS], 'readwrite');
+  attachTransactionError(transaction);
+  const store = transaction.objectStore(STORES.WORKOUTS);
+
+  let putError = null;
+  workouts.forEach(workout => {
+    const putRequest = store.put(workout);
+    putRequest.onerror = () => {
+      if (isQuotaExceededError(putRequest.error)) {
+        showQuotaExceededMessage();
+      }
+      putError = putError || putRequest.error;
+    };
+  });
+
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => {
+      if (putError) {
+        console.error('Error storing workouts:', putError);
+        reject(putError);
+      } else {
+        resolve({ success: true, count: workouts.length });
+      }
+    };
+    transaction.onerror = () => reject(transaction.error);
   });
 }
 

@@ -73,17 +73,6 @@ export function formatTime(isoString, locale = 'en-US') {
   });
 }
 
-// Format for timeline/comparison display
-export function formatTimelineDate(isoString, locale = 'en-US') {
-  const date = new Date(isoString);
-  if (isNaN(date.getTime())) return '-';
-  
-  return date.toLocaleDateString(locale, {
-    month: 'short',
-    day: 'numeric'
-  });
-}
-
 // Format for workout completion details
 export function formatWorkoutDate(isoString, includeTime = true, locale = 'en-US') {
   if (!isoString) return '-';
@@ -102,7 +91,7 @@ export function formatWorkoutDate(isoString, includeTime = true, locale = 'en-US
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
   
   if (diffDays === 0) {
-    return includeTime ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day') : '';
+    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day');
   }
   
   if (includeTime) {
@@ -122,17 +111,6 @@ export function formatWorkoutDate(isoString, includeTime = true, locale = 'en-US
   }
   
   return formatDate(isoString, { mode: 'relative', locale });
-}
-
-// Format for progress chart labels
-export function formatChartDate(isoString, locale = 'en-US') {
-  const date = new Date(isoString);
-  if (isNaN(date.getTime())) return '-';
-  
-  return date.toLocaleDateString(locale, {
-    month: 'short',
-    day: 'numeric'
-  });
 }
 
 // Get formatted date range for workout history
@@ -157,10 +135,6 @@ export function formatDateRange(startDate, endDate, locale = 'en-US') {
     year: sameYear ? undefined : 'numeric'
   });
   
-  if (sameMonth && sameYear) {
-    return `${startDateStr} - ${endDateStr}`;
-  }
-  
   return `${startDateStr} - ${endDateStr}`;
 }
 
@@ -168,8 +142,6 @@ export function formatDateRange(startDate, endDate, locale = 'en-US') {
 export default {
   formatDate,
   formatTime,
-  formatTimelineDate,
   formatWorkoutDate,
-  formatChartDate,
   formatDateRange
 };

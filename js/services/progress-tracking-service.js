@@ -13,7 +13,7 @@ export class ProgressTrackingService {
   async getHistory() {
     const { getState } = await import('./state.js');
     const state = await getState();
-    return state.history || [];
+    return [...(state.history || [])];
   }
 
   /**
@@ -87,7 +87,7 @@ export class ProgressTrackingService {
 
     history.forEach((workout) => {
       (workout.exercises || []).forEach((ex) => {
-        if (ex.exerciseId === exerciseId) {
+        if (String(ex.exerciseId) === String(exerciseId)) {
           const { maxWeight, totalReps, totalSets } = this._extractSetData(ex.actualRepsWithWeight);
           exerciseHistory.push({
             date: workout.date,
@@ -166,7 +166,7 @@ export class ProgressTrackingService {
       date: entry.date,
       weight: parseFloat(entry.weight) || 0,
       reps: parseInt(entry.reps) || 0,
-      volume: (parseFloat(entry.weight) || 0) * parseInt(entry.reps) * parseInt(entry.sets) || 0,
+      volume: (parseFloat(entry.weight) || 0) * (parseInt(entry.reps) || 0),
     }));
   }
 
@@ -608,7 +608,7 @@ export class ProgressTrackingService {
         const progression = await this.getExerciseProgression(exerciseId);
         return {
           type: 'line',
-          title: `Progression: ${this.getExerciseName(exerciseId)}`,
+          title: `Progression: ${await this.getExerciseName(exerciseId)}`,
           labels: progression.map((p) => new Date(p.date).toLocaleDateString()),
           datasets: [
             {

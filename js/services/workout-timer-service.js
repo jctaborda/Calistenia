@@ -100,6 +100,15 @@ export class WorkoutTimerService {
     // Initial update
     this.activeTimer.update();
 
+    // Background tabs throttle setInterval to ~1/min, which stalls the
+    // display and delays onComplete. Re-sync immediately when visible again.
+    this._onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && this.activeTimer) {
+        this.activeTimer.update();
+      }
+    };
+    document.addEventListener('visibilitychange', this._onVisibilityChange);
+
     return {
       stop: () => this.stopTimer(),
       getState: () => {
@@ -119,6 +128,10 @@ export class WorkoutTimerService {
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
       this.timerInterval = null;
+    }
+    if (this._onVisibilityChange) {
+      document.removeEventListener('visibilitychange', this._onVisibilityChange);
+      this._onVisibilityChange = null;
     }
     this.activeTimer = null;
   }
@@ -243,7 +256,11 @@ export class WorkoutTimerService {
         startBtn.disabled = true;
         startBtn.textContent = 'Running...';
         onWorkStart();
-        nextPhase();
+        // Schedule the end of the first work phase. Calling nextPhase() here
+        // would immediately transition out of work (isWorking is already true).
+        roundTimer = setTimeout(() => {
+          nextPhase();
+        }, workTime * 1000);
       },
       { once: true }
     );

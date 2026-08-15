@@ -294,6 +294,22 @@ const translations = {
     'profile.weight_validation': 'Please enter a valid weight.',
     'profile.body_fat_validation': 'Please enter a valid body fat percentage.',
     'profile.body_fat_range': 'Body fat percentage must be between 0 and 100',
+    // Validation messages
+    'validation.name_required': 'Exercise name is required',
+    'validation.name_min': 'Exercise name must be at least 2 characters',
+    'validation.name_max': 'Exercise name must not exceed {{max}} characters',
+    'validation.invalid_chars': 'Invalid characters detected',
+    'validation.description_max': 'Description must not exceed {{max}} characters',
+    'validation.url_invalid': 'Please enter a valid URL or relative path',
+    'validation.skill_required': 'Skill category is required',
+    'validation.number_invalid': 'Must be a valid number',
+    'validation.number_negative': 'Cannot be negative',
+    'validation.number_max': 'Value too large (max {{max}})',
+    'validation.required': 'This field is required',
+    'validation.min_value': 'Minimum value is {{min}}',
+    'validation.max_value': 'Maximum value is {{max}}',
+    'validation.min_length': 'Minimum length is {{min}}',
+    'validation.max_length': 'Maximum length is {{max}}',
     'profile.weight_performance_correlation': 'Weight vs Performance',
     'profile.weight_performance_desc':
       'Green line shows your weight over time. Blue bars show total reps completed in workouts on the same day.',
@@ -342,6 +358,10 @@ const translations = {
     // Error View
     'error.title': 'Something went wrong',
     'error.message': 'An error occurred while loading this page.',
+    'error.page_not_found': 'Page not found. The requested route does not exist.',
+    'error.load_failed': 'Failed to load {{item}}. Please check your connection.',
+    'error.load_exercises_failed': 'Failed to load exercises. Please check your connection.',
+    'error.load_routines_failed': 'Failed to load routines. Please check your connection.',
     'error.back': 'Back to Home',
     'error.go_home': 'Go Home',
 
@@ -632,6 +652,7 @@ const translations = {
     'nav.exercises': 'Ejercicios',
     'nav.skills': 'Habilidades',
     'nav.progress': 'Progreso',
+    'nav.settings': 'Configuración',
     'nav.profile': 'Perfil',
     'nav.back': 'Atrás',
     'nav.create': 'Crear',
@@ -880,6 +901,22 @@ const translations = {
     'profile.weight_validation': 'Por favor ingresa un peso válido.',
     'profile.body_fat_validation': 'Por favor ingresa un porcentaje válido de grasa corporal.',
     'profile.body_fat_range': 'El porcentaje de grasa corporal debe estar entre 0 y 100',
+    // Validation messages
+    'validation.name_required': 'El nombre del ejercicio es obligatorio',
+    'validation.name_min': 'El nombre del ejercicio debe tener al menos 2 caracteres',
+    'validation.name_max': 'El nombre del ejercicio no debe exceder {{max}} caracteres',
+    'validation.invalid_chars': 'Se detectaron caracteres no válidos',
+    'validation.description_max': 'La descripción no debe exceder {{max}} caracteres',
+    'validation.url_invalid': 'Ingresa una URL válida o una ruta relativa',
+    'validation.skill_required': 'La categoría de habilidad es obligatoria',
+    'validation.number_invalid': 'Debe ser un número válido',
+    'validation.number_negative': 'No puede ser negativo',
+    'validation.number_max': 'Valor demasiado grande (máximo {{max}})',
+    'validation.required': 'Este campo es obligatorio',
+    'validation.min_value': 'El valor mínimo es {{min}}',
+    'validation.max_value': 'El valor máximo es {{max}}',
+    'validation.min_length': 'La longitud mínima es {{min}}',
+    'validation.max_length': 'La longitud máxima es {{max}}',
     'profile.weight_performance_correlation': 'Peso vs Rendimiento',
     'profile.weight_performance_desc':
       'La línea verde muestra tu peso con el tiempo. Las barras azules muestran el total de repeticiones completadas en entrenamientos del mismo día.',
@@ -929,6 +966,10 @@ const translations = {
     // Error View
     'error.title': 'Algo salió mal',
     'error.message': 'Ocurrió un error al cargar esta página.',
+    'error.page_not_found': 'Página no encontrada. La ruta solicitada no existe.',
+    'error.load_failed': 'No se pudo cargar {{item}}. Comprueba tu conexión.',
+    'error.load_exercises_failed': 'No se pudieron cargar los ejercicios. Comprueba tu conexión.',
+    'error.load_routines_failed': 'No se pudieron cargar las rutinas. Comprueba tu conexión.',
     'error.back': 'Volver al Inicio',
     'error.go_home': 'Ir al Inicio',
 
@@ -1294,12 +1335,20 @@ export function getAvailableLocales() {
 }
 
 /**
- * Translate a key with optional parameter interpolation
+ * Translate a key with optional parameter interpolation.
+ * Accepts either an object of interpolation params ({ name: 'John' }) or a
+ * string fallback shown when the key is missing (e.g. t('nav.progress', 'Progress')).
  * @param {string} key - The translation key (e.g., 'home.welcome')
- * @param {object} params - Optional parameters for interpolation (e.g., { name: 'John' })
+ * @param {object|string} params - Optional parameters for interpolation (e.g., { name: 'John' }) or a fallback string
  * @returns {string} The translated string
  */
 export function t(key, params = {}) {
+  let fallback = null;
+  if (typeof params === 'string') {
+    fallback = params;
+    params = {};
+  }
+
   const locale = getLocale();
   let text = translations[locale]?.[key];
 
@@ -1308,7 +1357,7 @@ export function t(key, params = {}) {
     text = translations.en?.[key];
     if (!text) {
       console.warn(`i18n: missing translation for "${key}" in "${locale}"`);
-      return key; // Return the key itself as fallback
+      return fallback !== null ? fallback : key; // Return the fallback, or the key itself
     }
   }
 

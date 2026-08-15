@@ -1,4 +1,5 @@
 import { EXERCISE_NAME_MAX_LENGTH, DESCRIPTION_MAX_LENGTH, NUMERIC_INPUT_MAX, TOAST_TIMEOUTS } from '../constants.js';
+import { t } from '../i18n.js';
 /**
  * ValidationService - Provides comprehensive form validation utilities
  * Centralized validation logic for all forms in the application
@@ -12,20 +13,21 @@ export class ValidationService {
    */
   static validateExerciseName(value) {
     if (!value || value.trim().length === 0) {
-      return { valid: false, error: 'Exercise name is required' };
+      return { valid: false, error: t('validation.name_required') };
     }
     
     if (value.trim().length < 2) {
-      return { valid: false, error: 'Exercise name must be at least 2 characters' };
+      return { valid: false, error: t('validation.name_min') };
     }
     
     if (value.length > EXERCISE_NAME_MAX_LENGTH) {
-      return { valid: false, error: `Exercise name must not exceed ${EXERCISE_NAME_MAX_LENGTH} characters` };
+      return { valid: false, error: t('validation.name_max', { max: EXERCISE_NAME_MAX_LENGTH }) };
     }
     
-    // Prevent HTML injection
-    if (/<script|javascript:/i.test(value)) {
-      return { valid: false, error: 'Invalid characters detected' };
+    // Prevent HTML injection: names are plain text, so angle brackets are
+    // never legitimate (blocks `<script>`, `<img onerror=...>`, etc.)
+    if (/[<>]/.test(value)) {
+      return { valid: false, error: t('validation.invalid_chars') };
     }
     
     return { valid: true, error: null };
@@ -42,12 +44,13 @@ export class ValidationService {
     }
     
     if (value.length > DESCRIPTION_MAX_LENGTH) {
-      return { valid: false, error: `Description must not exceed ${DESCRIPTION_MAX_LENGTH} characters` };
+      return { valid: false, error: t('validation.description_max', { max: DESCRIPTION_MAX_LENGTH }) };
     }
     
-    // Prevent HTML injection
-    if (/<script|javascript:/i.test(value)) {
-      return { valid: false, error: 'Invalid characters detected' };
+    // Prevent HTML injection: descriptions are plain text, so angle brackets
+    // are never legitimate (blocks `<script>`, `<img onerror=...>`, etc.)
+    if (/[<>]/.test(value)) {
+      return { valid: false, error: t('validation.invalid_chars') };
     }
     
     return { valid: true, error: null };
@@ -59,6 +62,24 @@ export class ValidationService {
    * @returns {{valid: boolean, error: string|null}}
    */
   static isValidImageUrl(url) {
+    return this._isValidMediaUrl(url);
+  }
+
+  /**
+   * Validate video URL or relative path
+   * @param {string} url - Video URL or path to validate
+   * @returns {{valid: boolean, error: string|null}}
+   */
+  static isValidVideoUrl(url) {
+    return this._isValidMediaUrl(url);
+  }
+
+  /**
+   * Shared validation for media URLs or relative paths
+   * @param {string} url - Media URL or path to validate
+   * @returns {{valid: boolean, error: string|null}}
+   */
+  static _isValidMediaUrl(url) {
     // Early return for empty/optional URLs
     if (!url || url === null || url === undefined || String(url).length === 0) {
       return { valid: true, error: null };
@@ -77,46 +98,17 @@ export class ValidationService {
     // Accept relative paths like:
     // assets/images/exercises/image.jpg
     // /assets/images/exercises/image.jpg
-    const relativePathPattern = /^[a-zA-Z0-9\/\.\-_]+$/;
+    // ./images/foo.png or ../images/foo.png
+    // The leading (?!\/\/) guard rejects protocol-relative URLs (//host),
+    // which browsers would resolve against the current scheme. Query strings,
+    // fragments, spaces, backslashes and angle brackets are all rejected.
+    const relativePathPattern = /^(?!\/\/)\/?(?:\.{1,2}\/)?[a-zA-Z0-9][a-zA-Z0-9._\-/]*$/;
     
     if (relativePathPattern.test(url)) {
       return { valid: true, error: null };
     }
 
-    return { valid: false, error: 'Please enter a valid URL or relative path' };
-  }
-
-  /**
-   * Validate video URL or relative path
-   * @param {string} url - Video URL or path to validate
-   * @returns {{valid: boolean, error: string|null}}
-   */
-  static isValidVideoUrl(url) {
-    // Early return for empty/optional URLs
-    if (!url || url === null || url === undefined || String(url).length === 0) {
-      return { valid: true, error: null };
-    }
-    
-    // Check if it's a valid absolute URL (http://, https://)
-    try {
-      if (String(url).startsWith('http://') || String(url).startsWith('https://')) {
-        new URL(url);
-        return { valid: true, error: null };
-      }
-    } catch (_) {
-      // Not a valid URL, check if it's a relative path
-    }
-
-    // Accept relative paths like:
-    // assets/videos/exercises/video.mp4
-    // /assets/videos/exercises/video.mp4
-    const relativePathPattern = /^[a-zA-Z0-9\/\.\-_]+$/;
-    
-    if (relativePathPattern.test(url)) {
-      return { valid: true, error: null };
-    }
-
-    return { valid: false, error: 'Please enter a valid URL or relative path' };
+    return { valid: false, error: t('validation.url_invalid') };
   }
 
   /**
@@ -154,7 +146,7 @@ export class ValidationService {
 
     // Required fields
     if (!getField(formData, 'skill') || String(getField(formData, 'skill')).trim() === '') {
-      errors.skill = 'Skill category is required';
+      errors.skill = t('validation.skill_required');
       hasErrors = true;
     }
 
@@ -195,18 +187,20 @@ export class ValidationService {
       return { valid: true, error: null }; // Empty is OK (handled elsewhere)
     }
 
-    const num = parseFloat(value);
+    // Strict numeric check: reject partial numbers like '12abc' that
+    // parseFloat would silently accept as 12.
+    const num = Number(String(value).trim());
     
-    if (isNaN(num)) {
-      return { valid: false, error: 'Must be a valid number' };
+    if (!Number.isFinite(num)) {
+      return { valid: false, error: t('validation.number_invalid') };
     }
 
     if (num < 0) {
-      return { valid: false, error: 'Cannot be negative' };
+      return { valid: false, error: t('validation.number_negative') };
     }
 
     if (num > NUMERIC_INPUT_MAX) {
-      return { valid: false, error: `Value too large (max ${NUMERIC_INPUT_MAX})` };
+      return { valid: false, error: t('validation.number_max', { max: NUMERIC_INPUT_MAX }) };
     }
 
     return { valid: true, error: null };
@@ -235,20 +229,24 @@ export class ValidationService {
    */
   static sanitizeExercise(exercise) {
     if (!exercise || typeof exercise !== 'object') return exercise;
-    
+
+    // Only sanitize string fields; preserve non-string/non-array values
+    // instead of blanking them so data is never silently corrupted.
+    const sanitizeString = (value) => (typeof value === 'string' ? this.sanitizeText(value) : value);
+
     return {
       ...exercise,
-      name: this.sanitizeText(exercise.name),
-      description: this.sanitizeText(exercise.description),
-      skill: this.sanitizeText(exercise.skill || ''),
-      image_url: this.sanitizeText(exercise.image_url || ''),
-      video_url: this.sanitizeText(exercise.video_url || ''),
-      formCues: Array.isArray(exercise.formCues) 
-        ? exercise.formCues.map(cue => this.sanitizeText(cue))
-        : '',
+      name: sanitizeString(exercise.name),
+      description: sanitizeString(exercise.description),
+      skill: sanitizeString(exercise.skill),
+      image_url: sanitizeString(exercise.image_url),
+      video_url: sanitizeString(exercise.video_url),
+      formCues: Array.isArray(exercise.formCues)
+        ? exercise.formCues.map((cue) => this.sanitizeText(cue))
+        : exercise.formCues,
       commonMistakes: Array.isArray(exercise.commonMistakes)
-        ? exercise.commonMistakes.map(mistake => this.sanitizeText(mistake))
-        : ''
+        ? exercise.commonMistakes.map((mistake) => this.sanitizeText(mistake))
+        : exercise.commonMistakes
     };
   }
 
@@ -261,26 +259,26 @@ export class ValidationService {
     if (element.hasAttribute('required')) {
       const value = element.value.trim();
       if (!value) {
-        return { valid: false, error: 'This field is required' };
+        return { valid: false, error: t('validation.required') };
       }
     }
 
     // Check HTML5 validation constraints
     if (element.type === 'number') {
       if (element.min !== undefined && parseFloat(element.value) < element.min) {
-        return { valid: false, error: `Minimum value is ${element.min}` };
+        return { valid: false, error: t('validation.min_value', { min: element.min }) };
       }
       if (element.max !== undefined && parseFloat(element.value) > element.max) {
-        return { valid: false, error: `Maximum value is ${element.max}` };
+        return { valid: false, error: t('validation.max_value', { max: element.max }) };
       }
     }
 
     if (element.minLength && element.value.length < element.minLength) {
-      return { valid: false, error: `Minimum length is ${element.minLength}` };
+      return { valid: false, error: t('validation.min_length', { min: element.minLength }) };
     }
 
     if (element.maxLength && element.value.length > element.maxLength) {
-      return { valid: false, error: `Maximum length is ${element.maxLength}` };
+      return { valid: false, error: t('validation.max_length', { max: element.maxLength }) };
     }
 
     return { valid: true, error: null };
@@ -293,24 +291,32 @@ export class ValidationService {
    */
   static showError(fieldName, message) {
     const input = document.querySelector(`[name="${fieldName}"]`);
-    if (input) {
-      input.classList.add('error');
-      
-      // Remove existing error message
-      const existingError = input.parentElement.querySelector('.error-message');
-      if (existingError) {
-        existingError.remove();
-      }
-      
-      // Add error message element
-      const errorMsg = document.createElement('div');
-      errorMsg.className = 'error-message';
-      errorMsg.textContent = message;
-      input.parentElement.appendChild(errorMsg);
-    } else {
+    if (!input) {
       // Fallback: show in global message area
       showMessage(message, 'error');
+      return;
     }
+
+    input.classList.add('error');
+
+    // Guard against inputs with no parent element (e.g. detached DOM)
+    const parent = input.parentElement;
+    if (!parent) {
+      showMessage(message, 'error');
+      return;
+    }
+    
+    // Remove existing error message
+    const existingError = parent.querySelector('.error-message');
+    if (existingError) {
+      existingError.remove();
+    }
+    
+    // Add error message element
+    const errorMsg = document.createElement('div');
+    errorMsg.className = 'error-message';
+    errorMsg.textContent = message;
+    parent.appendChild(errorMsg);
   }
 
   /**
@@ -319,7 +325,7 @@ export class ValidationService {
    */
   static clearError(fieldName) {
     const input = document.querySelector(`[name="${fieldName}"]`);
-    if (input) {
+    if (input && input.parentElement) {
       input.classList.remove('error');
       const existingError = input.parentElement.querySelector('.error-message');
       if (existingError) {

@@ -4,6 +4,7 @@
 import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { updateState } from '../services/state.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 
 export async function renderExerciseForm(editId) {
   const app = document.getElementById('app');
@@ -58,7 +59,7 @@ function getFormHTML(isEditing, editId) {
 
       <!-- Add/Edit Exercise Form -->
       <form id="exerciseForm">
-        ${isEditing ? '<input type="hidden" id="editId" name="id" value="' + (editId || '') + '">' : ''}
+        ${isEditing ? '<input type="hidden" id="editId" name="id" value="' + escapeHtml(editId || '') + '">' : ''}
 
         <div class="form-group">
           <label for="name">${t('exercise.details.title')}</label>
@@ -109,7 +110,7 @@ function getFormHTML(isEditing, editId) {
 
         <div class="form-group">
           <label for="muscles_secondary">${t('exercise.details.secondary_muscles')}</label>
-          <div class="checkbox-group" id="muscles-secondary-container"></div>
+          <div class="checkbox-group" id="muscles_secondary-container"></div>
         </div>
 
         <!-- Prerequisites: Select exercises that must be mastered before this one -->

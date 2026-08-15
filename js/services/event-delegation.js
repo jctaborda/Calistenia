@@ -17,6 +17,7 @@ import { storeSharedComments, loadSharedComments } from './database.js';
 import { ValidationService } from './validation.js';
 import { BODY_FAT_MIN, BODY_FAT_MAX } from '../constants.js';
 import { renderSharedWorkoutView } from '../views/shared-workout-view.js';
+import { t } from '../i18n.js';
 
 let mainElementRef = null;
 let handlers = [];

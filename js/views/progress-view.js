@@ -46,7 +46,7 @@ class SimpleChartRenderer {
     let svgContent = `<svg viewBox="0 0 ${width} ${height}" class="chart-svg">`;
 
     // Title
-    svgContent += `<text x="${width / 2}" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--text-primary, #333)">${title}</text>`;
+    svgContent += `<text x="${width / 2}" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--text-primary, #333)">${escapeHtml(title)}</text>`;
 
     // Y-axis
     svgContent += `<line x1="${padding.left}" y1="${padding.top}" x2="${padding.left}" y2="${height - padding.bottom}" stroke="var(--border-color)" stroke-width="1"/>`;
@@ -91,7 +91,7 @@ class SimpleChartRenderer {
     labels.forEach((label, i) => {
       if (i % labelStep === 0 || i === labels.length - 1) {
         const x = padding.left + i * (chartWidth / (labels.length - 1 || 1));
-        svgContent += `<text x="${x}" y="${height - padding.bottom + 20}" text-anchor="middle" font-size="10" fill="var(--text-secondary, #666)" transform="rotate(-45 ${x} ${height - padding.bottom + 20})">${label}</text>`;
+        svgContent += `<text x="${x}" y="${height - padding.bottom + 20}" text-anchor="middle" font-size="10" fill="var(--text-secondary, #666)" transform="rotate(-45 ${x} ${height - padding.bottom + 20})">${escapeHtml(label)}</text>`;
       }
     });
 
@@ -112,7 +112,7 @@ class SimpleChartRenderer {
 
     let svgContent = `<svg viewBox="0 0 ${width} ${height}" class="chart-svg">`;
 
-    svgContent += `<text x="${width / 2}" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--text-primary, #333)">${title}</text>`;
+    svgContent += `<text x="${width / 2}" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--text-primary, #333)">${escapeHtml(title)}</text>`;
 
     // Y-axis
     svgContent += `<line x1="${padding.left}" y1="${padding.top}" x2="${padding.left}" y2="${height - padding.bottom}" stroke="var(--border-color)" stroke-width="1"/>`;
@@ -147,7 +147,7 @@ class SimpleChartRenderer {
     // X-axis labels
     labels.forEach((label, i) => {
       const x = padding.left + i * groupWidth + groupWidth / 2;
-      svgContent += `<text x="${x}" y="${height - padding.bottom + 20}" text-anchor="middle" font-size="10" fill="var(--text-secondary, #666)" transform="rotate(-45 ${x} ${height - padding.bottom + 20})">${label}</text>`;
+      svgContent += `<text x="${x}" y="${height - padding.bottom + 20}" text-anchor="middle" font-size="10" fill="var(--text-secondary, #666)" transform="rotate(-45 ${x} ${height - padding.bottom + 20})">${escapeHtml(label)}</text>`;
     });
 
     svgContent += `</svg>`;
@@ -165,7 +165,7 @@ class SimpleChartRenderer {
 
     let svgContent = `<svg viewBox="0 0 ${size} ${totalHeight}" class="chart-svg">`;
 
-    svgContent += `<text x="${center}" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--text-primary, #333)">${title}</text>`;
+    svgContent += `<text x="${center}" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--text-primary, #333)">${escapeHtml(title)}</text>`;
 
     const total = datasets[0].data.reduce((sum, val) => sum + val, 0);
     let startAngle = -90;
@@ -197,7 +197,7 @@ class SimpleChartRenderer {
       const label = labels?.[i] || `Item ${i + 1}`;
 
       svgContent += `<circle cx="20" cy="${legendY}" r="8" fill="${color}"/>`;
-      svgContent += `<text x="35" y="${legendY + 3}" font-size="12" fill="var(--text-secondary)">${label}: ${percentage}%</text>`;
+      svgContent += `<text x="35" y="${legendY + 3}" font-size="12" fill="var(--text-secondary)">${escapeHtml(label)}: ${percentage}%</text>`;
       legendY += 20;
     });
 
@@ -214,10 +214,18 @@ export async function renderProgressView() {
 
   // Clean up previous event listeners
   if (main.dataset.progressViewListener === 'true') {
-    const tabs = main.querySelectorAll('[data-tab]');
-    tabs.forEach((tab) => tab.removeEventListener('click', main._handleTabClick));
+    if (main._handleTabClick) {
+      main.removeEventListener('click', main._handleTabClick);
+    }
     delete main.dataset.progressViewListener;
     delete main._handleTabClick;
+  }
+  if (main.dataset.progressCancelListener === 'true') {
+    if (main._handleCancelScheduleClick) {
+      main.removeEventListener('click', main._handleCancelScheduleClick);
+    }
+    delete main.dataset.progressCancelListener;
+    delete main._handleCancelScheduleClick;
   }
 
   // Load data
@@ -408,8 +416,8 @@ export async function renderProgressView() {
                       </div>
                     </div>
                     <div class="btn-group">
-                      <button class="btn btn-secondary btn-sm" onclick="window.location.hash='#routine-details/routine/${schedule.routineId}'">${t('common.view') || 'View'}</button>
-                      <button class="btn btn-secondary btn-sm" onclick="routineSchedulingService.cancelSchedule(${schedule.id})">${t('common.cancel') || 'Cancel'}</button>
+                        <button class="btn btn-secondary btn-sm" data-nav="#routine-details/routine/${schedule.routineId}">${t('common.view') || 'View'}</button>
+                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${schedule.id}">${t('common.cancel') || 'Cancel'}</button>
                     </div>
                   </div>
                 `
@@ -427,10 +435,10 @@ export async function renderProgressView() {
                     <div>
                       <strong>${escapeHtml(schedule.routineName)}</strong>
                       <div class="detail-text">
-                        Every ${t('progress.day_of_week')[schedule.dayOfWeek] || 'Day ' + schedule.dayOfWeek}
+                        Every ${(t('progress.day_of_week') || [])[Number(schedule.dayOfWeek)] || 'Day ' + schedule.dayOfWeek}
                       </div>
                     </div>
-                    <button class="btn btn-secondary btn-sm" onclick="routineSchedulingService.cancelSchedule(${schedule.id})">${t('common.cancel') || 'Cancel'}</button>
+                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${schedule.id}">${t('common.cancel') || 'Cancel'}</button>
                   </div>
                 `
                   )
@@ -522,10 +530,22 @@ export async function renderProgressView() {
   main.addEventListener('click', handleTabClick);
   main.dataset.progressViewListener = 'true';
 
+  // Cancel schedule buttons (delegated — avoids inline handlers referencing module scope)
+  const handleCancelScheduleClick = (e) => {
+    const btn = e.target.closest('[data-cancel-schedule]');
+    if (!btn) return;
+    e.preventDefault();
+    routineSchedulingService.cancelSchedule(Number(btn.dataset.cancelSchedule));
+    renderProgressView();
+  };
+  main._handleCancelScheduleClick = handleCancelScheduleClick;
+  main.addEventListener('click', handleCancelScheduleClick);
+  main.dataset.progressCancelListener = 'true';
+
   // Schedule form handler
   const scheduleForm = document.getElementById('schedule-form');
   if (scheduleForm) {
-    scheduleForm.addEventListener('submit', async (e) => {
+    const scheduleFormHandler = async (e) => {
       e.preventDefault();
 
       const routineId = document.getElementById('schedule-routine').value;
@@ -559,8 +579,33 @@ export async function renderProgressView() {
 
       show(t('progress.scheduled_success') || 'Workout scheduled successfully!', 'success');
       scheduleForm.reset();
-    });
+    };
+    scheduleForm.addEventListener('submit', scheduleFormHandler);
+    main._handleScheduleFormSubmit = scheduleFormHandler;
   }
+
+  // Clean up on navigation away (router invokes this before re-render)
+  main._currentViewCleanup = () => {
+    if (main.dataset.progressViewListener === 'true') {
+      if (main._handleTabClick) {
+        main.removeEventListener('click', main._handleTabClick);
+      }
+      delete main.dataset.progressViewListener;
+      delete main._handleTabClick;
+    }
+    if (main.dataset.progressCancelListener === 'true') {
+      if (main._handleCancelScheduleClick) {
+        main.removeEventListener('click', main._handleCancelScheduleClick);
+      }
+      delete main.dataset.progressCancelListener;
+      delete main._handleCancelScheduleClick;
+    }
+    const currentForm = document.getElementById('schedule-form');
+    if (currentForm && main._handleScheduleFormSubmit) {
+      currentForm.removeEventListener('submit', main._handleScheduleFormSubmit);
+    }
+    delete main._handleScheduleFormSubmit;
+  };
 }
 
 // Named + default export

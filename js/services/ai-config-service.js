@@ -22,12 +22,15 @@ function getLocale() {
  * Returns an array of config objects, each keyed by exerciseId.
  */
 export async function loadAIConfigs() {
+  const locale = getLocale().toLowerCase();
+
   // Try IndexedDB first
   try {
     const cached = await aiConfigsLoad();
-    if (cached?.configs && cached.configs.length > 0) {
-      aiConfigsCache = cached.configs;
-      return cached.configs;
+    const myConfigs = locale === 'es' ? (cached?.es || []) : (cached?.en || []);
+    if (myConfigs.length > 0) {
+      aiConfigsCache = myConfigs;
+      return myConfigs;
     }
   } catch (error) {
     console.error('[AIConfigService] Error loading from IndexedDB:', error);
@@ -35,7 +38,6 @@ export async function loadAIConfigs() {
 
   // Fall back to the language-appropriate JSON file, store in IndexedDB
   try {
-    const locale = getLocale().toLowerCase();
     const file = LANG_MAP[locale] || 'ai-exercise-config.json';
     const response = await fetch(`data/${file}`);
     if (!response.ok) throw new Error(`Failed to load ${file}`);
@@ -49,9 +51,10 @@ export async function loadAIConfigs() {
     // Best-effort: store in IndexedDB with bilingual support
     try {
       const existingData = await aiConfigsLoad();
-      const existingConfigs = existingData?.configs || [];
-      const enData = locale === 'es' ? existingConfigs : configs;
-      const esData = locale === 'es' ? configs : existingConfigs;
+      const existingEn = existingData?.en || [];
+      const existingEs = existingData?.es || [];
+      const enData = locale === 'es' ? existingEn : configs;
+      const esData = locale === 'es' ? configs : existingEs;
 
       await storeAIConfigs({ lang: 'en', configs: enData });
       await storeAIConfigs({ lang: 'es', configs: esData });

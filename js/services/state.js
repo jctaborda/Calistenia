@@ -24,16 +24,28 @@ function isValidImmutableUpdate(original, newValue) {
 }
 
 export function getState() {
-  // Return a deep copy to prevent direct mutations of global state
+  // Return a deep copy to prevent direct mutations of global state.
+  // structuredClone is faster than JSON serialization and preserves more
+  // value types; fall back to JSON for environments without it.
+  if (typeof structuredClone === 'function') {
+    return structuredClone(state);
+  }
   return JSON.parse(JSON.stringify(state));
 }
 
 /**
  * Update state with immutable pattern enforcement
  * @param {Object} updates - State updates to apply
- * @param {boolean} enforceImmutable - Whether to enforce immutable pattern (default: true)
+ * @param {boolean|Object} options - Either a boolean (enforceImmutable,
+ * back-compatible) or an options object with `enforceImmutable` and
+ * `silent` flags. When `silent` is true, localStorage persistence and the
+ * `stateChange` event are skipped (the in-memory state is still updated);
+ * use it for high-frequency updates like the active-workout set loop.
  */
-export function updateState(updates, enforceImmutable = true) {
+export function updateState(updates, options = true) {
+  const isOptionsObject = typeof options === 'object' && options !== null;
+  const enforceImmutable = isOptionsObject ? options.enforceImmutable !== false : Boolean(options);
+  const silent = isOptionsObject && options.silent === true;
   // Deep merge function with defensive copying
   function deepMerge(target, source) {
     // Always create a new object/array to avoid reference issues
@@ -85,8 +97,23 @@ export function updateState(updates, enforceImmutable = true) {
   }
 
   state = newState;
-  localStorage.setItem('state', JSON.stringify(state));
-  document.dispatchEvent(new CustomEvent('stateChange'));
+  if (!silent) {
+    localStorage.setItem('state', JSON.stringify(state));
+    document.dispatchEvent(new CustomEvent('stateChange'));
+  }
+}
+
+// Persist the latest in-memory state when the page is hidden or closed so
+// that high-frequency `{ silent: true }` updates (e.g. the active-workout
+// set loop) are not lost on tab close / reload.
+if (typeof document !== 'undefined') {
+  document.addEventListener('pagehide', () => {
+    try {
+      localStorage.setItem('state', JSON.stringify(state));
+    } catch (error) {
+      console.error('Failed to persist state on pagehide:', error);
+    }
+  });
 }
 
 export function initializeState() {

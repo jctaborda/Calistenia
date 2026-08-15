@@ -40,6 +40,12 @@ export class AIFeedbackOverlay {
       return;
     }
     
+    // Idempotency guard: remove previously created canvases (and their resize listener)
+    // before appending a fresh pair so calling init() twice never stacks canvases.
+    if (this.canvas || this.overlayCanvas) {
+      this.destroy();
+    }
+
     // Create main video canvas
     this.canvas = document.createElement('canvas');
     this.canvas.style.width = '100%';
@@ -67,8 +73,8 @@ export class AIFeedbackOverlay {
     this.ctx = this.canvas.getContext('2d');
     this.overlayCtx = this.overlayCanvas.getContext('2d');
     
-    this.resize();
-    window.addEventListener('resize', () => this.resize());
+    this.resizeHandler = () => this.resize();
+    window.addEventListener('resize', this.resizeHandler);
     
     setTimeout(() => {
       if (this.canvas.width === 0 || this.canvas.height === 0) {
@@ -391,6 +397,11 @@ export class AIFeedbackOverlay {
     this.stop();
     this.clear();
     
+    if (this.resizeHandler) {
+      window.removeEventListener('resize', this.resizeHandler);
+      this.resizeHandler = null;
+    }
+
     if (this.canvas && this.canvas.parentNode) {
       this.canvas.parentNode.removeChild(this.canvas);
     }
@@ -402,6 +413,9 @@ export class AIFeedbackOverlay {
     this.overlayCanvas = null;
     this.ctx = null;
     this.overlayCtx = null;
+    this.videoElement = null;
+    this.poseData = null;
+    this.violations = [];
   }
 }
 

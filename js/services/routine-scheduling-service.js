@@ -6,6 +6,8 @@ export class RoutineSchedulingService {
   constructor() {
     this.scheduledWorkouts = [];
     this.reminderInterval = null;
+    // Load persisted schedules so they survive page reloads
+    this.loadScheduledWorkouts();
   }
 
   /**
@@ -89,6 +91,7 @@ export class RoutineSchedulingService {
     );
 
     schedule.notified = true;
+    schedule.notifiedDate = new Date().toDateString();
     this.saveScheduledWorkouts();
   }
 
@@ -99,8 +102,17 @@ export class RoutineSchedulingService {
   cancelSchedule(scheduleId) {
     const index = this.scheduledWorkouts.findIndex(s => s.id === scheduleId);
     if (index !== -1) {
+      const schedule = this.scheduledWorkouts[index];
       this.scheduledWorkouts.splice(index, 1);
       this.saveScheduledWorkouts();
+
+      // Cancel any pending notification scheduled for this routine
+      if (!schedule.recurring && schedule.scheduledDate) {
+        import('./notification-service.js').then(({ notificationService }) => {
+          notificationService.cancelScheduledNotification(`routine-reminder-${schedule.routineId}`);
+        }).catch(() => {});
+      }
+
       return true;
     }
     return false;
@@ -168,7 +180,7 @@ export class RoutineSchedulingService {
     const dayKey = date.toDateString();
     return this.scheduledWorkouts.filter(s => {
       if (s.recurring && s.dayOfWeek !== null) {
-        return new Date().getDay() === s.dayOfWeek && !s.completed;
+        return date.getDay() === s.dayOfWeek && !s.completed;
       }
       return new Date(s.scheduledDate).toDateString() === dayKey && !s.completed;
     });
@@ -217,7 +229,15 @@ export class RoutineSchedulingService {
     const dayOfWeek = now.getDay();
 
     for (const schedule of this.scheduledWorkouts) {
-      if (schedule.completed || schedule.notified) continue;
+      if (schedule.completed) continue;
+
+      // Recurring schedules should remind once per day, not once ever
+      if (schedule.recurring && schedule.notified && schedule.notifiedDate !== new Date().toDateString()) {
+        schedule.notified = false;
+        delete schedule.notifiedDate;
+      }
+
+      if (schedule.notified) continue;
 
       let shouldRemind = false;
 
@@ -237,6 +257,30 @@ export class RoutineSchedulingService {
       if (shouldRemind) {
         await this.notifyScheduledWorkout(schedule);
       }
+    }
+  }
+
+  /**
+   * Start periodic reminder checks (call once at app startup)
+   * @param {number} intervalMs - Check interval in ms (defaults to 30 minutes)
+   */
+  startReminderCheck(intervalMs = 30 * 60 * 1000) {
+    if (this.reminderInterval) return;
+
+    this.checkAndRemind().catch((err) => console.warn('Reminder check failed:', err));
+
+    this.reminderInterval = setInterval(() => {
+      this.checkAndRemind().catch((err) => console.warn('Reminder check failed:', err));
+    }, intervalMs);
+  }
+
+  /**
+   * Stop periodic reminder checks
+   */
+  stopReminderCheck() {
+    if (this.reminderInterval) {
+      clearInterval(this.reminderInterval);
+      this.reminderInterval = null;
     }
   }
 

@@ -62,19 +62,18 @@ export function showInstallBanner() {
   // Wire up install button
   const installBtn = bannerEl.querySelector('#install-banner-install');
   if (installBtn) {
-    installBtn.addEventListener('click', async () => {
+    installBtn.addEventListener('click', () => {
       console.log('[InstallBanner] Install button clicked');
-      
+
       // Hide banner
       bannerEl.classList.remove('visible');
       setTimeout(() => bannerEl.remove(), 300);
 
-      // Show install prompt
-      const accepted = await installPromptService.showInstallPrompt();
-      
-      if (accepted) {
-        console.log('[InstallBanner] User accepted install');
-      }
+      // Mark as shown so we don't show again in this session
+      localStorage.setItem('pwa_install_prompt_shown', 'true');
+
+      // Accept the prompt so the service triggers the native OS dialog
+      installPromptService.handleInstallChoice('accepted');
     });
   }
 
@@ -83,13 +82,16 @@ export function showInstallBanner() {
   if (dismissBtn) {
     dismissBtn.addEventListener('click', () => {
       console.log('[InstallBanner] Dismiss button clicked');
-      
+
       // Hide banner
       bannerEl.classList.remove('visible');
       setTimeout(() => bannerEl.remove(), 300);
-      
+
       // Mark as shown so we don't show again in this session
       localStorage.setItem('pwa_install_prompt_shown', 'true');
+
+      // Notify the pending prompt so it resolves instead of timing out
+      installPromptService.handleInstallChoice('dismissed');
     });
   }
 }

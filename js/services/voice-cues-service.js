@@ -3,6 +3,7 @@
  */
 
 import { getLocale, t } from '../i18n.js';
+import { getState } from './state.js';
 
 export class VoiceCuesService {
   constructor() {
@@ -27,17 +28,11 @@ export class VoiceCuesService {
 
     this.isInitialized = true;
 
-    // Sync voiceEnabled with persisted state setting
+    // Sync voiceEnabled with the persisted state setting.
+    // getState() applies defaults, so voice cues default to enabled.
     try {
-      const saved = localStorage.getItem('state');
-      if (saved) {
-        const state = JSON.parse(saved);
-        if (state.settings?.voiceCues?.enabled !== false) {
-          this.voiceEnabled = true;
-        }
-      } else {
-        this.voiceEnabled = true;
-      }
+      const state = getState();
+      this.voiceEnabled = state.settings?.voiceCues?.enabled !== false;
     } catch {
       this.voiceEnabled = true;
     }

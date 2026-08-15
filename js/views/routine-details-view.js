@@ -183,7 +183,7 @@ export async function renderRoutineDetailsView(type, id) {
   // Edit button handler
   const editBtn = main.querySelector('#edit-routine-btn');
   if (editBtn) {
-    editBtn.addEventListener('click', () => {
+    const handler = () => {
       updateState({
         editingRoutine: {
           type,
@@ -201,13 +201,15 @@ export async function renderRoutineDetailsView(type, id) {
         } 
       });
       window.location.hash = '#builder';
-    });
+    };
+    editBtn.addEventListener('click', handler);
+    main._handleEditRoutine = handler;
   }
   
   // Copy routine button handler
   const copyBtn = main.querySelector('#copy-routine-btn');
   if (copyBtn) {
-    copyBtn.addEventListener('click', () => {
+    const handler = () => {
       // Build routine text
        let routineText = `*${routine.name}*\n\n`;
       
@@ -241,13 +243,15 @@ export async function renderRoutineDetailsView(type, id) {
         console.error('Failed to copy:', err);
         show(t('routine_details.routine_copy_failed'), 'error');
       });
-    });
+    };
+    copyBtn.addEventListener('click', handler);
+    main._handleCopyRoutine = handler;
   }
   
   // Generate warm-up button handler
   const generateWarmUpBtn = main.querySelector('#generate-warmup-btn');
   if (generateWarmUpBtn) {
-    generateWarmUpBtn.addEventListener('click', async () => {
+    const handler = async () => {
       try {
         // Show loading state
         generateWarmUpBtn.disabled = true;
@@ -310,13 +314,15 @@ export async function renderRoutineDetailsView(type, id) {
           generateWarmUpBtn.textContent = t('routine_details.generate_warmup');
         }
       }
-    });
+    };
+    generateWarmUpBtn.addEventListener('click', handler);
+    main._handleGenerateWarmUp = handler;
   }
   
   // Delete routine button handler
   const deleteBtn = main.querySelector('#delete-routine-btn');
   if (deleteBtn) {
-    deleteBtn.addEventListener('click', async () => {
+    const handler = async () => {
       const confirmed = await showConfirmation(t('routine_details.delete_confirm') + '"' + routine.name + '"? ' + t('routine_details.delete_action'));
       if (confirmed) {
         try {
@@ -348,21 +354,47 @@ export async function renderRoutineDetailsView(type, id) {
           hideSpinner();
         }
       }
-    });
+    };
+    deleteBtn.addEventListener('click', handler);
+    main._handleDeleteRoutine = handler;
   }
   
   // Start button handler - start workout directly (manual mode only)
   const startBtn = main.querySelector('#start-routine-btn');
   if (startBtn) {
-    startBtn.addEventListener('click', (e) => {
+    const handler = (e) => {
       e.preventDefault();
-      const type = startBtn.dataset.type;
-      const id = startBtn.dataset.id;
+      const btnType = startBtn.dataset.type;
+      const btnId = startBtn.dataset.id;
       const aiModeCheckbox = main.querySelector('#ai-mode-checkbox');
       const aiMode = aiModeCheckbox ? aiModeCheckbox.checked : false;
-      handleStartRoutine(type, id, aiMode);
-    });
+      handleStartRoutine(btnType, btnId, aiMode);
+    };
+    startBtn.addEventListener('click', handler);
+    main._handleStartRoutine = handler;
   }
+
+  // Clean up view-local listeners on navigation away (router invokes this before re-render)
+  main._currentViewCleanup = () => {
+    const elements = {
+      '#edit-routine-btn': main._handleEditRoutine,
+      '#copy-routine-btn': main._handleCopyRoutine,
+      '#generate-warmup-btn': main._handleGenerateWarmUp,
+      '#delete-routine-btn': main._handleDeleteRoutine,
+      '#start-routine-btn': main._handleStartRoutine,
+    };
+    Object.entries(elements).forEach(([selector, handler]) => {
+      const el = document.querySelector(selector);
+      if (el && handler) {
+        el.removeEventListener('click', handler);
+      }
+    });
+    delete main._handleEditRoutine;
+    delete main._handleCopyRoutine;
+    delete main._handleGenerateWarmUp;
+    delete main._handleDeleteRoutine;
+    delete main._handleStartRoutine;
+  };
 }
 
 /**

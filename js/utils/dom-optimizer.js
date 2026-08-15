@@ -152,132 +152,73 @@ export function createExerciseCard(exercise, categories, difficulties = []) {
 /**
  * Diff-based grid update - only updates changed items
  * Preserves scroll position and existing DOM elements
+ * Supports both Map and plain-object caches.
  * @param {HTMLElement} gridElement - Target grid container
  * @param {Array} exercises - Exercise data to render
  * @param {Object} categories - Category reference array
- * @param {Object} cache - Cache of existing cards by ID
+ * @param {Map|Object} cache - Cache of existing cards by ID
  * @param {Array} difficulties - Difficulty reference array
- * @returns {Object} - Updated cache
+ * @returns {Map|Object} - Updated cache
  */
 export function diffUpdateGrid(gridElement, exercises, categories, cache = {}, difficulties = []) {
   const currentIds = exercises.map((e) => e.id);
+  const isMapCache = cache instanceof Map;
 
-  // Get previous IDs from cache or existing children
-  const previousIds = Object.keys(cache).map(Number);
-  const existingCards = Array.from(gridElement.children);
+  // Helper accessors so both Map and plain-object caches work
+  const cacheGet = (id) => (isMapCache ? cache.get(id) : cache[id]);
+  const cacheHas = (id) => (isMapCache ? cache.has(id) : id in cache);
+  const cacheSet = (id, card) => {
+    if (isMapCache) cache.set(id, card);
+    else cache[id] = card;
+  };
+  const cacheDelete = (id) => {
+    if (isMapCache) cache.delete(id);
+    else delete cache[id];
+  };
+
+  // Get previous IDs from cache
+  const previousIds = isMapCache
+    ? Array.from(cache.keys())
+    : Object.keys(cache).map(Number);
 
   // Identify what changed
   const changes = identifyChanges(previousIds, currentIds);
 
   // Remove deleted items
   for (const id of changes.removed) {
-    const card = cache[id];
+    const card = cacheGet(id);
     if (card && card.parentNode) {
       card.parentNode.removeChild(card);
     }
-    delete cache[id];
+    cacheDelete(id);
   }
 
-  // Create new items
+  // Create new items (appended to end; positioned by the reorder pass below)
   for (const exercise of exercises) {
-    if (!cache[exercise.id]) {
+    if (!cacheHas(exercise.id)) {
       const card = createExerciseCard(exercise, categories, difficulties);
       gridElement.appendChild(card);
-      cache[exercise.id] = card;
+      cacheSet(exercise.id, card);
     }
   }
 
-  // Reorder existing items to match current order
-  // This uses a simple approach - for large lists, consider more efficient reordering
-  const orderedCards = exercises.map((e) => cache[e.id]);
-  while (gridElement.firstChild) {
-    gridElement.removeChild(gridElement.firstChild);
+  // Reorder existing items to match current order using insertBefore,
+  // so cards are moved in place instead of all children being re-appended
+  let previousCard = null;
+  for (const exercise of exercises) {
+    const card = cacheGet(exercise.id);
+    if (!card) continue;
+    if (previousCard) {
+      if (card.previousElementSibling !== previousCard) {
+        gridElement.insertBefore(card, previousCard.nextSibling);
+      }
+    } else if (card !== gridElement.firstChild) {
+      gridElement.insertBefore(card, gridElement.firstChild);
+    }
+    previousCard = card;
   }
-  orderedCards.forEach((card) => gridElement.appendChild(card));
 
   return cache;
-}
-
-/**
- * Virtual scrolling setup for large lists (>100 items)
- * Only renders visible items to improve performance
- * @param {HTMLElement} container - Container element with overflow
- * @param {Array} items - All items to display
- * @param {Function} renderItem - Function to create item element
- * @param {number} itemHeight - Height of each item in pixels
- * @param {HTMLElement} viewport - Optional viewport for scroll calculations
- */
-export function setupVirtualScroll(container, items, renderItem, itemHeight = 200) {
-  // Clean up previous virtual scroll setup if any
-  if (container._virtualScrollCleanup) {
-    container._virtualScrollCleanup();
-  }
-
-  const scrollTopCache = new Map();
-
-  // Create a tall wrapper for scroll space
-  const wrapper = document.createElement('div');
-  wrapper.style.height = `${items.length * itemHeight}px`;
-  container.appendChild(wrapper);
-
-  // Viewport for visible items
-  const viewport = document.createElement('div');
-  viewport.style.position = 'relative';
-  viewport.style.height = `${itemHeight}px`;
-  container.insertBefore(viewport, container.firstChild);
-
-  let visibleItems = [];
-  let scrollTop = 0;
-
-  function renderVisibleItems() {
-    const scrollPos = container.scrollTop;
-    const startIndex = Math.floor(scrollPos / itemHeight);
-    const endIndex = Math.min(
-      startIndex + Math.ceil(container.clientHeight / itemHeight) + 1,
-      items.length
-    );
-
-    // Clear and re-render visible range
-    viewport.innerHTML = '';
-    visibleItems = [];
-
-    for (let i = startIndex; i < endIndex; i++) {
-      const itemEl = renderItem(items[i], i);
-      itemEl.style.position = 'absolute';
-      itemEl.style.top = `${i * itemHeight}px`;
-      itemEl.style.left = '0';
-      itemEl.style.right = '0';
-      itemEl.style.height = `${itemHeight}px`;
-
-      viewport.appendChild(itemEl);
-      visibleItems.push(itemEl);
-    }
-  }
-
-  // Initial render
-  renderVisibleItems();
-
-  // Scroll handler with debouncing
-  let scrollTimeout;
-  const scrollHandler = () => {
-    clearTimeout(scrollTimeout);
-    scrollTimeout = setTimeout(renderVisibleItems, 16); // ~60fps
-  };
-  container.addEventListener('scroll', scrollHandler);
-
-  // Cleanup function for when reinitializing
-  const cleanup = () => {
-    clearTimeout(scrollTimeout);
-    container.removeEventListener('scroll', scrollHandler);
-    if (wrapper.parentNode) wrapper.remove();
-    if (viewport.parentNode) viewport.remove();
-  };
-  container._virtualScrollCleanup = cleanup;
-
-  return {
-    getCache: () => visibleItems,
-    updateItems: (newItems) => setupVirtualScroll(container, newItems, renderItem, itemHeight),
-  };
 }
 
 /**
@@ -289,13 +230,15 @@ export function setupVirtualScroll(container, items, renderItem, itemHeight = 20
 export function withScrollPreservation(element, updateFn) {
   const savedScroll = element.scrollTop;
 
-  updateFn();
+  // Restore scroll position if possible, even when updateFn throws
+  try {
+    updateFn();
+  } finally {
+    const restored = Math.min(savedScroll, element.scrollHeight - element.clientHeight);
+    element.scrollTop = restored;
+  }
 
-  // Restore scroll position if possible
-  const restored = Math.min(savedScroll, element.scrollHeight - element.clientHeight);
-  element.scrollTop = restored;
-
-  return restored === savedScroll;
+  return element.scrollTop === savedScroll;
 }
 
 /**
@@ -303,13 +246,9 @@ export function withScrollPreservation(element, updateFn) {
  * Wraps multiple DOM operations into a single reflow
  */
 export function batchDomUpdates(fn) {
-  // Force browser to batch all mutations
-  const rect = document.body.getBoundingClientRect();
-
+  // Grouping DOM mutations inside one function lets the browser coalesce
+  // the resulting layout work into a single reflow.
   fn();
-
-  // Trigger forced layout (will be optimized by browser)
-  void rect.width;
 }
 
 /**
