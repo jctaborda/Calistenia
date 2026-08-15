@@ -21,7 +21,6 @@ class InstallPromptService {
   init() {
     // Listen for beforeinstallprompt event
     window.addEventListener('beforeinstallprompt', (e) => {
-      console.log('[InstallPromptService] beforeinstallprompt event fired');
       // Prevent Chrome 67 and earlier from automatically showing the prompt
       e.preventDefault();
       // Stash the event so it can be triggered later
@@ -31,7 +30,6 @@ class InstallPromptService {
 
     // Listen for app installed event
     window.addEventListener('appinstalled', () => {
-      console.log('[InstallPromptService] App was installed');
       this.trackInstall();
       this.deferredPrompt = null;
     });
@@ -88,7 +86,6 @@ class InstallPromptService {
 
     // Show prompt if user has engaged OR we've hit visit threshold
     if (this.userEngaged || this.visitCount >= ENGAGEMENT_THRESHOLD) {
-      console.log('[InstallPromptService] Showing install prompt (engagement:', this.userEngaged, ', visits:', this.visitCount, ')');
       this.showInstallPrompt();
     }
   }
@@ -112,14 +109,11 @@ class InstallPromptService {
       const choice = await this.waitForUserChoice();
 
       if (choice === 'accepted') {
-        console.log('[InstallPromptService] User accepted the install prompt');
         this.deferredPrompt.prompt();
-        const { outcome } = await this.deferredPrompt.userChoice;
-        console.log('[InstallPromptService] User choice:', outcome);
+        await this.deferredPrompt.userChoice;
         this.deferredPrompt = null;
         return true;
       } else {
-        console.log('[InstallPromptService] User dismissed the install prompt');
         return false;
       }
     } catch (err) {
@@ -132,7 +126,6 @@ class InstallPromptService {
    * Prompt user with custom UI - override this to show your own banner/modal
    */
   promptUser() {
-    console.log('[InstallPromptService] Prompting user to install');
     // Dispatch event that views can listen to
     document.dispatchEvent(new CustomEvent('pwaInstallPrompt', {
       detail: { message: 'Install Calisthenics Mastery for offline access!' }
@@ -146,7 +139,6 @@ class InstallPromptService {
     return new Promise((resolve) => {
       // Set a timeout in case user never responds
       const timeout = setTimeout(() => {
-        console.log('[InstallPromptService] Install prompt timeout');
         resolve('dismissed');
       }, 30000); // 30 second timeout
 

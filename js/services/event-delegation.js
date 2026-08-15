@@ -19,7 +19,6 @@ import { BODY_FAT_MIN, BODY_FAT_MAX } from '../constants.js';
 import { renderSharedWorkoutView } from '../views/shared-workout-view.js';
 import { t } from '../i18n.js';
 
-let mainElementRef = null;
 let handlers = [];
 
 /**
@@ -28,8 +27,6 @@ let handlers = [];
  * @param {HTMLElement} mainElement - The main #app container element
  */
 export function initializeEventDelegation(mainElement) {
-  mainElementRef = mainElement;
-
   const navHandler = handleNavigationClick;
   const routineHandler = handleRoutinesClick;
   const exerciseHandler = handleExerciseClick;
@@ -125,16 +122,6 @@ function handleRoutinesClick(e) {
     const routineIndex = startBtn.dataset.routineIndex ?? startBtn.dataset.programIndex;
     const programIndex = parseInt(routineIndex);
     handleStartRoutinesFromHome(programIndex);
-    return;
-  }
-
-  // Start routine button (from routine-details-view)
-  const startDetailsBtn = e.target.closest('[data-start-routine]');
-  if (startDetailsBtn) {
-    e.preventDefault();
-    const type = startDetailsBtn.dataset.type;
-    const id = startDetailsBtn.dataset.id;
-    handleStartRoutines(type, id);
     return;
   }
 }
@@ -337,23 +324,6 @@ function handleProfileClick(e) {
  * Handle module admin clicks
  */
 function handleModuleClick(e) {
-  // Remove exercise button
-  const removeExerciseBtn = e.target.closest('[data-remove-exercise]');
-  if (removeExerciseBtn) {
-    e.preventDefault();
-    const exId = parseInt(removeExerciseBtn.dataset.exId);
-    handleRemoveExercise(exId);
-    return;
-  }
-
-  // Reset exercise selection
-  const resetBtn = e.target.closest('[data-reset-exercises]');
-  if (resetBtn) {
-    e.preventDefault();
-    handleResetExerciseSelection();
-    return;
-  }
-
   // Confirm delete module
   const confirmDeleteBtn = e.target.closest('[data-confirm-delete]');
   if (confirmDeleteBtn) {
@@ -431,11 +401,6 @@ function handleErrorCodeClick(e) {
  * ==================== ACTION HANDLERS ====================
  */
 
-function handleStartRoutines(type, id) {
-  // Navigate to routine details view
-  window.location.hash = `#routine-details/${type}/${id}`;
-}
-
 async function handleDeleteRoutines(type, id) {
   const state = getState();
 
@@ -504,14 +469,6 @@ function handleDeleteWorkoutHistory(index) {
       renderProfileView();
     });
   });
-}
-
-function handleRemoveExercise(exId) {
-  // No-op: exercise removal is handled by individual view state
-}
-
-function handleResetExerciseSelection() {
-  // No-op: exercise selection reset is handled by individual view state
 }
 
 function handleConfirmDeleteModule(editId) {
@@ -710,16 +667,4 @@ export function cleanupEventDelegation() {
     el.removeEventListener(type, fn);
   });
   handlers = [];
-  mainElementRef = null;
-}
-
-/**
- * Initialize toggle favorite functionality
- * This is a no-op now since favorite toggling is handled by the main event delegation
- * but kept for backward compatibility
- */
-export function exposeToggleFavorite() {
-  // Favorite toggling is already handled by initializeEventDelegation
-  // This function is kept for API compatibility
-  console.log('Toggle favorite is enabled via event delegation');
 }

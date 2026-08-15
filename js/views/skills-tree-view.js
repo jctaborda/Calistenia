@@ -404,8 +404,7 @@ export async function renderSkillsTreeView() {
                 font-size="11"
                 fill="var(--gray-900, #333)"
                 font-weight="500"
-                class="exercise-label"
-                class="pointer-events-none"
+                class="exercise-label pointer-events-none"
               >${escapeHtml(node.name)}</text>
               <title>${escapeHtml(node.name)} (${escapeHtml(node.category)})${isCompleted ? ' - Completed' : ''}${isNext ? ' - Next Exercise' : ''}</title>
             </g>

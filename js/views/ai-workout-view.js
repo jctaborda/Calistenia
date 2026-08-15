@@ -14,8 +14,6 @@ let aiRepCallback = null;
  * Render AI workout view
  */
 async function render(exerciseId) {
-  console.log('[AIWorkoutView] Rendering with exerciseId:', exerciseId);
-  
   // Cleanup previous instance
   if (aiViewCleanup) {
     aiViewCleanup();
@@ -28,8 +26,6 @@ async function render(exerciseId) {
     show(t('ai_not_supported'));
     return;
   }
-  
-  console.log('[AIWorkoutView] Camera API available, creating view...');
   
   // Get exercises from state for dropdown
   const { exercises } = getState();
@@ -104,8 +100,6 @@ async function render(exerciseId) {
     </div>
   `;
   
-  console.log('[AIWorkoutView] View DOM created, initializing overlay...');
-
   // Register router-exit hook so camera/pose tracking stops when navigating away
   app._currentViewCleanup = () => {
     stopAITracking();
@@ -123,7 +117,6 @@ async function render(exerciseId) {
     exerciseSelect.addEventListener('change', async (e) => {
       const selectedExerciseId = e.target.value;
       if (selectedExerciseId) {
-        console.log('[AIWorkoutView] Exercise changed to:', selectedExerciseId);
         if (aiViewCleanup) {
           // Camera is already running — restart with new exercise
           await restartAIWithExercise(selectedExerciseId);
@@ -149,7 +142,6 @@ async function render(exerciseId) {
     }
     
     aiFeedbackOverlay.init(container.id);
-    console.log('[AIWorkoutView] Overlay initialized');
   } catch (overlayError) {
     console.error('[AIWorkoutView] Overlay init failed:', overlayError);
     show('Failed to initialize overlay: ' + overlayError.message);
@@ -159,17 +151,8 @@ async function render(exerciseId) {
   // Set up stop button handler
   const stopBtn = document.getElementById('ai-stop-btn');
   stopBtn.addEventListener('click', () => {
-    console.log('[AIWorkoutView] Stop button clicked');
     stopAITracking();
   });
-  
-  // Set up auto-advance toggle
-  const autoAdvanceToggle = document.getElementById('ai-auto-advance-toggle');
-  if (autoAdvanceToggle) {
-    autoAdvanceToggle.addEventListener('change', (e) => {
-      console.log('[AIWorkoutView] Auto-advance toggle:', e.target.checked);
-    });
-  }
   
   // "Start Camera" button — requires user gesture for mobile browsers
   const startCameraBtn = document.getElementById('ai-start-camera-btn');
@@ -189,7 +172,6 @@ async function render(exerciseId) {
         // Remove permission prompt after successful start
         const promptEl = document.getElementById('ai-permission-prompt');
         if (promptEl) promptEl.remove();
-        console.log('[AIWorkoutView] AI tracking started successfully');
       } catch (error) {
         console.error('[AIWorkoutView] Failed to start:', error);
 
@@ -228,8 +210,6 @@ async function render(exerciseId) {
  * Restart AI tracking with a new exercise
  */
 async function restartAIWithExercise(exerciseId) {
-  console.log('[AIWorkoutView] Restarting AI with exercise:', exerciseId);
-  
   // Cleanup current tracking
   if (aiViewCleanup) {
     aiViewCleanup();
@@ -274,8 +254,6 @@ async function restartAIWithExercise(exerciseId) {
  * Start AI pose tracking
  */
 async function startAITracking(exerciseId) {
-  console.log('[AIFormService] Starting with exercise:', exerciseId);
-  
   const statusText = document.getElementById('ai-status-text');
   const repCountEl = document.getElementById('ai-rep-count');
   const formScoreEl = document.getElementById('ai-form-score');
@@ -293,15 +271,12 @@ async function startAITracking(exerciseId) {
   }
   
   // Start camera and pose detection
-  console.log('[AIFormService] Calling start()...');
   const { video, canvas } = await aiFormService.start({
     exerciseId: exerciseId,
     mode: 'reps',
     facingMode: 'user',
     resolution: { width: 320, height: 240 }
   });
-  
-  console.log('[AIFormService] Camera started, setting up callbacks...');
   
   // Update status immediately
   if (statusText) {
@@ -314,7 +289,6 @@ async function startAITracking(exerciseId) {
   
   // Set up callbacks
   aiFormService.setPoseCallback((data) => {
-    console.log('[AIFormService] Pose callback called:', data);
     aiFeedbackOverlay.setPoseData(data);
     
     if (statusText) {
@@ -339,7 +313,6 @@ async function startAITracking(exerciseId) {
     // Check if auto-advance is enabled and target reps reached
     const targetReps = parseInt(targetRepsEl.textContent);
     if (autoAdvanceEnabled && targetReps && count >= targetReps) {
-      console.log('[AIWorkoutView] Target reps reached, triggering auto-advance');
       show(t('toast.ai_reps_completed', { count: targetReps }));
       
       // Auto-navigate back to active workout to advance
@@ -368,18 +341,11 @@ async function startAITracking(exerciseId) {
     aiFeedbackOverlay.setFormScore(stats.avgFormScore);
   }, 500);
   
-  console.log('[AIFormService] All callbacks set up');
-  
   // Cleanup on view exit
   aiViewCleanup = () => {
-    console.log('[AIFormService] Cleanup called');
     clearInterval(formScoreInterval);
     aiFormService.stop();
     aiFeedbackOverlay.destroy();
-    
-    // Save AI stats to workout history (if applicable)
-    const stats = aiFormService.getStats();
-    console.log('[AIWorkoutView] Workout ended with stats:', stats);
   };
   
   // Return cleanup function for use after loading overlay removal

@@ -40,15 +40,3 @@ export function show(message, type = 'info', duration) {
     }
   }, timeout);
 }
-
-export function success(message) {
-  show(message, 'success');
-}
-
-export function error(message) {
-  show(message, 'error');
-}
-
-export function warning(message) {
-  show(message, 'warning');
-}

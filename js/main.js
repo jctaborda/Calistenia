@@ -28,7 +28,7 @@ import { initUndoService, dismissAllUndoToasts } from './services/undo-service.j
 import { renderExerciseForm } from './views/exercise-form-view.js';
 import { initExerciseForm } from './services/exercise-form-service.js';
 import { renderModuleAdminView } from './views/module-admin-view.js';
-import { initializeEventDelegation, exposeToggleFavorite } from './services/event-delegation.js';
+import { initializeEventDelegation } from './services/event-delegation.js';
 import { ValidationService } from './services/validation.js';
 import { VIEW_INIT_DELAY_MS } from './constants.js';
 import { installPromptService } from './services/install-prompt-service.js';
@@ -112,7 +112,6 @@ async function initializeApp() {
     const main = document.getElementById('app');
     if (main) {
       initializeEventDelegation(main);
-      exposeToggleFavorite();
     }
   }, VIEW_INIT_DELAY_MS);
 
@@ -394,17 +393,6 @@ async function router() {
     const main = document.getElementById('app');
     if (main) main.innerHTML = renderErrorViewModule(t('error.message'));
   }
-}
-
-// Exercise CRUD helpers for offline PWA - uses IndexedDB instead of localStorage
-async function loadAllExercises() {
-  const storage = await import('./services/storage.js');
-  return storage.loadExercises();
-}
-
-async function saveAllExercises(exercises) {
-  const storage = await import('./services/storage.js');
-  return storage.saveExercises(exercises);
 }
 
 // Listen for hash changes and route accordingly

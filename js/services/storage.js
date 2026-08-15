@@ -8,11 +8,8 @@ import {
   getExerciseById,
   storeWorkout,
   loadWorkouts,
-  deleteWorkout,
-  clearDatabase,
-  getDatabaseSize
+  deleteWorkout
 } from './database.js';
-import { getLocale } from '../i18n.js';
 import { loadFromCacheOrFetch } from './cache-utils.js';
 import { getDataFilename } from './data-cache.js';
 import { generateNextId } from '../utils/array.js';
@@ -23,8 +20,7 @@ export async function loadExercises() {
   // Try IndexedDB first (migrated from localStorage)
   const cached = await loadFromCacheOrFetch(
     () => exercisesLoad(),
-    exercisesCache,
-    'exercises'
+    exercisesCache
   );
   if (cached && cached.length > 0) {
     exercisesCache = cached;
@@ -55,9 +51,9 @@ export async function saveExercises(exercises) {
     const validationService = await import('./validation.js');
     
     // Sanitize all user-generated content before saving to prevent XSS
-    const sanitizedExercises = Array.isArray(exercises) 
-  ? exercises.map(exercise => validationService.ValidationService.sanitizeExercise(exercise))
-  : exercises;
+    const sanitizedExercises = Array.isArray(exercises)
+      ? exercises.map(exercise => validationService.ValidationService.sanitizeExercise(exercise))
+      : exercises;
     
     // Store in IndexedDB instead of localStorage
     await storeExercises(sanitizedExercises);
@@ -142,25 +138,3 @@ export const WorkoutStore = {
     return { success: true };
   }
 };
-
-// Clear database (for debugging/testing)
-export async function clearExerciseData() {
-  try {
-    await clearDatabase();
-    exercisesCache = null;
-    return { success: true };
-  } catch (error) {
-    console.error('Error clearing database:', error);
-    throw error;
-  }
-}
-
-// Get database stats
-export async function getStorageStats() {
-  return getDatabaseSize();
-}
-
-// Clear in-memory exercises cache for locale switching
-export function clearExercisesCache() {
-  exercisesCache = null;
-}

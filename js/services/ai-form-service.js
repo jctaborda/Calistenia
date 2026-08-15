@@ -5,48 +5,6 @@
 
 let Pose = null;
 
-// MediaPipe Pose Landmark IDs (from @mediapipe/pose package)
-const LANDMARKS = {
-  NOSE: 0,
-  NECK: 1,
-  LEFT_EYE: 2,
-  RIGHT_EYE: 3,
-  LEFT_EAR: 4,
-  RIGHT_EAR: 5,
-  LEFT_SHOULDER: 11,
-  RIGHT_SHOULDER: 12,
-  LEFT_ELBOW: 13,
-  RIGHT_ELBOW: 14,
-  LEFT_WRIST: 15,
-  RIGHT_WRIST: 16,
-  LEFT_HIP: 23,
-  RIGHT_HIP: 24,
-  LEFT_KNEE: 25,
-  RIGHT_KNEE: 26,
-  LEFT_ANKLE: 27,
-  RIGHT_ANKLE: 28
-};
-
-// Side-based landmark mapping for config-driven joint lookup
-const SIDE_LANDMARKS = {
-  right: {
-    shoulder: LANDMARKS.RIGHT_SHOULDER,
-    elbow: LANDMARKS.RIGHT_ELBOW,
-    wrist: LANDMARKS.RIGHT_WRIST,
-    hip: LANDMARKS.RIGHT_HIP,
-    knee: LANDMARKS.RIGHT_KNEE,
-    ankle: LANDMARKS.RIGHT_ANKLE
-  },
-  left: {
-    shoulder: LANDMARKS.LEFT_SHOULDER,
-    elbow: LANDMARKS.LEFT_ELBOW,
-    wrist: LANDMARKS.LEFT_WRIST,
-    hip: LANDMARKS.LEFT_HIP,
-    knee: LANDMARKS.LEFT_KNEE,
-    ankle: LANDMARKS.LEFT_ANKLE
-  }
-};
-
 export class AIFormService {
   constructor() {
     this.pose = null;
@@ -63,8 +21,6 @@ export class AIFormService {
     // Rep counting state
     this.repState = 'up';
     this.repCount = 0;
-    this.lastRepTime = 0;
-    this.repCooldown = 500;
 
     // Form tracking
     this.formViolations = [];
@@ -75,7 +31,6 @@ export class AIFormService {
 
     // Config-driven state
     this.aiConfig = null;
-    this.sideLandmarks = null;
   }
 
   /**
@@ -231,10 +186,6 @@ export class AIFormService {
     this.repCount = 0;
     this.repState = 'up';
     this.formScores = [];
-
-    // Resolve side landmarks from config
-    const side = aiConfig?.repCounting?.side || 'right';
-    this.sideLandmarks = SIDE_LANDMARKS[side] || SIDE_LANDMARKS.right;
 
     this.pose.onResults((results) => {
       this.handlePoseResults(results);
@@ -511,7 +462,6 @@ export class AIFormService {
     this.canvas = null;
     this.canvasCtx = null;
     this.aiConfig = null;
-    this.sideLandmarks = null;
     this.lastViolationTimes = {};
   }
 

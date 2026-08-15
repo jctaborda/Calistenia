@@ -1,8 +1,6 @@
 import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
-import { getState } from '../services/state.js';
 import { formatWorkoutDate, formatDate } from '../utils/date-formatter.js';
-import { show } from '../services/toast-service.js';
 import { loadSharedComments } from '../services/database.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 
@@ -24,8 +22,6 @@ export async function renderSharedWorkoutView(workoutId) {
     return;
   }
 
-  const state = getState();
-  const exercises = state.exercises || [];
   const sharedComments = await loadSharedComments(workoutId);
 
   // Format date

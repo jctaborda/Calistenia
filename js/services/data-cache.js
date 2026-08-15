@@ -256,32 +256,32 @@ export async function syncDataCache() {
 
 // Load exercises from cache or in-memory data
 export async function loadAllExercises() {
-  return loadFromCacheOrFetch(exercisesLoad, cachedDataFile?.exercises, 'exercises');
+  return loadFromCacheOrFetch(exercisesLoad, cachedDataFile?.exercises);
 }
 
 // Load categories from cache or in-memory data
 export async function loadAllCategories() {
-  return loadFromCacheOrFetch(categoriesLoad, cachedDataFile?.categories, 'categories');
+  return loadFromCacheOrFetch(categoriesLoad, cachedDataFile?.categories);
 }
 
 // Load equipment from cache or in-memory data
 export async function loadAllEquipment() {
-  return loadFromCacheOrFetch(equipmentLoad, cachedDataFile?.equipment, 'equipment');
+  return loadFromCacheOrFetch(equipmentLoad, cachedDataFile?.equipment);
 }
 
 // Load muscles from cache or in-memory data
 export async function loadAllMuscles() {
-  return loadFromCacheOrFetch(musclesLoad, cachedDataFile?.muscles, 'muscles');
+  return loadFromCacheOrFetch(musclesLoad, cachedDataFile?.muscles);
 }
 
 // Load difficulties from cache or in-memory data
 export async function loadAllDifficulties() {
-  return loadFromCacheOrFetch(difficultiesLoad, cachedDataFile?.difficulties, 'difficulties');
+  return loadFromCacheOrFetch(difficultiesLoad, cachedDataFile?.difficulties);
 }
 
 // Load routines from cache or in-memory data
 export async function loadAllRoutines() {
-  return loadFromCacheOrFetch(routinesLoad, cachedDataFile?.routines, 'routines');
+  return loadFromCacheOrFetch(routinesLoad, cachedDataFile?.routines);
 }
 
 // Clear all data cache (for debugging/testing)

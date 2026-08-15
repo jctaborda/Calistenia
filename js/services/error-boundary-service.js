@@ -79,7 +79,6 @@ export function registerGlobalErrorHandlers() {
   };
   
   globalHandlersRegistered = true;
-  console.log('[ErrorBoundary] Global error handlers registered');
 }
 
 export class ErrorBoundaryService {

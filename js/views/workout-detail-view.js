@@ -1,4 +1,4 @@
-import { getState, updateState } from '../services/state.js';
+import { getState } from '../services/state.js';
 import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { formatDate } from '../utils/date-formatter.js';

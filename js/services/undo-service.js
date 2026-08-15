@@ -9,7 +9,7 @@ import {
   storeRoutines,
 } from './database.js';
 import { loadModules, saveModules } from './modules-service.js';
-import { loadExercises, saveExercises } from './storage.js';
+import { saveExercises } from './storage.js';
 import { show } from './toast-service.js';
 import { getState, updateState } from './state.js';
 import {
@@ -90,7 +90,7 @@ ${label} deleted.
  * Dismiss and clean up a specific undo toast
  * @param {string} type - Type of item to dismiss
  */
-export function dismissUndoToast(type) {
+function dismissUndoToast(type) {
   if (undoToasts.has(type)) {
     const { toast, timeoutId, undoHandler } = undoToasts.get(type);
     clearTimeout(timeoutId);
@@ -120,7 +120,7 @@ export function dismissAllUndoToasts() {
  * @param {string} type - Type of item to restore
  * @param {string|number} originalId - Original ID of the item
  */
-export async function restoreItem(type, originalId) {
+async function restoreItem(type, originalId) {
   try {
     const deletedItems = await getDeletedItemsByType(type);
     const deletedItem = deletedItems.find(
@@ -229,8 +229,4 @@ async function cleanupExpiredItems() {
 export function initUndoService() {
   // Start initial cleanup
   setTimeout(cleanupExpiredItems, CLEANUP_INITIAL_DELAY_MS); // First cleanup after 5 seconds
-  // Log current count
-  getDeletedItemsByType('exercise').then((items) => {
-    console.log(`Undo service: ${items.length} exercise(s) pending for undo`);
-  });
 }

@@ -34,7 +34,7 @@ export class WorkoutWorkflowService {
     let nextState = { ...activeWorkout };
     let action = 'next_set'; // 'next_set', 'next_exercise', 'complete_workout'
 
-    if (newSetIndex >= currentExerciseData.sets) {
+    if (newSetIndex >= (currentExerciseData.sets ?? 0)) {
       // Finished all sets of this exercise
       const newExerciseIndex = currentExerciseIndex + 1;
 
@@ -164,10 +164,7 @@ export class WorkoutWorkflowService {
    * Clean up any timers or event listeners when workout is complete
    */
   cleanup() {
-    // If using external timer service, call its cleanup
-    if (typeof workoutTimerService !== 'undefined' && workoutTimerService.cleanup) {
-      workoutTimerService.cleanup();
-    }
+    workoutTimerService.cleanup();
   }
 }
 

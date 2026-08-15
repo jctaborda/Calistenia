@@ -3,7 +3,6 @@ import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { getState } from '../services/state.js';
 import { getModuleById } from '../services/modules-service.js';
-import { fetchSkillModules } from '../services/api.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 
 export async function renderSkillModuleDetailView(moduleId) {
@@ -39,12 +38,6 @@ export async function renderSkillModuleDetailView(moduleId) {
     allExercises = state.exercises || [];
     equipmentList = state.equipment || [];
     difficultiesList = state.difficulties || [];
-    
-    // Create maps for quick lookup
-    const exerciseMap = {};
-    allExercises.forEach(ex => {
-      exerciseMap[ex.id] = ex;
-    });
   } catch (error) {
     console.error('Error loading exercises:', error);
   }
@@ -116,10 +109,6 @@ export async function renderSkillModuleDetailView(moduleId) {
                 difficultyClass = 'difficulty-beginner';
               }
             }
-            
-            const borderStyle = isCompleted 
-              ? `4px solid #4CAF50` 
-              : (difficultyClass ? '' : '4px solid var(--gray-400)');
 
             return `
               <div class="exercise-progression-card ${difficultyClass}" style="border-left: ${isCompleted ? '4px solid #4CAF50' : (difficultyClass ? '' : '4px solid var(--gray-400)')};" data-exercise-id="${escapeHtml(String(exerciseId))}">

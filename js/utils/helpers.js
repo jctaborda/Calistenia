@@ -23,7 +23,7 @@ export function getDifficultyColor(difficulty) {
     value = value.toLowerCase();
   }
 
-  return difficultyMap[value] || 'intermediate';
+  return difficultyMap[value] || '';
 }
 
 /**
@@ -34,12 +34,12 @@ export function getDifficultyColor(difficulty) {
  */
 export function getDifficultyClass(exerciseId, exercises) {
   if (!exerciseId || !exercises || !Array.isArray(exercises)) {
-    return 'intermediate';
+    return '';
   }
 
   const exercise = exercises.find(e => String(e.id) === String(exerciseId));
   if (!exercise || !exercise.difficulty) {
-    return 'intermediate';
+    return '';
   }
 
   return getDifficultyColor(exercise.difficulty);
@@ -63,22 +63,16 @@ export function isModuleCompleted(exercises, history) {
   // Get all exercise IDs from the module
   const moduleExerciseIds = exercises.map(ex => String(ex.exerciseId));
   
-  // Check if any workout in history contains all module exercises
+  // Collect all exercise IDs completed across every workout
+  const completedExerciseIds = new Set();
   for (const workout of history) {
     if (!workout.progress) continue;
-    
-    // Get all exercise IDs completed in this workout
-    const completedExerciseIds = Object.keys(workout.progress).map(id => String(id));
-    
-    // Check if all module exercises were completed in this workout
-    const allCompleted = moduleExerciseIds.every(exId => completedExerciseIds.includes(exId));
-    
-    if (allCompleted) {
-      return true;
+    for (const id of Object.keys(workout.progress)) {
+      completedExerciseIds.add(String(id));
     }
   }
   
-  return false;
+  return moduleExerciseIds.every(exId => completedExerciseIds.has(exId));
 }
 
 /**

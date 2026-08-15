@@ -6,9 +6,13 @@
  * @returns {string} Formatted duration (e.g., "2m 30s" or "45s")
  */
 export function formatDuration(seconds) {
-  if (!seconds || seconds === 0) return '0s';
-  const mins = Math.floor(seconds / 60);
+  if (!seconds) return '0s';
+  const hours = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
   const secs = seconds % 60;
+  if (hours > 0) {
+    return `${hours}h ${mins}m ${secs}s`;
+  }
   if (mins > 0) {
     return `${mins}m ${secs}s`;
   }

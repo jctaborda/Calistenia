@@ -112,10 +112,13 @@ export class WorkoutTimerService {
     return {
       stop: () => this.stopTimer(),
       getState: () => {
-        const elapsed = Math.floor((Date.now() - this.activeTimer.actualStartTime) / 1000);
+        const active = this.activeTimer;
+        if (!active) {
+          return { elapsed: 0, targetDuration: 0 };
+        }
         return {
-          ...this.activeTimer,
-          elapsed,
+          elapsed: Math.floor((Date.now() - active.actualStartTime) / 1000),
+          targetDuration: active.targetDuration,
         };
       },
     };
@@ -310,7 +313,7 @@ export class WorkoutTimerService {
     return `
           <div class="rest-timer-container">
             <h3>Rest Time</h3>
-            <div class="timer-display" class="text-success">
+            <div class="timer-display text-success">
               <span id="timer-seconds">0</span>s
               <div class="timer-progress-bar">
                 <div id="timer-progress" class="timer-progress-bar"></div>

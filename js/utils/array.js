@@ -23,7 +23,7 @@ export function normalizeArray(value) {
  */
 export function generateNextId(items, idKey = 'id') {
   const numericIds = items
-    .filter(item => typeof item[idKey] === 'number' && !isNaN(item[idKey]))
+    .filter(item => typeof item[idKey] === 'number')
     .map(item => item[idKey]);
   
   return numericIds.length > 0 

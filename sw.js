@@ -237,7 +237,7 @@ self.addEventListener('install', event => {
         const cache = await caches.open(CACHE_NAME);
         
         // Cache all app shell resources with error handling for each
-        const cachedResponses = await Promise.allSettled(
+        await Promise.allSettled(
           APP_SHELL.map(url => 
             fetch(url)
               .then(response => {
@@ -252,11 +252,6 @@ self.addEventListener('install', event => {
               })
           )
         );
-        
-        // Count successes and failures
-        const successCount = cachedResponses.filter(r => r.status === 'fulfilled').length;
-        const failCount = cachedResponses.filter(r => r.status === 'rejected').length;
-        
         
         // Activate the new service worker so it can take control of clients
         // on the next page load. The main.js update flow also provides a
@@ -445,16 +440,8 @@ self.addEventListener('activate', event => {
         }
         
         // Delete old caches
-        if (cachesToDelete.length > 0) {
-          
-          const deletionResults = await Promise.allSettled(
-            cachesToDelete.map(cacheName => {
-              return caches.delete(cacheName);
-            })
-          );
-          
-          const deletedCount = deletionResults.filter(r => r.status === 'fulfilled').length;
-        } else {
+        for (const cacheName of cachesToDelete) {
+          await caches.delete(cacheName);
         }
         
         // Take control of all open clients

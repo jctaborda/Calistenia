@@ -376,7 +376,7 @@ export async function renderBuilderView() {
           const modal = document.createElement('div');
           modal.className = 'modal';
           modal.innerHTML = `
-            <div class="modal-content" class="max-w-400">
+            <div class="modal-content max-w-400">
               <h2>Remove Exercise</h2>
               <div class="modal-body">
                 <p>Are you sure you want to remove "${escapeHtml(exerciseName)}" from this routine? This will not delete the exercise itself.</p>

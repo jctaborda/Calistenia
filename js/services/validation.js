@@ -57,20 +57,11 @@ export class ValidationService {
   }
 
   /**
-   * Validate image URL or relative path
-   * @param {string} url - Image URL or path to validate
+   * Validate a media URL or relative path (used for images and videos)
+   * @param {string} url - Media URL or path to validate
    * @returns {{valid: boolean, error: string|null}}
    */
-  static isValidImageUrl(url) {
-    return this._isValidMediaUrl(url);
-  }
-
-  /**
-   * Validate video URL or relative path
-   * @param {string} url - Video URL or path to validate
-   * @returns {{valid: boolean, error: string|null}}
-   */
-  static isValidVideoUrl(url) {
+  static isValidMediaUrl(url) {
     return this._isValidMediaUrl(url);
   }
 
@@ -154,7 +145,7 @@ export class ValidationService {
     const image_url = getField(formData, 'image_url');
     if (image_url && String(image_url).length > 0) {
       // Accept both absolute URLs and relative paths
-      const isValidUrl = this.isValidImageUrl(image_url);
+      const isValidUrl = this.isValidMediaUrl(image_url);
       if (!isValidUrl.valid) {
         errors.image_url = isValidUrl.error;
         hasErrors = true;
@@ -164,7 +155,7 @@ export class ValidationService {
     const video_url = getField(formData, 'video_url');
     if (video_url && String(video_url).length > 0) {
       // Accept both absolute URLs and relative paths
-      const isValidUrl = this.isValidVideoUrl(video_url);
+      const isValidUrl = this.isValidMediaUrl(video_url);
       if (!isValidUrl.valid) {
         errors.video_url = isValidUrl.error;
         hasErrors = true;

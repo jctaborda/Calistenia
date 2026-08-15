@@ -60,19 +60,6 @@ export function formatDate(isoString, options = {}) {
   return formatDate(isoString, { mode: 'relative', locale });
 }
 
-// Format for time-only display
-export function formatTime(isoString, locale = 'en-US') {
-  if (!isoString) return '-';
-  
-  const date = new Date(isoString);
-  if (isNaN(date.getTime())) return '-';
-  
-  return date.toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-}
-
 // Format for workout completion details
 export function formatWorkoutDate(isoString, includeTime = true, locale = 'en-US') {
   if (!isoString) return '-';
@@ -112,36 +99,3 @@ export function formatWorkoutDate(isoString, includeTime = true, locale = 'en-US
   
   return formatDate(isoString, { mode: 'relative', locale });
 }
-
-// Get formatted date range for workout history
-export function formatDateRange(startDate, endDate, locale = 'en-US') {
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  
-  if (isNaN(start.getTime()) || isNaN(end.getTime())) return '-';
-  
-  const sameYear = start.getFullYear() === end.getFullYear();
-  const sameMonth = start.getMonth() === end.getMonth();
-  
-  const options = {
-    year: sameYear ? undefined : 'numeric',
-    month: sameMonth ? undefined : 'short'
-  };
-  
-  const startDateStr = start.toLocaleDateString(locale, options);
-  const endDateStr = end.toLocaleDateString(locale, {
-    month: sameYear ? options.month : undefined,
-    day: 'numeric',
-    year: sameYear ? undefined : 'numeric'
-  });
-  
-  return `${startDateStr} - ${endDateStr}`;
-}
-
-// Export as object for compatibility with default imports
-export default {
-  formatDate,
-  formatTime,
-  formatWorkoutDate,
-  formatDateRange
-};

@@ -92,15 +92,6 @@ export function hasAIConfig(exerciseId) {
 }
 
 /**
- * Get all exercise IDs that have AI configs
- * @returns {number[]}
- */
-export function getSupportedExerciseIds() {
-  const configs = aiConfigsCache || getState().aiConfigs || [];
-  return configs.map((c) => c.exerciseId);
-}
-
-/**
  * Check if any exercise in a routine has AI support
  * @param {Object} routine - The routine object with warmup/exercises/cooldown arrays
  * @param {Object[]} exercises - Full exercise list from state

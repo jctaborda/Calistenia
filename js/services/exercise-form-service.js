@@ -55,7 +55,7 @@ export async function initExerciseForm(editId, setStateFn) {
       references.equipment = await dataCache.loadAllEquipment();
       references.difficulties = await dataCache.loadAllDifficulties();
       
-      references.exercises = await loadAllExercises();
+      references.exercises = await loadExercisesFromStorage();
       
       populateEquipmentCheckboxes();
       populateCategoryCheckboxes();
@@ -411,7 +411,7 @@ export async function initExerciseForm(editId, setStateFn) {
         
         references.exercises[index] = data;
         
-        await saveAllExercises(references.exercises);
+        await saveExercisesToStorage(references.exercises);
         
         setStateFn({ exercises: references.exercises });
         
@@ -425,13 +425,13 @@ export async function initExerciseForm(editId, setStateFn) {
       try {
         const numericIds = references.exercises
           .map(ex => ex.id)
-          .filter(id => typeof id === 'number' && !isNaN(id));
+          .filter(id => typeof id === 'number');
         const maxId = numericIds.length > 0 ? Math.max(...numericIds) : 0;
         data.id = maxId + 1;
         
         references.exercises.push(data);
         
-        await saveAllExercises(references.exercises);
+        await saveExercisesToStorage(references.exercises);
         
         setStateFn({ exercises: references.exercises });
         
@@ -451,18 +451,14 @@ export async function initExerciseForm(editId, setStateFn) {
     }
     
     const exercise = references.exercises.find(ex => String(ex.id) === String(editingExerciseId));
-    const confirmed = await showConfirmation(
-      `Delete "${exercise?.name}"?`,
-      'This cannot be undone.',
-      'Delete'
-    );
+    const confirmed = await showConfirmation(`Delete "${exercise?.name}"? This cannot be undone.`);
     
     if (!confirmed) return;
     
     try {
       references.exercises = references.exercises.filter(ex => String(ex.id) !== String(editingExerciseId));
       
-      await saveAllExercises(references.exercises);
+      await saveExercisesToStorage(references.exercises);
       
       setStateFn({ exercises: references.exercises });
       
@@ -476,13 +472,5 @@ export async function initExerciseForm(editId, setStateFn) {
   function cancelEdit() {
     editingExerciseId = null;
     document.getElementById('exerciseForm').reset();
-  }
-
-  async function loadAllExercises() {
-    return loadExercisesFromStorage();
-  }
-
-  async function saveAllExercises(exercises) {
-    return saveExercisesToStorage(exercises);
   }
 }

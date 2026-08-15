@@ -143,7 +143,7 @@ export async function renderSkillModulesView() {
                 saveForUndo('module', module, id);
                 
                 // Reload modules to reflect changes
-                fetchSkillModules().then(newModules => {
+                fetchSkillModules().then(() => {
                   window.location.hash = '#skill-modules';
                 });
               })

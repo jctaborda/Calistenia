@@ -165,7 +165,6 @@ const translations = {
     'summary.exercises': 'Exercises',
     'summary.rating': 'Rating',
     'summary.no_data': 'No workout data available.',
-    'summary.custom_workout': 'Custom Workout',
     'workout_detail.not_found': 'Workout not found.',
     // Skill Modules
     'skills.title': 'Skill Modules',
@@ -690,7 +689,6 @@ const translations = {
     // Onboarding
     'onboarding.title': 'Bienvenido a Dominio de Calistenia',
     'onboarding.subtitle': 'Personalicemos tu experiencia',
-    'onboarding.name_label': 'Tu Nombre',
     'onboarding.name_placeholder': 'Ingresa tu nombre',
     'onboarding.skip': 'Omitir',
     'onboarding.get_started': 'Comenzar',
@@ -809,7 +807,6 @@ const translations = {
     'summary.exercises': 'Ejercicios',
     'summary.rating': 'Calificación',
     'summary.no_data': 'No hay datos de entrenamiento disponibles.',
-    'summary.custom_workout': 'Entrenamiento Personalizado',
     'workout_detail.not_found': 'Entrenamiento no encontrado.',
     // Skill Modules
     'skills.title': 'Módulos de Habilidades',
@@ -1051,7 +1048,6 @@ const translations = {
     'shared_workout.not_found_desc':
       'El entrenamiento compartido que buscas no existe o ha sido eliminado.',
     'shared_workout.back': 'Volver al Inicio',
-    'shared_workout.back': 'Volver al Inicio',
     'shared_workout.shared_on': 'Compartido el',
     'shared_workout.comments': 'Comentarios',
     'shared_workout.no_comments': 'Aún no hay comentarios. ¡Sé el primero en comentar!',
@@ -1125,7 +1121,6 @@ const translations = {
     // Exercise Details
     'exercise_details.no_description': 'No hay descripción disponible.',
     'exercise_details.none_specified': 'Ninguno especificado',
-    'exercise_details.image': 'imagen',
     'exercise_details.not_found': 'Ejercicio no encontrado.',
     'exercise_details.exercise_information': 'Información del Ejercicio',
     'exercise_details.progression_chain': 'Cadena de Progresión',
