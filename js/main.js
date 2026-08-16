@@ -34,6 +34,7 @@ import { VIEW_INIT_DELAY_MS } from './constants.js';
 import { installPromptService } from './services/install-prompt-service.js';
 import { t } from './i18n.js';
 import './components/install-banner.js';
+import { setupSWUpdateListeners } from './components/update-banner.js';
 import { registerGlobalErrorHandlers } from './services/error-boundary-service.js';
 import { voiceCuesService } from './services/voice-cues-service.js';
 import { routineSchedulingService } from './services/routine-scheduling-service.js';
@@ -117,6 +118,9 @@ async function initializeApp() {
 
   // Initialize PWA install prompt service
   installPromptService.init();
+
+  // Setup Service Worker update listeners
+  setupSWUpdateListeners();
 
   // Register Service Worker and handle messages
   if ('serviceWorker' in navigator) {

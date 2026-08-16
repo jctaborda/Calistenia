@@ -93,16 +93,25 @@ export function renderSettingsView() {
       <div class="settings-section">
         <h3>${t('settings.timer_feedback') || 'Timer Feedback'}</h3>
         <div class="setting-item">
-          <label for="timer-sound-toggle">
-            <span>${t('settings.timer_sound') || 'Rest Timer Sound'}</span>
-            <input type="checkbox" id="timer-sound-toggle" class="setting-toggle" ${settings.timerFeedback?.sound !== false ? 'checked' : ''}>
+          <label for="timer-feedback-master-toggle">
+            <span>${t('settings.enable_timer_feedback') || 'Enable All Timer Feedback'}</span>
+            <input type="checkbox" id="timer-feedback-master-toggle" class="setting-toggle" ${settings.timerFeedback?.enabled !== false ? 'checked' : ''}>
           </label>
+          <p class="detail-text">${t('settings.timer_feedback_desc') || 'Controls all timer feedback modalities (sound, vibration, visual)'}</p>
         </div>
-        <div class="setting-item">
-          <label for="timer-vibration-toggle">
-            <span>${t('settings.timer_vibration') || 'Rest Timer Vibration'}</span>
-            <input type="checkbox" id="timer-vibration-toggle" class="setting-toggle" ${settings.timerFeedback?.vibration !== false ? 'checked' : ''}>
-          </label>
+        <div class="setting-item setting-item-nested" id="timer-feedback-options">
+          <div class="setting-item">
+            <label for="timer-sound-toggle">
+              <span>${t('settings.timer_sound') || 'Rest Timer Sound'}</span>
+              <input type="checkbox" id="timer-sound-toggle" class="setting-toggle" ${settings.timerFeedback?.sound !== false ? 'checked' : ''}>
+            </label>
+          </div>
+          <div class="setting-item">
+            <label for="timer-vibration-toggle">
+              <span>${t('settings.timer_vibration') || 'Rest Timer Vibration'}</span>
+              <input type="checkbox" id="timer-vibration-toggle" class="setting-toggle" ${settings.timerFeedback?.vibration !== false ? 'checked' : ''}>
+            </label>
+          </div>
         </div>
       </div>
 
@@ -266,6 +275,8 @@ function handleSettingToggle(e) {
         timerFeedback: {
           ...state.settings.timerFeedback,
           sound: toggle.checked,
+          // If sound is checked, also enable master toggle
+          enabled: true,
         },
       },
     };
@@ -276,9 +287,30 @@ function handleSettingToggle(e) {
         timerFeedback: {
           ...state.settings.timerFeedback,
           vibration: toggle.checked,
+          // If vibration is checked, also enable master toggle
+          enabled: true,
         },
       },
     };
+  } else if (settingPath === 'timer-feedback-master') {
+    // Master toggle controls all timer feedback
+    updates = {
+      settings: {
+        ...state.settings,
+        timerFeedback: {
+          ...state.settings.timerFeedback,
+          enabled: toggle.checked,
+          // Propagate to individual settings
+          sound: toggle.checked,
+          vibration: toggle.checked,
+        },
+      },
+    };
+    // Also update the individual toggle states in the UI
+    const soundToggle = main.querySelector('#timer-sound-toggle');
+    const vibrationToggle = main.querySelector('#timer-vibration-toggle');
+    if (soundToggle) soundToggle.checked = toggle.checked;
+    if (vibrationToggle) vibrationToggle.checked = toggle.checked;
   }
 
   if (Object.keys(updates).length > 0) {
@@ -314,8 +346,9 @@ function applyTheme(theme) {
     root.classList.remove('dark');
   }
 
-  // Save the resolved value so the index.html startup script applies the same theme
-  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  // Save the ORIGINAL selection ('system'/'dark'/'light'), not the resolved value
+  // This preserves user's intent and allows them to change back to 'system' later
+  localStorage.setItem('theme', theme);
 }
 
 const FONT_SIZE_MAP = {

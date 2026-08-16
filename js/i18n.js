@@ -235,6 +235,8 @@ const translations = {
     'settings.voice_cues': 'Voice Cues',
     'settings.enable_voice_cues': 'Enable Voice Cues',
     'settings.timer_feedback': 'Timer Feedback',
+    'settings.timer_feedback_desc': 'Controls all timer feedback modalities (sound, vibration, visual)',
+    'settings.enable_timer_feedback': 'Enable All Timer Feedback',
     'settings.timer_sound': 'Rest Timer Sound',
     'settings.timer_vibration': 'Rest Timer Vibration',
     'settings.data_management': 'Data Management',
@@ -596,6 +598,11 @@ const translations = {
     'install_banner.description': 'Get offline access and a better experience!',
     'install_banner.install': 'Install',
     'install_banner.later': 'Later',
+    // Update Banner
+    'update_banner.title': 'Update Available',
+    'update_banner.description': 'A new version is ready. Reload to get the latest features and improvements.',
+    'update_banner.reload': 'Reload',
+    'update_banner.later': 'Later',
 
     // Voice Cues
     'voice_cue.rest_complete': 'Rest complete. Ready for next set?',
@@ -1434,6 +1441,11 @@ const translations = {
     'install_banner.description': '¡Obtén acceso sin conexión y una mejor experiencia!',
     'install_banner.install': 'Instalar',
     'install_banner.later': 'Más tarde',
+    // Update Banner
+    'update_banner.title': 'Actualización Disponible',
+    'update_banner.description': 'Una nueva versión está lista. Recarga para obtener las últimas características y mejoras.',
+    'update_banner.reload': 'Recargar',
+    'update_banner.later': 'Más tarde',
 
     // Upgrade prompt (SW update)
     'sw_update.message': 'Una nueva versión de la app está disponible. ¿Quieres actualizar?',
@@ -1468,6 +1480,8 @@ const translations = {
     'settings.voice_cues': 'Indicadores de Voz',
     'settings.enable_voice_cues': 'Habilitar Indicadores de Voz',
     'settings.timer_feedback': 'Retroalimentación del Temporizador',
+    'settings.timer_feedback_desc': 'Controla todas las modalidades de retroalimentación del temporizador (sonido, vibración, visual)',
+    'settings.enable_timer_feedback': 'Habilitar Toda la Retroalimentación del Temporizador',
     'settings.timer_sound': 'Sonido del Temporizador de Descanso',
     'settings.timer_vibration': 'Vibración del Temporizador de Descanso',
     'settings.data_management': 'Gestión de Datos',

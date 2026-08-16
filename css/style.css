@@ -4077,3 +4077,112 @@ html.dark .skill-tree-node.locked {
     page-break-inside: avoid;
   }
 }
+
+/* ============================================
+   UPDATE BANNER (PWA SW Update)
+   ============================================ */
+
+.update-banner {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: var(--primary);
+  color: white;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  z-index: 10000;
+  opacity: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  max-width: 90%;
+  width: 400px;
+}
+
+.update-banner.visible {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+.update-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.update-banner-icon {
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.update-banner-text {
+  flex: 1;
+}
+
+.update-banner-text strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
+}
+
+.update-banner-text p {
+  margin: 0;
+  font-size: 0.875rem;
+  opacity: 0.95;
+}
+
+.update-banner-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: 1rem;
+}
+
+@media (max-width: 640px) {
+  .update-banner {
+    width: 90%;
+    bottom: 15px;
+  }
+
+  .update-banner-content {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .update-banner-actions {
+    margin-left: 0;
+    margin-top: 0.75rem;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ============================================
+   SETTINGS - NESTED ITEMS
+   ============================================ */
+
+.setting-item-nested {
+  margin-left: 1.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.setting-item-nested .setting-item {
+  margin-bottom: 0.5rem;
+}
+
+.setting-item-nested .setting-item:last-child {
+  margin-bottom: 0;
+}
+
+.setting-item-nested label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.setting-item-nested .detail-text {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin: 0.5rem 0 0 0;
+  padding: 0;
+}
