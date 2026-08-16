@@ -19,6 +19,7 @@ export class AIFeedbackOverlay {
     this.violations = [];
     this.mode = 'reps'; // 'reps' or 'time'
     this.elapsedTime = 0;
+    this.needsRedraw = false; // Flag for deferred redraw
     
     // Configuration
     this.skeletonColor = '#00FF00';
@@ -102,8 +103,9 @@ export class AIFeedbackOverlay {
     this.overlayCanvas.width = width;
     this.overlayCanvas.height = height;
     
+    // Mark for redraw if we have pose data
     if (this.poseData) {
-      this.draw();
+      this.needsRedraw = true;
     }
   }
 
@@ -127,9 +129,6 @@ export class AIFeedbackOverlay {
       this.overlayCanvas.height = height;
     }
     
-    // Clear and start rendering
-    this.draw();
-    
     // Start animation loop for continuous rendering
     this.start();
   }
@@ -143,7 +142,7 @@ export class AIFeedbackOverlay {
     }
     
     this.poseData = data;
-    this.draw();
+    this.needsRedraw = true;
   }
 
   /**
@@ -151,7 +150,7 @@ export class AIFeedbackOverlay {
    */
   setRepCount(count) {
     this.repCount = count;
-    this.draw();
+    this.needsRedraw = true;
   }
 
   /**
@@ -159,7 +158,7 @@ export class AIFeedbackOverlay {
    */
   setFormScore(score) {
     this.formScore = score;
-    this.draw();
+    this.needsRedraw = true;
   }
 
   /**
@@ -167,7 +166,7 @@ export class AIFeedbackOverlay {
    */
   setViolations(violations) {
     this.violations = violations;
-    this.draw();
+    this.needsRedraw = true;
   }
 
   /**
@@ -175,7 +174,7 @@ export class AIFeedbackOverlay {
    */
   setMode(mode) {
     this.mode = mode;
-    this.draw();
+    this.needsRedraw = true;
   }
 
   /**
@@ -183,7 +182,15 @@ export class AIFeedbackOverlay {
    */
   setElapsedTime(seconds) {
     this.elapsedTime = seconds;
-    this.draw();
+    this.needsRedraw = true;
+  }
+
+  /**
+   * Signal that a redraw is needed on the next animation frame
+   * @deprecated Use the setter methods directly - they automatically set needsRedraw
+   */
+  requestRedraw() {
+    this.needsRedraw = true;
   }
 
   /**
@@ -366,7 +373,12 @@ export class AIFeedbackOverlay {
     if (this.animationId) return;
     
     const animate = () => {
-      this.draw();
+      // Only draw if state changed or if we're in a "live" mode (e.g., showing video)
+      // This prevents redundant draws when nothing has changed
+      if (this.needsRedraw || this.videoElement) {
+        this.draw();
+        this.needsRedraw = false;
+      }
       this.animationId = requestAnimationFrame(animate);
     };
     

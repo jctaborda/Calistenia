@@ -55,7 +55,8 @@ export async function initExerciseForm(editId, setStateFn) {
       references.equipment = await dataCache.loadAllEquipment();
       references.difficulties = await dataCache.loadAllDifficulties();
       
-      references.exercises = await loadExercisesFromStorage();
+      // FIX: Use data-cache for exercises instead of bypassing to IndexedDB
+      references.exercises = await dataCache.loadAllExercises();
       
       populateEquipmentCheckboxes();
       populateCategoryCheckboxes();

@@ -2,6 +2,8 @@
  * ProgressTrackingService - Handles progress tracking, analytics, and 1RM calculations
  */
 
+import { getState } from './state.js';
+
 export class ProgressTrackingService {
   constructor() {
     this.history = [];
@@ -11,7 +13,6 @@ export class ProgressTrackingService {
    * Get workout history from state
    */
   async getHistory() {
-    const { getState } = await import('./state.js');
     const state = await getState();
     return [...(state.history || [])];
   }
@@ -324,7 +325,6 @@ export class ProgressTrackingService {
    * @returns {Array} All exercise PRs
    */
   async getExercisePRs() {
-    const { getState } = await import('./state.js');
     const state = await getState();
     const exercises = state.exercises || [];
     const history = await this.getHistory();
@@ -390,7 +390,6 @@ export class ProgressTrackingService {
    * @returns {Object} Muscle group stats
    */
   async getMuscleGroupBalance() {
-    const { getState } = await import('./state.js');
     const state = await getState();
     const muscles = state.muscles || [];
     const history = await this.getHistory();

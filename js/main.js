@@ -327,20 +327,40 @@ async function router() {
   if (needsInitialLoad) {
     const main = document.getElementById('app');
     if (!main) return;
+    
+    // FIX: Progressive rendering - show home shell FIRST, hydrate data in background
+    // This improves perceived performance by making the UI appear instantly
     main.innerHTML = renderSpinner();
-
-    await Promise.all([
+    
+    // Render home view immediately with spinner overlay
+    const homeModule = await import('./views/home-view.js');
+    const wrappedHome = ErrorBoundaryService.wrapView(homeModule, 'home-view.js');
+    if (wrappedHome.render) {
+      await wrappedHome.render();
+    }
+    
+    // Load data asynchronously in the background (non-blocking)
+    // Only exercises/routines are truly required on boot; others can be lazy-loaded
+    Promise.all([
       ensureExercisesLoaded(),
       ensureRoutinesLoaded(),
+      // Lazy-load the rest on background
       ensureModulesLoaded(),
       ensureCategoriesLoaded(),
       ensureEquipmentLoaded(),
       ensureMusclesLoaded(),
       ensureDifficultiesLoaded(),
       ensureAIConfigsLoaded()
-    ]);
-
+    ]).then(() => {
+      console.log('[Router] Background data loaded, re-rendering current view');
+      // Re-render current view now that data is loaded
+      router();
+    }).catch(err => {
+      console.error('[Router] Background data loading failed:', err);
+    });
+    
     hideSpinner();
+    return;
   }
 
   try {

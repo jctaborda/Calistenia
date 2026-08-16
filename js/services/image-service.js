@@ -140,8 +140,12 @@ export class ImageService {
    * @returns {string} - HTML string with all images and error handlers
    */
   static renderMuscleLayer(muscleIds, type, showFront, musclesData) {
+    // FIX: Build muscle Map ONCE for O(n) instead of O(n*m) lookup
+    const muscleMap = new Map();
+    musclesData.forEach(muscle => muscleMap.set(muscle.id, muscle));
+
     const filtered = muscleIds.filter(muscleId => {
-      const muscle = musclesData.find(m => m.id === muscleId);
+      const muscle = muscleMap.get(muscleId);
       return muscle && ((showFront && muscle.is_front) || (!showFront && !muscle.is_front));
     });
 

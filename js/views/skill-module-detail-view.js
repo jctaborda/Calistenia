@@ -44,6 +44,14 @@ export async function renderSkillModuleDetailView(moduleId) {
 
   const history = getState().history || [];
 
+  // FIX: Build exercise Map ONCE outside the render loop for O(1) lookups
+  const exerciseMap = new Map();
+  allExercises.forEach(ex => exerciseMap.set(ex.id, ex));
+  const equipmentMap = new Map();
+  equipmentList.forEach(eq => equipmentMap.set(eq.id, eq));
+  const difficultiesMap = new Map();
+  difficultiesList.forEach(diff => difficultiesMap.set(diff.id, diff));
+
   // Calculate progress for this module
   function isExerciseCompleted(exerciseId) {
     for (const workout of history) {
@@ -59,11 +67,7 @@ export async function renderSkillModuleDetailView(moduleId) {
   }
 
   function getExerciseData(id) {
-    const exerciseMap = allExercises.reduce((map, ex) => {
-      map[ex.id] = ex;
-      return map;
-    }, {});
-    return exerciseMap[parseInt(id)] || null;
+    return exerciseMap.get(parseInt(id)) || null;
   }
 
   const completedCount = module.exercises.filter(id => isExerciseCompleted(id)).length;
