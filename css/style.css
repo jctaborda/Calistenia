@@ -1602,7 +1602,67 @@ html.dark .loading {
   border: 2px solid var(--warning-orange);
 }
 
-.filter-toolbar {
+/* Skills Tree Viewport */
+.skills-tree-viewport {
+  position: relative;
+  width: 100%;
+  height: 70vh;
+  min-height: 500px;
+  max-height: 80vh;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 2px solid var(--border-color);
+  background: var(--body-bg);
+  touch-action: none; /* Prevent browser zoom/scroll */
+}
+
+.skills-tree-viewport-inner {
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+  transition: transform 0.1s ease-out;
+  cursor: grab;
+}
+
+.skills-tree-viewport-inner:active {
+  cursor: grabbing;
+}
+
+.skills-tree-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 0.5rem;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 0.5rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.skills-tree-controls .btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.skills-tree-controls .btn:hover {
+  transform: scale(1.05);
+}
+
+.skills-tree-controls .btn:active {
+  transform: scale(0.95);
+}
+
+/* Legend */
+.legend-card h3 {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;

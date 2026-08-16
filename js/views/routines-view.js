@@ -289,7 +289,7 @@ export async function renderRoutinesView() {
               <div class="routine-actions">
                 <button class="btn btn-primary view-btn" data-type="routine" data-id="${p.id}" data-action="view">${t('common.view')}</button>
                 <button class="btn btn-success start-btn" data-type="routine" data-id="${p.id}" data-action="start">${t('routines.start')}</button>
-                <button class="btn btn-warning edit-btn" data-type="routine" data-id="${p.id}" data-action="edit" aria-label="Edit routine">${t('common.edit')}</button>
+                <button class="btn edit-btn" data-type="routine" data-id="${p.id}" data-action="edit" aria-label="Edit routine">${t('common.edit')}</button>
                 <button class="btn btn-danger delete-btn" data-type="routine" data-id="${p.id}" data-action="delete" aria-label="Delete routine">${t('common.delete')}</button>
               </div>
             </div>

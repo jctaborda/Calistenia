@@ -456,39 +456,11 @@ export async function renderSkillsTreeView() {
       return connectionLines.join('');
     }
 
-    // Generate name labels outside SVG
-    function generateLabels() {
-      const labels = [];
-
-      depthKeys.forEach(depth => {
-        const group = depthGroups[depth];
-        group.forEach((node, index) => {
-          const pos = nodePositions[node.exerciseId];
-          if (!pos) return;
-          const x = pos.x;
-          const y = pos.y;
-
-          labels.push(`
-            <div class="tree-label" style="transform: translate(${x}px, ${y}px);" data-node-id="${node.exerciseId}">
-              <div class="label-content">
-                <strong>${escapeHtml(node.name)}</strong>
-                <small>${escapeHtml(node.category.charAt(0).toUpperCase() + node.category.slice(1))}</small>
-                <a href="#exercise/${node.exerciseId}" class="tree-link">${t('skills_tree.view_exercise')}</a>
-              </div>
-            </div>
-          `);
-        });
-      });
-
-      return labels.join('');
-    }
-
     return {
       width: svgWidth,
       height: svgHeight,
       nodes: generateNodesSVG(),
-      connections: generateConnectionsSVG(),
-      labels: generateLabels()
+      connections: generateConnectionsSVG()
     };
   }
 
@@ -499,6 +471,12 @@ export async function renderSkillsTreeView() {
 
   // Remove any existing event listeners to prevent duplicates (memory leak fix)
   if (main.dataset.skillsTreeViewListener === 'true') {
+    // Cleanup pan/zoom
+    if (main._handlePanZoomCleanup) {
+      main._handlePanZoomCleanup();
+      delete main._handlePanZoomCleanup;
+    }
+    
     document.removeEventListener('keydown', main._handleSkillsTreeKeydown);
     const svg = document.getElementById('skills-tree-svg');
     if (svg) {
@@ -565,15 +543,18 @@ export async function renderSkillsTreeView() {
         ${t('skills_tree.desc_3')}
       </p>
 
-      <div class="overflow-scroll">
-        <svg width="${treeLayout.width}" height="${treeLayout.height}" id="skills-tree-svg" class="chart-svg" style="min-width: ${treeLayout.width}px;">
-          ${treeLayout.connections}
-          ${treeLayout.nodes}
-        </svg>
-      </div>
-
-      <div id="skills-tree-labels" class="overflow-scroll-short">
-        ${treeLayout.labels}
+      <div class="skills-tree-viewport" id="skills-tree-viewport">
+        <div class="skills-tree-controls">
+          <button id="zoom-in-btn" class="btn btn-secondary btn-sm" aria-label="Zoom in">+</button>
+          <button id="zoom-out-btn" class="btn btn-secondary btn-sm" aria-label="Zoom out">−</button>
+          <button id="reset-view-btn" class="btn btn-secondary btn-sm" aria-label="Reset view">⟲</button>
+        </div>
+        <div class="skills-tree-viewport-inner" id="skills-tree-viewport-inner">
+          <svg width="${treeLayout.width}" height="${treeLayout.height}" id="skills-tree-svg" class="chart-svg">
+            ${treeLayout.connections}
+            ${treeLayout.nodes}
+          </svg>
+        </div>
       </div>
 
       <div class="card legend-card mt-2rem">
@@ -695,10 +676,6 @@ export async function renderSkillsTreeView() {
       svgEl.setAttribute('width', newLayout.width);
       svgEl.setAttribute('height', newLayout.height);
     }
-    const labelsEl = document.getElementById('skills-tree-labels');
-    if (labelsEl) {
-      labelsEl.innerHTML = newLayout.labels;
-    }
   }
 
   // Store handler refs for cleanup
@@ -716,6 +693,127 @@ export async function renderSkillsTreeView() {
   if (categoryFilter) categoryFilter.addEventListener('change', handleCategoryChange);
   if (difficultyFilter) difficultyFilter.addEventListener('change', handleDifficultyChange);
   if (resetBtn) resetBtn.addEventListener('click', handleResetClick);
+  
+  // Store handlers on main element for cleanup
+  main._handleTreeSearchInput = handleSearchInput;
+  main._handleTreeCategoryChange = handleCategoryChange;
+  main._handleTreeDifficultyChange = handleDifficultyChange;
+  main._handleTreeResetClick = handleResetClick;
+  
+  // ==================== Pan/Zoom Functionality ====================
+  const viewport = document.getElementById('skills-tree-viewport');
+  const viewportInner = document.getElementById('skills-tree-viewport-inner');
+  const zoomInBtn = document.getElementById('zoom-in-btn');
+  const zoomOutBtn = document.getElementById('zoom-out-btn');
+  const resetViewBtn = document.getElementById('reset-view-btn');
+  
+  // Pan/Zoom state
+  let scale = 1;
+  let panX = 0;
+  let panY = 0;
+  let isPanning = false;
+  let startX = 0;
+  let startY = 0;
+  
+  // Apply transform to viewport inner
+  function applyTransform() {
+    if (viewportInner) {
+      viewportInner.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    }
+  }
+  
+  // Zoom in
+  function zoomIn() {
+    scale = Math.min(scale * 1.2, 3); // Max zoom 3x
+    applyTransform();
+  }
+  
+  // Zoom out
+  function zoomOut() {
+    scale = Math.max(scale / 1.2, 0.3); // Min zoom 0.3x
+    applyTransform();
+  }
+  
+  // Reset view
+  function resetView() {
+    scale = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  }
+  
+  // Mouse/Touch pan handlers
+  function onPointerDown(e) {
+    isPanning = true;
+    startX = e.clientX - panX;
+    startY = e.clientY - panY;
+    viewport.style.cursor = 'grabbing';
+    e.preventDefault();
+  }
+  
+  function onPointerMove(e) {
+    if (!isPanning) return;
+    panX = e.clientX - startX;
+    panY = e.clientY - startY;
+    applyTransform();
+    e.preventDefault();
+  }
+  
+  function onPointerUp() {
+    isPanning = false;
+    viewport.style.cursor = 'grab';
+  }
+  
+  // Zoom with mouse wheel
+  function onWheel(e) {
+    e.preventDefault();
+    
+    const zoomFactor = 0.1;
+    if (e.deltaY < 0) {
+      // Zoom in
+      scale = Math.min(scale * (1 + zoomFactor), 3);
+    } else {
+      // Zoom out
+      scale = Math.max(scale * (1 - zoomFactor), 0.3);
+    }
+    
+    // Zoom towards mouse position (simple center zoom for now)
+    applyTransform();
+  }
+  
+  // Attach pan/zoom event listeners
+  if (viewportInner) {
+    viewportInner.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('pointermove', onPointerMove);
+    document.addEventListener('pointerup', onPointerUp);
+    viewport.addEventListener('wheel', onWheel, { passive: false });
+  }
+  
+  // Button click handlers
+  if (zoomInBtn) zoomInBtn.addEventListener('click', zoomIn);
+  if (zoomOutBtn) zoomOutBtn.addEventListener('click', zoomOut);
+  if (resetViewBtn) resetViewBtn.addEventListener('click', resetView);
+  
+  // Initial cursor state
+  if (viewport) {
+    viewport.style.cursor = 'grab';
+    viewport.style.cursor = 'grab';
+  }
+  
+  // Cleanup pan/zoom handlers
+  const cleanupPanZoom = () => {
+    if (viewportInner) {
+      viewportInner.removeEventListener('pointerdown', onPointerDown);
+    }
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerup', onPointerUp);
+    if (viewport) {
+      viewport.removeEventListener('wheel', onWheel);
+    }
+  };
+  
+  // Store cleanup function
+  main._handlePanZoomCleanup = cleanupPanZoom;
   
   // Store handlers on main element for cleanup
   main._handleTreeSearchInput = handleSearchInput;
