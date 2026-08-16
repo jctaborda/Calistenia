@@ -296,8 +296,7 @@ function handleSettingToggle(e) {
 
 /**
  * Apply theme to the app
- * The stylesheet only responds to the `.dark` class on <html>, so we toggle
- * that class and keep the saved `theme` value in localStorage in sync.
+ * Uses data-theme attribute for consistency with index.html
  */
 function applyTheme(theme) {
   const root = document.documentElement;
@@ -305,8 +304,15 @@ function applyTheme(theme) {
     window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const isDark = theme === 'system' ? Boolean(prefersDark) : theme === 'dark';
 
-  root.classList.toggle('dark', isDark);
-  root.removeAttribute('data-theme');
+  // Set data-theme attribute (unified approach)
+  root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  
+  // Also add/remove .dark class for backward compatibility with existing CSS
+  if (isDark) {
+    root.classList.add('dark');
+  } else {
+    root.classList.remove('dark');
+  }
 
   // Save the resolved value so the index.html startup script applies the same theme
   localStorage.setItem('theme', isDark ? 'dark' : 'light');

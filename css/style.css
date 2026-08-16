@@ -49,8 +49,40 @@
     --btn-link: #007bff;
     --btn-link-hover: #0056b3;
 
-    /* Emoji font stack for Chrome and other browsers */
+    /* Difficulty colors - standardized palette */
+    --diff-beginner: #22c55e;
+    --diff-beginner-light: #81c784;
+    --diff-beginner-bg: #d4edda;
+    --diff-beginner-text: #155724;
+    --diff-intermediate: #eab308;
+    --diff-intermediate-light: #facc15;
+    --diff-intermediate-bg: #fff3cd;
+    --diff-intermediate-text: #856404;
+    --diff-advanced: #ef4444;
+    --diff-advanced-light: #f87171;
+    --diff-advanced-bg: #f8d7da;
+    --diff-advanced-text: #721c24;
+
+    /* Dark mode difficulty variants */
+    --diff-beginner-dark: #4ade80;
+    --diff-intermediate-dark: #facc15;
+    --diff-advanced-dark: #f87171;
+
+    /* Emoji font stack */
     --emoji-font: "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", system-ui, sans-serif;
+
+    /* Unified font stack */
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Color Emoji', sans-serif;
+
+    /* Z-index scale */
+    --z-spinner: 10000;
+    --z-banner: 9999;
+    --z-toast: 9998;
+    --z-modal: 9997;
+    --z-sheet: 9996;
+    --z-tree-label: 10;
+    --z-tree-circle: 2;
+    --z-base-image: 1;
 
     text-rendering: optimizeLegibility;
 
@@ -73,12 +105,6 @@
     --dark-card-bg: #1e1e1e;
     --dark-input-bg: #2a2a2a;
     --dark-bg: #121212;
-    --diff-beginner-bg: #d4edda;
-    --diff-beginner-text: #155724;
-    --diff-intermediate-bg: #fff3cd;
-    --diff-intermediate-text: #856404;
-    --diff-advanced-bg: #f8d7da;
-    --diff-advanced-text: #721c24;
     --completion-bg: #C8E6C9;
     --unlock-bg: #FFF3E0;
     --prereq-bg: #E3F2FD;
@@ -105,9 +131,42 @@
 
     /* Semantic backgrounds */
     --suggestion-bg: #fff3e0;
+
+    /* Undefined variables - now defined */
+    --border-color: #ddd;
+    --border-radius: 8px;
+    --bg-secondary: #f5f5f5;
+    --bg-hover: #e8e8e8;
+    --text-secondary: #888;
+    --shadow-gold: rgba(255, 215, 0, 0.3);
+    --muted: #999;
+    --card-bg: #ffffff;
+    --gradient-blue: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --gradient-orange: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    --danger: #dc3545;
+    --danger-light: #ffebee;
+    --info-light: #e3f2fd;
+
+    /* Color palette extensions */
+    --blue-50: #e3f2fd;
+    --blue-100: #bbdefb;
+    --blue-600: #1976d2;
+    --blue-900: #0d47a1;
+    --green-50: #e8f5e9;
+    --green-100: #c8e6c9;
+    --green-600: #388e3c;
+    --green-900: #1b5e20;
+    --red-50: #ffebee;
+    --red-100: #ffcdd2;
+    --red-600: #d32f2f;
+    --red-900: #b71c1c;
+    --orange-50: #fff3e0;
+    --orange-100: #ffe0b2;
+    --orange-600: #f57c00;
+    --orange-900: #e65100;
 }
 
-/* Emoji support for specific elements */
+/* Emoji support */
 .achievement-emoji {
     font-family: var(--emoji-font);
     font-size: 1.5rem;
@@ -115,16 +174,8 @@
 }
 
 /* ============================================
-   CRITICAL CSS - Must load before JS
+   CRITICAL CSS
    ============================================ */
-body {
-    margin: 0;
-    padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    overflow-y: auto;
-    overflow-x: hidden;
-}
-
 html, body {
     height: 100%;
     min-height: 100vh;
@@ -152,12 +203,16 @@ html {
 
 /* ===== BASE STYLES ===== */
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Color Emoji', sans-serif;
+  font-family: var(--font-sans);
   display: block;
   background: var(--body-bg);
   color: var(--text-primary);
   font-size: 16px;
   line-height: 1.6;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* ===== LAYOUT ===== */
@@ -333,33 +388,26 @@ li {
   display: none;
 }
 
-/* Higher specificity for hidden overlays so .hidden wins over .bottom-sheet-overlay { display: flex } */
-/* Placed after .bottom-sheet-overlay definition to override without !important */
 .bottom-sheet-overlay.hidden {
   display: none;
 }
 
-/* Spacing utilities */
 .w-100 { width: 100%; }
 
-/* Text utilities */
 .text-muted { color: var(--gray-600); }
 .text-success { color: var(--success); }
 
-/* Form label */
 .form-label {
   display: block;
   font-weight: 600;
   margin-bottom: 0.5rem;
 }
 
-/* Set duration font size */
 .set-duration-value {
   font-size: var(--font-size-base);
   font-weight: bold;
 }
 
-/* Timer progress bar */
 .timer-progress-bar {
   width: 0%;
   height: 4px;
@@ -367,21 +415,18 @@ li {
   transition: width 0.3s;
 }
 
-/* Tree label link */
 .tree-link {
-  color: #2196F3;
+  color: var(--btn-view);
   display: block;
   margin-top: 4px;
 }
 
-/* Scrollable with top margin */
 .scrollable-mt {
   margin-top: 1rem;
   max-height: 400px;
   overflow-y: auto;
 }
 
-/* Exercise form grid */
 .exercise-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1fr auto;
@@ -389,7 +434,6 @@ li {
   align-items: center;
 }
 
-/* Builder sections */
 .builder-section-nav {
   display: flex;
   gap: 0.5rem;
@@ -400,10 +444,10 @@ li {
   flex: 1;
   padding: 0.6rem 0.8rem;
   font-size: 0.85rem;
-  border: 2px solid var(--border-color, #ddd);
-  border-radius: var(--border-radius, 8px);
-  background: var(--bg-secondary, #f5f5f5);
-  color: var(--text-primary, #333);
+  border: 2px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
   cursor: pointer;
   transition: all 0.2s;
   font-weight: 600;
@@ -417,7 +461,7 @@ li {
 }
 
 .section-tab:hover:not(.active) {
-  background: var(--bg-hover, #e8e8e8);
+  background: var(--bg-hover);
 }
 
 .builder-section {
@@ -437,7 +481,7 @@ li {
 }
 
 .section-empty-msg {
-  color: var(--text-secondary, #888);
+  color: var(--text-secondary);
   font-style: italic;
   padding: 0.5rem 0;
 }
@@ -451,7 +495,6 @@ li {
   font-size: 0.85rem;
 }
 
-/* Button variants */
 .btn-danger {
   background: var(--btn-danger);
   color: white;
@@ -470,7 +513,6 @@ li {
   background: var(--btn-secondary-hover);
 }
 
-/* Favorites toggle active state */
 .btn-secondary.active {
   background: linear-gradient(135deg, var(--warning-light) 0%, var(--warning) 100%);
   border-color: var(--warning);
@@ -481,7 +523,6 @@ li {
   background: linear-gradient(135deg, var(--warning) 0%, var(--warning-dark) 100%);
 }
 
-/* Recently Deleted section */
 .deleted-section {
   border: 2px dashed var(--gray-400);
   margin-top: 2rem;
@@ -512,15 +553,6 @@ li {
   font-size: 0.9rem;
 }
 
-
-
-.btn-link:hover {
-  background: none;
-  box-shadow: none;
-  color: var(--btn-link-hover);
-}
-
-/* Drag and drop styles */
 .draggable-item {
   transition: all 0.2s ease;
 }
@@ -530,12 +562,6 @@ li {
   box-shadow: 0 4px 16px var(--shadow-blue-2);
 }
 
-.draggable-item.dragging {
-  opacity: 0.5;
-  transform: rotate(2deg);
-}
-
-/* Drag handle - use BEM modifier for hover state */
 .drag-handle {
   cursor: grab;
   user-select: none;
@@ -557,14 +583,12 @@ li {
   cursor: grabbing;
 }
 
-/* Lists */
 .list-container {
     display: grid;
     grid-template-columns: 1fr;
     gap: var(--spacing-lg);
 }
 
-/* Cards */
 .exercise-card, .workout-card, .progress-card {
     display: flex;
     justify-content: space-between;
@@ -581,24 +605,23 @@ li {
     box-shadow: var(--shadow-lg);
 }
 
-/* Difficulty-based left border coloring for exercise cards */
+/* Difficulty-based border coloring */
 .exercise-card {
     border-left: 6px solid transparent;
 }
 
 .exercise-card.difficulty-beginner {
-    border-left-color: #22c55e; /* green */
+    border-left-color: var(--diff-beginner);
 }
 
 .exercise-card.difficulty-intermediate {
-    border-left-color: #eab308; /* yellow */
+    border-left-color: var(--diff-intermediate);
 }
 
 .exercise-card.difficulty-advanced {
-    border-left-color: #ef4444; /* red */
+    border-left-color: var(--diff-advanced);
 }
 
-/* Card variants */
 .card-muted {
   background: var(--muted, var(--gray-100));
   margin: 1rem 0;
@@ -617,7 +640,7 @@ li {
     padding: 0.5em 1em;
     font-size: 0.9rem;
 }
-/* Exercise grid */
+
 .exercises-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -628,11 +651,6 @@ li {
   cursor: pointer;
   transition: transform 0.3s;
 }
-
-
-
-
-
 
 .tags {
   display: flex;
@@ -648,14 +666,12 @@ li {
   font-size: 0.8em;
 }
 
-/* Filter input */
 .filter-input {
   width: 100%;
   max-width: 400px;
   margin-bottom: 1rem;
 }
 
-/* Checkbox list styling */
 .checkbox-list {
   list-style: none;
   padding: 0;
@@ -684,138 +700,6 @@ li {
   transform: scale(1.1);
 }
 
-@media (max-width: 600px) {
-  main {
-    padding: 1rem 0.5rem;
-    max-width: 100%;
-  }
-  header {
-    padding: 1rem 1rem 0.7rem 1rem;
-    border-radius: 0 0 10px 10px;
-  }
-  .card {
-    padding: 1rem 0.7rem;
-  }
-  nav {
-    gap: 0.7rem;
-  }
-  .exercise-form-grid {
-    grid-template-columns: 1fr;
-    gap: 0.3rem;
-  }
-
-  .builder-section-nav {
-    flex-direction: column;
-  }
-  
-  /* Stack buttons vertically on small screens */
-  .controls {
-    flex-direction: column;
-  }
-  
-  .controls button {
-    min-width: auto;
-    width: 100%;
-  }
-}
-
-.muscle-container {
-  display: flex;
-  gap: 20px;
-  justify-content: center;
-  margin-bottom: 2rem;
-}
-
-.muscle-diagram-front, .muscle-diagram-back{
-  flex:1;
-  position: relative;
-  width: 100%;
-  max-width: 400px;
-  margin-top: 20px;
-  margin-bottom: 1rem;
-  height: 500px;
-  overflow: hidden;
-}
-
-.muscle-diagram-front img, .muscle-diagram-back img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.base-image {
-  z-index: 1;
-}
-
-.muscle-layer {
-  z-index: 2;
-}
-
-/* Pagination styles */
-.pagination {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 2rem 0;
-  flex-wrap: wrap;
-}
-
-
-
-#pagination-numbers-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.pagination-btn {
-  display: inline-block;
-}
-
-.pagination-btn:hover {
-  background: var(--btn-primary);
-  color: var(--white);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(25, 118, 210, 0.2);
-}
-
-
-
-
-
-.pagination-nav-btn {
-  background: var(--white);
-  color: var(--btn-primary);
-  border: 1px solid var(--btn-primary);
-  border-radius: 6px;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  min-width: 2.5rem;
-  text-align: center;
-  display: inline-block;
-}
-
-.pagination-nav-btn:hover:not(.disabled) {
-  background: var(--btn-primary);
-  color: var(--white);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(25, 118, 210, 0.2);
-}
-
-.pagination-nav-btn.disabled {
-  background: var(--gray-100);
-  color: var(--btn-secondary);
-  border-color: var(--gray-300);
-  cursor: not-allowed;
-  opacity: 0.6;
-}
 /* Loading Spinner */
 .spinner-overlay {
   position: fixed;
@@ -827,7 +711,7 @@ li {
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 9999;
+  z-index: var(--z-spinner);
 }
 
 .spinner {
@@ -853,24 +737,7 @@ li {
   to { transform: rotate(360deg); }
 }
 
-/* Error View */
-.error-view {
-  text-align: center;
-  padding: 2rem;
-}
-
-.error-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-}
-
-.error-message {
-  color: var(--gray-600);
-  margin: 1rem 0;
-  line-height: 1.6;
-}
-
-/* HIIT/Tabata Section */
+/* HIIT Section */
 .hiit-section {
   background: var(--hiit-bg);
   padding: 1.5rem;
@@ -883,9 +750,7 @@ li {
   color: var(--btn-primary);
 }
 
-/* Modal styles for exercise swap and set adjustment */
-
-
+/* Modal styles */
 .modal-content {
   background: var(--white);
   padding: 2rem;
@@ -909,7 +774,7 @@ li {
   font-size: 1rem;
 }
 
-/* Accessibility improvements */
+/* Accessibility */
 .btn:focus,
 a:focus,
 input:focus,
@@ -918,9 +783,6 @@ select:focus {
   outline-offset: 2px;
 }
 
-
-
-/* High contrast mode */
 @media (prefers-contrast: high) {
   .btn {
     border: 2px solid currentColor;
@@ -931,7 +793,6 @@ select:focus {
   }
 }
 
-/* Reduce motion for accessibility */
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
@@ -939,7 +800,7 @@ select:focus {
   }
 }
 
-/* Dark Mode Styles */
+/* Dark Mode */
 html.dark {
   background: var(--dark-bg);
   color: var(--tag-bg);
@@ -977,17 +838,16 @@ html.dark .exercise-item {
   color: var(--tag-bg);
 }
 
-/* Dark mode difficulty border colors */
 html.dark .exercise-card.difficulty-beginner {
-    border-left-color: #4ade80; /* lighter green for dark mode */
+    border-left-color: var(--diff-beginner-dark);
 }
 
 html.dark .exercise-card.difficulty-intermediate {
-    border-left-color: #facc15; /* lighter yellow for dark mode */
+    border-left-color: var(--diff-intermediate-dark);
 }
 
 html.dark .exercise-card.difficulty-advanced {
-    border-left-color: #f87171; /* lighter red for dark mode */
+    border-left-color: var(--diff-advanced-dark);
 }
 
 html.dark input, 
@@ -1060,34 +920,116 @@ html.dark .theme-toggle:hover {
   background: var(--dark-border);
 }
 
-/* Modal dark mode */
 html.dark .modal-content {
   background: var(--dark-card-bg);
   color: var(--tag-bg);
   border: 1px solid var(--gray-800);
 }
 
-/* Form dark mode */
 html.dark .form-control {
   background: var(--dark-input-bg);
   color: var(--tag-bg);
   border-color: var(--dark-border);
 }
 
-/* Loading spinner overlay dark mode */
 html.dark .spinner-overlay {
   background: rgba(18, 18, 18, 0.9);
 }
 
-/* Error view dark mode */
 html.dark .error-message {
   color: var(--text-light);
 }
 
-/* ===========================
-   EXERCISE MANAGER FORM STYLES
-   =========================== */
+html.dark body {
+  background: var(--dark-bg);
+  color: var(--tag-bg);
+}
 
+html.dark #app {
+  background: var(--dark-bg);
+}
+
+html.dark .empty-state {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .comment {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .progress-table {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .progress-table th {
+  background: var(--dark-header-bg);
+  color: var(--white);
+  border-color: var(--dark-border);
+}
+
+html.dark .progress-table td {
+  border-color: var(--dark-border);
+}
+
+html.dark .metrics-table th {
+  background: var(--dark-header-bg);
+  color: var(--white);
+  border-color: var(--dark-border);
+}
+
+html.dark .hiit-section {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .legend-card {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .suggestion-card {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .confirm-modal-content {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .error-container {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .sets-table th {
+  background: var(--dark-header-bg);
+  color: var(--white);
+  border-color: var(--dark-border);
+}
+
+html.dark .ai-feedback-overlay,
+html.dark .ai-suggestion-card,
+html.dark .ai-feedback-card {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .stat-info {
+  color: var(--tag-bg);
+}
+
+/* Exercise Manager Form */
 .exercise-form-container {
   max-width: 900px;
   margin: 2rem auto;
@@ -1102,8 +1044,6 @@ html.dark .error-message {
   margin-bottom: 1.5rem;
   text-align: center;
 }
-
-
 
 .tab-btn {
   flex: 1;
@@ -1126,21 +1066,14 @@ html.dark .error-message {
 }
 
 .tab-btn.active {
-  background: var(--btn-view, #2196F3);
+  background: var(--btn-view);
   color: white;
   border-bottom-color: var(--btn-primary);
 }
 
-
-
 .form-section.active {
   display: block;
 }
-
-/* Form tab navigation */
-
-
-
 
 .form-tab:hover {
   color: var(--text-primary);
@@ -1273,8 +1206,6 @@ html.dark .error-message {
   margin-bottom: 1rem;
 }
 
-
-
 .exercise-item {
   padding: 1rem;
   background: var(--white);
@@ -1288,18 +1219,16 @@ html.dark .error-message {
 }
 
 .exercise-item.difficulty-beginner {
-  border-left-color: #22c55e; /* green */
+  border-left-color: var(--diff-beginner);
 }
 
 .exercise-item.difficulty-intermediate {
-  border-left-color: #eab308; /* yellow */
+  border-left-color: var(--diff-intermediate);
 }
 
 .exercise-item.difficulty-advanced {
-  border-left-color: #ef4444; /* red */
+  border-left-color: var(--diff-advanced);
 }
-
-
 
 .loading {
   text-align: center;
@@ -1307,7 +1236,6 @@ html.dark .error-message {
   padding: 2rem;
 }
 
-/* Dark mode for exercise form */
 html.dark .exercise-form-container {
   background: var(--dark-card-bg);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
@@ -1354,15 +1282,15 @@ html.dark .exercise-item {
 }
 
 html.dark .exercise-item.difficulty-beginner {
-  border-left-color: #4ade80; /* lighter green for dark mode */
+  border-left-color: var(--diff-beginner-dark);
 }
 
 html.dark .exercise-item.difficulty-intermediate {
-  border-left-color: #facc15; /* lighter yellow for dark mode */
+  border-left-color: var(--diff-intermediate-dark);
 }
 
 html.dark .exercise-item.difficulty-advanced {
-  border-left-color: #f87171; /* lighter red for dark mode */
+  border-left-color: var(--diff-advanced-dark);
 }
 
 html.dark .message.success {
@@ -1383,32 +1311,7 @@ html.dark .loading {
   color: var(--text-light);
 }
 
-/* Mobile responsive */
-@media (max-width: 600px) {
-  .exercise-form-container {
-    margin: 1rem;
-    padding: 1rem;
-  }
-
-  .checkbox-group {
-    grid-template-columns: 1fr;
-  }
-
-  .button-group {
-    flex-direction: column;
-  }
-
-  
-
-  .tab-btn {
-    flex: 1;
-    text-align: center;
-  }
-}
-
-
-
-/* Additional styles for routine-details-view */
+/* Routine Details */
 .routine-details-content {
   padding: 0;
 }
@@ -1474,33 +1377,7 @@ html.dark .loading {
   text-align: center;
 }
 
-/* Responsive adjustments for routine-details-view */
-@media (max-width: 600px) {
-  .routine-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .routine-actions {
-    justify-content: space-between;
-  }
-  
-  .muscle-container {
-    flex-direction: column;
-    align-items: center;
-  }
-  
-  .muscle-diagram-front, .muscle-diagram-back {
-    flex: none;
-    width: 100%;
-    max-width: 300px;
-    height: 350px;
-  }
-}
-
-
-
-/* Skill Modules View */
+/* Skill Modules */
 .view-header {
   display: flex;
   justify-content: space-between;
@@ -1537,15 +1414,15 @@ html.dark .loading {
 }
 
 .module-card.difficulty-beginner {
-  border-left-color: #22c55e; /* green */
+  border-left-color: var(--diff-beginner);
 }
 
 .module-card.difficulty-intermediate {
-  border-left-color: #eab308; /* yellow */
+  border-left-color: var(--diff-intermediate);
 }
 
 .module-card.difficulty-advanced {
-  border-left-color: #ef4444; /* red */
+  border-left-color: var(--diff-advanced);
 }
 
 .module-card h3 {
@@ -1553,7 +1430,7 @@ html.dark .loading {
 }
 
 .module-description {
-  color: var(--text-secondary, var(--gray-600));
+  color: var(--text-secondary);
   margin: 0 0 1rem 0;
 }
 
@@ -1566,20 +1443,7 @@ html.dark .loading {
   font-weight: bold;
 }
 
-@media (max-width: 600px) {
-  .view-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .view-actions {
-    justify-content: space-between;
-  }
-}
-
-
-
-/* Skill Module Detail View */
+/* Module Detail */
 .module-detail-header {
   display: flex;
   justify-content: space-between;
@@ -1607,7 +1471,7 @@ html.dark .loading {
 }
 
 .progression-description {
-  color: var(--text-secondary, var(--gray-600));
+  color: var(--text-secondary);
   margin-bottom: 1.5rem;
 }
 
@@ -1617,15 +1481,15 @@ html.dark .loading {
 }
 
 .exercise-progression-card.difficulty-beginner {
-  border-left-color: #22c55e; /* green */
+  border-left-color: var(--diff-beginner);
 }
 
 .exercise-progression-card.difficulty-intermediate {
-  border-left-color: #eab308; /* yellow */
+  border-left-color: var(--diff-intermediate);
 }
 
 .exercise-progression-card.difficulty-advanced {
-  border-left-color: #ef4444; /* red */
+  border-left-color: var(--diff-advanced);
 }
 
 .exercise-header {
@@ -1654,7 +1518,7 @@ html.dark .loading {
   gap: 1rem;
   margin-top: 0.75rem;
   font-size: 0.875rem;
-  color: var(--text-secondary, var(--gray-600));
+  color: var(--text-secondary);
 }
 
 .view-details-link {
@@ -1666,17 +1530,7 @@ html.dark .loading {
   background: var(--completion-bg);
 }
 
-@media (max-width: 600px) {
-  .module-detail-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.5rem;
-  }
-}
-
-
-
-/* Skills Tree View */
+/* Skills Tree */
 .tree-label {
   position: absolute;
   top: 0;
@@ -1685,7 +1539,7 @@ html.dark .loading {
   pointer-events: none;
   width: 200px;
   margin-left: -100px;
-  z-index: 10;
+  z-index: var(--z-tree-label);
 }
 
 .label-content {
@@ -1706,15 +1560,12 @@ html.dark .loading {
 }
 
 .exercise-label {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  font-family: var(--font-sans);
   text-shadow: 0 1px 2px rgba(255,255,255,0.8);
   fill: var(--gray-800);
   font-weight: 600;
 }
 
-
-
-/* Legend card styles */
 .legend-card h3 {
   margin-top: 0;
   margin-bottom: 1rem;
@@ -1751,7 +1602,6 @@ html.dark .loading {
   border: 2px solid var(--warning-orange);
 }
 
-/* Tree filter toolbar */
 .filter-toolbar {
   display: flex;
   gap: 1rem;
@@ -1770,7 +1620,6 @@ html.dark .loading {
   margin-bottom: 0;
 }
 
-/* Tree label child styles */
 .tree-label .label-content {
   background: white;
   padding: 4px 8px;
@@ -1790,7 +1639,7 @@ html.dark .loading {
 }
 
 .tree-label .tree-link {
-  color: #2196F3;
+  color: var(--btn-view);
   font-size: 11px;
   text-decoration: none;
 }
@@ -1799,7 +1648,6 @@ html.dark .loading {
   text-decoration: underline;
 }
 
-/* Node hover effects */
 .node {
   cursor: pointer;
   transition: transform 0.15s;
@@ -1815,15 +1663,7 @@ html.dark .loading {
   background: linear-gradient(135deg, var(--body-bg) 0%, var(--gradient-blue) 100%);
 }
 
-
-
-/* ===================================================================
-   Comprehensive Styles for All Migrated Views
-   =================================================================== */
-
 /* Builder View */
-
-
 .routine-name-input {
   width: 100%;
 }
@@ -1846,7 +1686,7 @@ html.dark .loading {
   width: 100%;
 }
 
-/* Active Workout View */
+/* Active Workout */
 .phase-badge {
   display: inline-block;
   padding: 4px 8px;
@@ -1865,7 +1705,7 @@ html.dark .loading {
   flex-wrap: wrap;
 }
 
-/* Workout Summary View */
+/* Workout Summary */
 .feedback-heading {
   margin-top: 2rem;
 }
@@ -1931,7 +1771,7 @@ html.dark .loading {
   min-width: 150px;
 }
 
-/* Workout Completion View */
+/* Workout Completion */
 .completion-exercise-card h3 {
   margin-top: 0;
 }
@@ -1971,7 +1811,7 @@ html.dark .loading {
   background: var(--btn-secondary);
 }
 
-/* Profile View */
+/* Profile */
 .profile-section {
   margin-top: 2rem;
 }
@@ -2024,7 +1864,7 @@ html.dark .loading {
   border-left: 4px solid var(--gray-400);
 }
 
-/* Shared Workout View */
+/* Shared Workout */
 .workout-details {
   margin-top: 1rem;
 }
@@ -2082,7 +1922,7 @@ html.dark .loading {
   min-height: 100px;
 }
 
-/* Export/Import View Styles */
+/* Export/Import */
 .export-section,
 .import-section,
 .danger-section {
@@ -2194,17 +2034,7 @@ small {
   color: var(--gray-600);
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  .btn-large {
-    width: 100%;
-    min-width: auto;
-  }
-}
-
-/* Undo Toast Notification */
-
-
+/* Undo Toast */
 @keyframes toast-slide-up {
   from {
     opacity: 0;
@@ -2238,7 +2068,6 @@ small {
   background: var(--light-hover);
 }
 
-/* Progress bar for toast */
 .undo-toast::after {
   content: '';
   position: absolute;
@@ -2258,8 +2087,7 @@ small {
   }
 }
 
-
-/* Workout History Delete Button */
+/* Workout History */
 .workout-history-list {
   list-style: none;
   padding: 0;
@@ -2305,9 +2133,6 @@ small {
   border-radius: var(--radius-sm);
 }
 
-
-
-/* Body Metrics Delete Button */
 .btn-danger.btn-sm {
   background: var(--btn-danger);
   color: white;
@@ -2323,7 +2148,7 @@ small {
   background: var(--btn-danger-hover);
 }
 
-/* Empty State Styles */
+/* Empty State */
 .empty-state {
   text-align: center;
   padding: 3rem 2rem;
@@ -2352,25 +2177,7 @@ small {
   margin: 0 auto;
 }
 
-/* Responsive empty state */
-@media (max-width: 600px) {
-  .empty-state {
-    padding: 2rem 1rem;
-  }
-  
-  .empty-state h2 {
-    font-size: 1.25rem;
-  }
-  
-  .empty-state p {
-    font-size: 0.9rem;
-  }
-}
-
-/* ===================================================================
-   Home View
-   =================================================================== */
-
+/* Home View */
 .home-container {
   max-width: 1200px;
   margin: 0 auto;
@@ -2399,7 +2206,6 @@ small {
   color: white;
 }
 
-/* Stats Grid */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -2452,7 +2258,6 @@ small {
   color: var(--gray-600);
 }
 
-/* Quick Actions */
 .quick-actions h2,
 .featured-section h2,
 .recent-section h2 {
@@ -2508,7 +2313,6 @@ small {
   color: var(--gray-600);
 }
 
-/* Featured Routines? */
 .programs-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -2527,15 +2331,15 @@ small {
 }
 
 .routine-card.difficulty-beginner {
-  border-left-color: #22c55e; /* green */
+  border-left-color: var(--diff-beginner);
 }
 
 .routine-card.difficulty-intermediate {
-  border-left-color: #eab308; /* yellow */
+  border-left-color: var(--diff-intermediate);
 }
 
 .routine-card.difficulty-advanced {
-  border-left-color: #ef4444; /* red */
+  border-left-color: var(--diff-advanced);
 }
 
 .routine-card:hover {
@@ -2563,10 +2367,6 @@ small {
   font-weight: bold;
   text-transform: uppercase;
 }
-
-
-
-
 
 .routine-desc {
   color: var(--gray-600);
@@ -2603,7 +2403,6 @@ html.dark .routine-meta-item {
   color: var(--gray-600);
 }
 
-/* Recent Activity */
 .recent-section {
   margin-bottom: 3rem;
 }
@@ -2645,10 +2444,6 @@ html.dark .routine-meta-item {
   font-size: 0.8rem;
 }
 
-
-
-
-
 .no-data {
   text-align: center;
   padding: 3rem;
@@ -2663,7 +2458,6 @@ html.dark .routine-meta-item {
   margin-bottom: 1rem;
 }
 
-/* Motivational Quote */
 .quote-section {
   text-align: center;
   padding: 3rem;
@@ -2684,7 +2478,6 @@ html.dark .routine-meta-item {
   opacity: 0.9;
 }
 
-/* Dark mode support for home view */
 html.dark .home-container,
 html.dark .stat-card,
 html.dark .action-card,
@@ -2723,43 +2516,40 @@ html.dark .workout-date {
   color: var(--dark-text-muted);
 }
 
-/* Dark mode difficulty border colors for module cards */
 html.dark .module-card.difficulty-beginner {
-  border-left-color: #4ade80; /* lighter green for dark mode */
+  border-left-color: var(--diff-beginner-dark);
 }
 
 html.dark .module-card.difficulty-intermediate {
-  border-left-color: #facc15; /* lighter yellow for dark mode */
+  border-left-color: var(--diff-intermediate-dark);
 }
 
 html.dark .module-card.difficulty-advanced {
-  border-left-color: #f87171; /* lighter red for dark mode */
+  border-left-color: var(--diff-advanced-dark);
 }
 
-/* Dark mode difficulty border colors for routine cards */
 html.dark .routine-card.difficulty-beginner {
-  border-left-color: #4ade80; /* lighter green for dark mode */
+  border-left-color: var(--diff-beginner-dark);
 }
 
 html.dark .routine-card.difficulty-intermediate {
-  border-left-color: #facc15; /* lighter yellow for dark mode */
+  border-left-color: var(--diff-intermediate-dark);
 }
 
 html.dark .routine-card.difficulty-advanced {
-  border-left-color: #f87171; /* lighter red for dark mode */
+  border-left-color: var(--diff-advanced-dark);
 }
 
-/* Dark mode difficulty border colors for exercise progression cards */
 html.dark .exercise-progression-card.difficulty-beginner {
-  border-left-color: #4ade80; /* lighter green for dark mode */
+  border-left-color: var(--diff-beginner-dark);
 }
 
 html.dark .exercise-progression-card.difficulty-intermediate {
-  border-left-color: #facc15; /* lighter yellow for dark mode */
+  border-left-color: var(--diff-intermediate-dark);
 }
 
 html.dark .exercise-progression-card.difficulty-advanced {
-  border-left-color: #f87171; /* lighter red for dark mode */
+  border-left-color: var(--diff-advanced-dark);
 }
 
 html.dark .action-card:hover {
@@ -2779,56 +2569,7 @@ html.dark h2 {
   color: var(--white);
 }
 
-@media (max-width: 600px) {
-  .welcome-section h1 {
-    font-size: 1.5rem;
-  }
-  
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .action-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .grid-2 {
-    grid-template-columns: 1fr;
-  }
-  
-  .stat-icon-wrapper {
-    width: 40px;
-    height: 40px;
-  }
-  
-  .stat-icon {
-    width: 22px;
-    height: 22px;
-  }
-  
-  .stat-number {
-    font-size: 1.5rem;
-  }
-  
-  .form-input--flex {
-    min-width: 0;
-    flex: 1 1 100%;
-  }
-  
-  .btn-difficulty {
-    min-width: 0;
-    flex: 1 1 100%;
-  }
-  
-  .progress-tabs .tab-btn {
-    flex: 1 1 100%;
-  }
-}
-
-/* ===================================================================
-   Exercise Details View
-   =================================================================== */
-
+/* Exercise Details */
 .exercise-header-actions {
   display: flex;
   justify-content: space-between;
@@ -2910,8 +2651,6 @@ html.dark h2 {
   background: var(--gray-100);
 }
 
-
-
 .form-cues-list,
 .mistakes-list {
   margin: 0.5rem 0 0 1.5rem;
@@ -2925,10 +2664,9 @@ html.dark h2 {
 
 .mistakes-list li {
   margin-bottom: 0.25rem;
-  color: var(--error, var(--error));
+  color: var(--error);
 }
 
-/* Dark mode for exercise details */
 html.dark .form-cues-list li {
   color: var(--tag-bg);
 }
@@ -2945,18 +2683,7 @@ html.dark .content-value {
   color: var(--tag-bg);
 }
 
-@media (max-width: 768px) {
-  .muscle-container {
-    flex-direction: column;
-  }
-
-  .muscle-diagram-front,
-  .muscle-diagram-back {
-    flex: none;
-  }
-}
-
-/* Filter Bottom Sheet Styles */
+/* Filter Bottom Sheet */
 .bottom-sheet-overlay {
   position: fixed;
   top: 0;
@@ -2965,7 +2692,7 @@ html.dark .content-value {
   bottom: 0;
   width: 100%;
   height: 100%;
-  z-index: 999;
+  z-index: var(--z-sheet);
   background: rgba(0, 0, 0, 0.7);
   display: flex;
   justify-content: center;
@@ -3121,33 +2848,7 @@ html.dark .content-value {
   font-weight: 600;
 }
 
-/* Responsive adjustments */
-@media (max-width: 480px) {
-  .bottom-sheet {
-    width: 100%;
-    max-width: 100%;
-    border-radius: 16px 16px 0 0;
-  }
-  
-  .bottom-sheet-content {
-    padding: 1rem;
-  }
-  
-  .filter-group h4 {
-    font-size: 1rem;
-  }
-  
-  .bottom-sheet-footer {
-    flex-direction: column;
-  }
-}
-
-/* ==========================================================================
-   MISSING CLASSES (B-005) — Added for JS-rendered templates
-   ========================================================================== */
-
-/* Toast / Notification System */
-/* app-toast uses hyphenated class names (toast-info, toast-error, etc.) */
+/* Toast / Notification */
 .app-toast {
   position: fixed;
   bottom: 20px;
@@ -3158,7 +2859,7 @@ html.dark .content-value {
   color: var(--white);
   font-weight: 600;
   font-size: 0.95rem;
-  z-index: 10000;
+  z-index: var(--z-toast);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   animation: toast-in 0.3s ease;
   display: flex;
@@ -3176,7 +2877,7 @@ html.dark .content-value {
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
-/* Error Boundary View */
+/* Error Boundary */
 .error-container {
   text-align: center;
   padding: 2rem;
@@ -3231,7 +2932,7 @@ html.dark .content-value {
   margin: 1rem 0;
 }
 
-/* Navbar (error boundary minimal) */
+/* Navbar (minimal) */
 .navbar {
   background: var(--btn-primary);
   color: var(--white);
@@ -3245,463 +2946,93 @@ html.dark .content-value {
   color: var(--white);
 }
 
-/* Small text utility */
-.small-text {
-  font-size: 0.85rem;
-  color: var(--gray-600);
-}
-
-/* Content Layout Blocks */
-.content-block {
-  padding: 0.75rem;
-  background: var(--gray-100);
-  border-radius: var(--radius-sm);
-  margin: 0.5rem 0;
-}
-.content-section {
+/* Muscle Diagram */
+.muscle-container {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
   margin-bottom: 2rem;
 }
-.filter-section {
-  margin-bottom: 1.5rem;
-}
 
-/* Form Elements */
-.dynamic-list-input {
-  flex: 1;
-  padding: 0.5rem;
-  border: 1px solid var(--gray-300);
-  border-radius: 4px;
-  font-size: 0.9rem;
-}
-.dynamic-list-item {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin-bottom: 0.5rem;
-}
-.form-hint {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--gray-600);
-  margin-top: 0.25rem;
-}
-
-/* HIIT Timer */
-.hiit-timer-active {
-  background: var(--hiit-bg);
-  padding: 1rem;
-  border-radius: 8px;
-  text-align: center;
-  margin: 1rem 0;
-}
-.hiit-phase {
-  font-weight: 700;
-  font-size: 1.2rem;
-  text-transform: uppercase;
-  display: inline-block;
-  padding: 0.25rem 0.75rem;
-  border-radius: 4px;
-  margin-bottom: 0.5rem;
-}
-.hiit-phase.work {
-  background: var(--success);
-  color: var(--white);
-}
-.hiit-phase.rest {
-  background: var(--warning);
-  color: var(--gray-900);
-}
-.hiit-time {
-  font-size: 2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  display: block;
-}
-
-/* Rest Timer */
-.rest-timer-container {
-  text-align: center;
-  padding: 1rem;
-  background: var(--gray-100);
-  border-radius: var(--radius-md);
-  margin: 1rem 0;
-}
-.timer-display {
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.rest-timer-container .timer-progress-bar {
-  height: 6px;
-  background: var(--gray-300);
-  border-radius: 3px;
-  margin-top: 0.5rem;
-  overflow: hidden;
-}
-
-/* Icon utility */
-.icon {
-  font-size: 1.2rem;
-  margin-right: 0.5rem;
-}
-
-/* Image Container */
-.image-container {
+.muscle-diagram-front, .muscle-diagram-back {
+  flex:1;
   position: relative;
   width: 100%;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-}
-
-/* Warning */
-.warning {
-  color: var(--warning-dark);
-  font-style: italic;
-}
-
-/* Onboarding Form */
-.onboarding-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-/* Progress Circle (SVG) */
-.progress-circle {
-  transition: stroke-dashoffset 0.3s ease;
-}
-
-/* Set Duration Value */
-.set-duration-value {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Sets Table */
-.sets-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0.5rem 0;
-}
-.sets-table th,
-.sets-table td {
-  padding: 0.5rem;
-  text-align: center;
-  border-bottom: 1px solid var(--gray-200);
-}
-.sets-table th {
-  font-weight: 600;
-  color: var(--gray-700);
-}
-
-/* Small utility */
-.small {
-  font-size: 0.85rem;
-  color: var(--gray-600);
-}
-
-/* Stat Info (home view) */
-.stat-info {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-}
-
-/* Stat Value (workout detail) */
-.stat-value {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--primary);
-}
-
-/* Stats Overview */
-.stats-overview {
-  margin: 1.5rem 0;
-}
-
-/* View Container */
-.view-container {
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-/* Module Title */
-.module-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--primary);
-  margin: 0;
-}
-
-/* Achievement System */
-.achievements-section {
-  margin: 1rem 0;
-}
-.achievements-unlocked {
-  margin: 1rem 0;
-}
-.achievement-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background: var(--gray-100);
-  border-radius: var(--radius-sm);
-  margin-bottom: 0.5rem;
-}
-.achievement-emoji {
-  font-size: 1.5rem;
-  flex-shrink: 0;
-}
-.achievement-details {
-  flex: 1;
-}
-
-/* Exercise Detail Cards */
-.exercise-details {
-  font-size: 0.9rem;
-  color: var(--gray-700);
-}
-.exercise-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.exercise-target {
-  color: var(--gray-600);
-  font-size: 0.85rem;
-}
-
-/* Card Title */
-.card-title {
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: var(--btn-primary);
-  margin: 0 0 0.75rem 0;
-}
-
-/* Workout Detail Header */
-.workout-detail-header {
-  margin-bottom: 1.5rem;
-}
-
-/* Workout Stats */
-.workout-stats {
-  margin: 1rem 0;
-}
-
-
-/* Additional inline style replacements */
-
-/* For margin-top: 2rem containers */
-.mt-2rem {
-  margin-top: 2rem;
-}
-
-/* For margin-bottom: 1rem containers */
-.mb-1rem {
-  margin-bottom: 1rem;
-}
-
-/* For margin-top: 0.5rem containers */
-
-
-/* For margin-top: 1rem containers */
-.mt-1rem {
-  margin-top: 1rem;
-}
-
-/* For margin-left: 1rem */
-.ml-1rem {
-  margin-left: 1rem;
-}
-
-/* For margin-right: 1rem */
-
-
-/* For margin: 0 auto centering */
-
-
-/* For max-width: 400px */
-.max-w-400 {
   max-width: 400px;
+  margin-top: 20px;
+  margin-bottom: 1rem;
+  height: 500px;
+  overflow: hidden;
 }
 
-/* For flex with gap and justify-end */
-.flex-end {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: flex-end;
-}
-
-/* For flex with equal width buttons */
-.flex-btn {
-  flex: 1;
-}
-
-/* For color: var(--gray-600) */
-.text-gray-600 {
-  color: var(--gray-600);
-}
-
-/* For font-size: 0.875rem */
-.text-sm {
-  font-size: 0.875rem;
-}
-
-/* For font-weight: bold */
-
-
-/* For min-height: 80px */
-.min-h-80 {
-  min-height: 80px;
-}
-
-/* For max-height: 350px */
-
-
-/* For small button */
-.btn-sm {
-  padding: 0.35em 0.8em;
-  font-size: 0.85rem;
-}
-
-/* For card with margin-top and scroll */
-
-
-/* For form input with accent border */
-.input-accent {
+.muscle-diagram-front img, .muscle-diagram-back img {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
-  padding: 0.5rem;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
+  height: 100%;
 }
 
-/* For form input with gray border */
-
-
-/* For multi-select form input */
-
-
-/* For textarea form input */
-.textarea-accent {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  min-height: 80px;
+.muscle-layer {
+  z-index: var(--z-tree-circle);
 }
 
-/* For margin-bottom: 0.5rem containers */
-.mb-05rem {
-  margin-bottom: 0.5rem;
-}
-
-/* For justify-content: space-between and align-center */
-.flex-between {
+/* Pagination */
+.pagination {
   display: flex;
-  justify-content: space-between;
+  flex-direction: row;
+  justify-content: center;
   align-items: center;
-}
-
-/* For grid with 2 columns */
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
-/* For flex with gap: 1rem */
-.flex-gap {
-  display: flex;
-  gap: 1rem;
-}
-
-/* For flex with gap: 2rem */
-.flex-gap-xl {
-  display: flex;
-  gap: 2rem;
+  gap: 0.5rem;
+  margin: 2rem 0;
   flex-wrap: wrap;
 }
 
-/* For flex with gap: 0.5rem and items center */
-.flex-center-gap {
+#pagination-numbers-wrapper {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-/* For overflow containers */
-.overflow-scroll {
-  overflow-x: auto;
-  overflow-y: auto;
-  max-height: 70vh;
+.pagination-btn {
+  display: inline-block;
 }
 
-/* For overflow scroll short */
-.overflow-scroll-short {
-  position: relative;
-  overflow-x: auto;
-  overflow-y: auto;
-  max-height: 30vh;
+.pagination-btn:hover {
+  background: var(--btn-primary);
+  color: var(--white);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(25, 118, 210, 0.2);
 }
 
-/* For pointer-events: none */
-.pointer-events-none {
-  pointer-events: none;
-}
-
-/* For legend card */
-.legend-card {
-  background: var(--gray-100);
-}
-
-/* For text-center muted */
-.text-center-muted {
+.pagination-nav-btn {
+  background: var(--white);
+  color: var(--btn-primary);
+  border: 1px solid var(--btn-primary);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 2.5rem;
   text-align: center;
-  color: var(--gray-600);
-  padding: 2rem;
+  display: inline-block;
 }
 
-/* For padding: 2rem */
-.p-2rem {
-  padding: 2rem;
+.pagination-nav-btn:hover:not(.disabled) {
+  background: var(--btn-primary);
+  color: var(--white);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(25, 118, 210, 0.2);
 }
 
-/* For no-wrap text */
-
-
-/* For text-wrap */
-
-
-/* For text ellipsis */
-
-
-/* For text line clamp */
-
-
-
-/* Drag-and-drop reorder styles for module admin selected exercises */
-.selected-exercise-item[draggable="true"] {
-  cursor: grab;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.selected-exercise-item[draggable="true"]:active {
-  cursor: grabbing;
-}
-
-.selected-exercise-item.drag-over {
-  border-top: 3px solid var(--btn-primary, #4CAF50);
-  transform: translateY(-2px);
-}
-
-.drag-handle span:first-child {
-  color: var(--text-secondary, #666);
-  font-size: 1.2rem;
-  user-select: none;
-  flex-shrink: 0;
+.pagination-nav-btn.disabled {
+  background: var(--gray-100);
+  color: var(--btn-secondary);
+  border-color: var(--gray-300);
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 /* Install Banner */
@@ -3715,7 +3046,7 @@ html.dark .content-value {
   padding: var(--spacing-md, 1rem) var(--spacing-lg, 1.5rem);
   border-radius: var(--radius-lg, 16px) var(--radius-lg, 16px) 0 0;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.15);
-  z-index: 9999;
+  z-index: var(--z-banner);
   min-width: 0;
   max-width: 90vw;
   transition: bottom 0.3s ease-in-out;
@@ -3765,9 +3096,9 @@ html.dark .content-value {
   font-size: 0.85rem;
 }
 
-/* Form Validation Styles */
+/* Form Validation */
 input.error, select.error, textarea.error {
-  border-color: var(--btn-danger, #dc3545);
+  border-color: var(--btn-danger);
   border-width: 2px;
   outline: none;
 }
@@ -3777,7 +3108,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 }
 
 .form-group .error-message {
-  color: var(--btn-danger, #dc3545);
+  color: var(--btn-danger);
   font-size: 0.85rem;
   margin-top: 0.25rem;
   margin-left: 0.25rem;
@@ -3791,11 +3122,10 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .form-group.has-error input,
 .form-group.has-error select,
 .form-group.has-error textarea {
-  border-color: var(--btn-danger, #dc3545);
+  border-color: var(--btn-danger);
 }
 
-/* ===== CONFIRMATION MODAL ===== */
-
+/* Confirmation Modal */
 .confirm-modal-overlay {
   position: fixed;
   top: 0;
@@ -3806,11 +3136,11 @@ input.error:focus, select.error:focus, textarea.error:focus {
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 10000;
+  z-index: var(--z-modal);
 }
 
 .confirm-modal-content {
-  background: var(--white, #FFFFFF);
+  background: var(--white);
   border-radius: 8px;
   padding: 1.5rem;
   max-width: 400px;
@@ -3820,10 +3150,10 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .confirm-modal-content h2 {
   margin: 0 0 1rem;
   font-size: 1.25rem;
-  color: var(--text-primary, #222);
+  color: var(--text-primary);
 }
 .confirm-modal-content p {
-  color: var(--text-primary, #222);
+  color: var(--text-primary);
   font-size: 1rem;
   line-height: 1.5;
 }
@@ -3834,8 +3164,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
   margin-top: 1.5rem;
 }
 
-/* ===== AI WORKOUT VIEW ===== */
-
+/* AI Workout View */
 .view-ai-workout {
   max-width: 800px;
   margin: 0 auto;
@@ -3856,17 +3185,17 @@ input.error:focus, select.error:focus, textarea.error:focus {
 
 .ai-exercise-selector label {
   font-weight: 600;
-  color: var(--text-primary, #222);
+  color: var(--text-primary);
   white-space: nowrap;
 }
 
 .ai-exercise-selector .form-select {
   flex: 1;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border-color, #ddd);
+  border: 1px solid var(--border-color);
   border-radius: 6px;
-  background: var(--white, #fff);
-  color: var(--text-primary, #222);
+  background: var(--white);
+  color: var(--text-primary);
   font-size: 0.95rem;
 }
 
@@ -3890,7 +3219,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
   gap: 1rem;
   background: rgba(0, 0, 0, 0.7);
   color: #fff;
-  z-index: 10;
+  z-index: var(--z-tree-label);
 }
 
 .ai-loading .spinner {
@@ -3928,14 +3257,14 @@ input.error:focus, select.error:focus, textarea.error:focus {
   font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary);
   margin-bottom: 0.25rem;
 }
 
 .ai-stats .stat-value {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--primary, #4CAF50);
+  color: var(--primary);
 }
 
 .ai-status {
@@ -3948,18 +3277,18 @@ input.error:focus, select.error:focus, textarea.error:focus {
   border-radius: 20px;
   font-size: 0.85rem;
   font-weight: 600;
-  background: var(--gray-200, #e0e0e0);
-  color: var(--text-secondary, #666);
+  background: var(--gray-200);
+  color: var(--text-secondary);
 }
 
 .status-indicator.active {
-  background: var(--success-light, #e8f5e9);
-  color: var(--success, #4CAF50);
+  background: var(--success-light);
+  color: var(--success);
 }
 
 .status-indicator.lost {
-  background: var(--danger-light, #ffebee);
-  color: var(--danger, #f44336);
+  background: var(--danger-light);
+  color: var(--danger);
 }
 
 .ai-auto-advance {
@@ -3973,21 +3302,21 @@ input.error:focus, select.error:focus, textarea.error:focus {
   gap: 0.5rem;
   cursor: pointer;
   font-size: 0.9rem;
-  color: var(--text-primary, #222);
+  color: var(--text-primary);
 }
 
 .ai-auto-advance input[type="checkbox"] {
   width: 16px;
   height: 16px;
-  accent-color: var(--primary, #4CAF50);
+  accent-color: var(--primary);
 }
 
 .ai-info {
   padding: 0.75rem 1rem;
-  background: var(--info-light, #e3f2fd);
+  background: var(--info-light);
   border-radius: 8px;
   font-size: 0.85rem;
-  color: var(--text-primary, #222);
+  color: var(--text-primary);
 }
 
 .ai-info p {
@@ -4014,17 +3343,15 @@ input.error:focus, select.error:focus, textarea.error:focus {
 }
 
 .ai-error p {
-  color: var(--danger, #f44336);
+  color: var(--danger);
   font-weight: 600;
 }
 
 .ai-error .ai-error-detail {
   font-size: 0.85rem;
   font-weight: 400;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary);
 }
-
-/* AI Mode in Active Workout */
 
 .ai-mode-toggle {
   display: flex;
@@ -4032,13 +3359,13 @@ input.error:focus, select.error:focus, textarea.error:focus {
   gap: 0.5rem;
   cursor: pointer;
   font-size: 0.9rem;
-  color: var(--text-primary, #222);
+  color: var(--text-primary);
 }
 
 .ai-mode-toggle input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  accent-color: var(--primary, #4CAF50);
+  accent-color: var(--primary);
 }
 
 .ai-mode-toggle-label {
@@ -4085,14 +3412,14 @@ input.error:focus, select.error:focus, textarea.error:focus {
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary);
   margin-bottom: 0.15rem;
 }
 
 .ai-workout-stat .stat-value {
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--primary, #4CAF50);
+  color: var(--primary);
 }
 
 .ai-workout-status {
@@ -4102,26 +3429,26 @@ input.error:focus, select.error:focus, textarea.error:focus {
   gap: 0.5rem;
   margin-bottom: 0.75rem;
   font-size: 0.85rem;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary);
 }
 
 .ai-status-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--gray-400, #999);
+  background: var(--gray-400);
 }
 
 .ai-status-dot.ai-status-active {
-  background: var(--success, #4CAF50);
+  background: var(--success);
 }
 
 .ai-status-dot.ai-status-lost {
-  background: var(--danger, #f44336);
+  background: var(--danger);
 }
 
 .ai-error-text {
-  color: var(--danger, #f44336);
+  color: var(--danger);
   font-weight: 500;
   text-align: center;
   padding: 1rem;
@@ -4142,7 +3469,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .ai-permission-prompt p {
   margin: 0;
   font-size: 0.9rem;
-  color: var(--text-primary, #222);
+  color: var(--text-primary);
 }
 
 .ai-permission-prompt ul {
@@ -4150,7 +3477,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
   padding-left: 1.25rem;
   text-align: left;
   font-size: 0.85rem;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary);
 }
 
 .ai-permission-prompt li {
@@ -4171,7 +3498,7 @@ input.error:focus, select.error:focus, textarea.error:focus {
 }
 
 .ai-camera-error p {
-  color: var(--danger, #f44336);
+  color: var(--danger);
   font-weight: 500;
   margin: 0;
 }
@@ -4179,81 +3506,80 @@ input.error:focus, select.error:focus, textarea.error:focus {
 .ai-camera-error .ai-error-detail {
   font-size: 0.85rem;
   font-weight: 400;
-  color: var(--text-secondary, #666);
+  color: var(--text-secondary);
 }
 
-/* ===== DARK MODE SUPPORT ===== */
-
-/* Dark mode bottom-sheet styles */
+/* Dark mode bottom-sheet */
 html.dark .bottom-sheet {
-  background: var(--dark-card-bg, #1e1e1e);
-  border-color: var(--dark-border, #444);
+  background: var(--dark-card-bg);
+  border-color: var(--dark-border);
 }
 
 html.dark .bottom-sheet-content {
-  background: var(--dark-card-bg, #1e1e1e);
-  color: var(--white, #FFFFFF);
+  background: var(--dark-card-bg);
+  color: var(--white);
 }
 
 html.dark .bottom-sheet-header {
-  background: var(--dark-header-bg, #1f1f1f);
-  border-bottom-color: var(--dark-border, #444);
+  background: var(--dark-header-bg);
+  border-bottom-color: var(--dark-border);
 }
 
 html.dark .bottom-sheet-header h3 {
-  color: var(--white, #FFFFFF);
+  color: var(--white);
 }
 
 html.dark .bottom-sheet-footer {
-  background: var(--dark-header-bg, #1f1f1f);
-  border-top-color: var(--dark-border, #444);
+  background: var(--dark-header-bg);
+  border-top-color: var(--dark-border);
 }
 
 html.dark .checkbox-item {
-  background: var(--dark-input-bg, #2a2a2a);
-  border-color: var(--dark-border, #444);
-  color: var(--white, #FFFFFF);
+  background: var(--dark-input-bg);
+  border-color: var(--dark-border);
+  color: var(--white);
 }
 
 html.dark .filter-group h4 {
-  color: var(--white, #FFFFFF);
+  color: var(--white);
 }
 
-/* Dark mode install banner styles */
+/* Dark mode install banner */
 html.dark .install-banner {
-  background: var(--dark-header-bg, #1f1f1f);
-  border-top-color: var(--dark-accent, #42a5f5);
-  color: var(--white, #FFFFFF);
+  background: var(--dark-header-bg);
+  border-top-color: var(--dark-accent);
+  color: var(--white);
 }
 
 html.dark .install-banner a {
-  color: var(--dark-accent, #42a5f5);
+  color: var(--dark-accent);
 }
 
-/* Dark mode skills tree inline colors */
+/* Dark mode skills tree */
 html.dark .skill-tree-node.prerequisite {
-  background: var(--prereq-bg, #1565c0);
-  color: var(--white, #FFFFFF);
+  background: var(--prereq-bg);
+  color: var(--white);
 }
 
 html.dark .skill-tree-node.completed {
-  background: var(--completion-bg, #2e7d32);
-  color: var(--white, #FFFFFF);
+  background: var(--completion-bg);
+  color: var(--white);
 }
 
 html.dark .skill-tree-node.current {
-  background: var(--unlock-bg, #ef6c00);
-  color: var(--white, #FFFFFF);
+  background: var(--unlock-bg);
+  color: var(--white);
 }
 
 html.dark .skill-tree-node.locked {
-  background: var(--gray-800, #343a40);
-  color: var(--gray-300, #ced4da);
+  background: var(--gray-800);
+  color: var(--gray-300);
 }
 
 /* ============================================
-   TABLET BREAKPOINT (768px)
+   MEDIA QUERIES - Consolidated at end
    ============================================ */
+
 @media (max-width: 768px) {
   main {
     padding: 1.5rem 0.75rem;
@@ -4281,7 +3607,7 @@ html.dark .skill-tree-node.locked {
     flex-wrap: wrap;
   }
 
-  .tab-btn {
+  .progress-tabs .tab-btn {
     flex: 1 1 calc(50% - 0.25rem);
     min-width: 0;
   }
@@ -4305,329 +3631,449 @@ html.dark .skill-tree-node.locked {
   }
 }
 
+@media (max-width: 600px) {
+  .welcome-section h1 {
+    font-size: 1.5rem;
+  }
+  
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .action-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .form-input--flex {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  
+  .btn-difficulty {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  
+  .progress-tabs .tab-btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Empty state mobile */
+@media (max-width: 600px) {
+  .empty-state {
+    padding: 2rem 1rem;
+  }
+  
+  .empty-state h2 {
+    font-size: 1.25rem;
+  }
+  
+  .empty-state p {
+    font-size: 0.9rem;
+  }
+}
+
+/* Muscle diagram mobile */
+@media (max-width: 600px) {
+  .muscle-container {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .muscle-diagram-front, .muscle-diagram-back {
+    flex: none;
+    width: 100%;
+    max-width: 300px;
+    height: 350px;
+  }
+}
+
+/* Routine details mobile */
+@media (max-width: 600px) {
+  .routine-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .routine-actions {
+    justify-content: space-between;
+  }
+  
+  .muscle-container {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .muscle-diagram-front, .muscle-diagram-back {
+    flex: none;
+    width: 100%;
+    max-width: 300px;
+    height: 350px;
+  }
+}
+
+/* Skill modules mobile */
+@media (max-width: 600px) {
+  .view-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .view-actions {
+    justify-content: space-between;
+  }
+}
+
+/* Module detail mobile */
+@media (max-width: 600px) {
+  .module-detail-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+}
+
+/* Exercise form mobile */
+@media (max-width: 600px) {
+  .exercise-form-container {
+    margin: 1rem;
+    padding: 1rem;
+  }
+
+  .checkbox-group {
+    grid-template-columns: 1fr;
+  }
+
+  .button-group {
+    flex-direction: column;
+  }
+  
+  .tab-btn {
+    flex: 1;
+    text-align: center;
+  }
+}
+
+/* Exercise details mobile */
+@media (max-width: 768px) {
+  .muscle-container {
+    flex-direction: column;
+  }
+
+  .muscle-diagram-front,
+  .muscle-diagram-back {
+    flex: none;
+  }
+}
+
+/* Bottom sheet mobile */
+@media (max-width: 480px) {
+  .bottom-sheet {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+  }
+  
+  .bottom-sheet-content {
+    padding: 1rem;
+  }
+  
+  .filter-group h4 {
+    font-size: 1rem;
+  }
+  
+  .bottom-sheet-footer {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 768px) {
+  .btn-large {
+    width: 100%;
+    min-width: auto;
+  }
+}
+
 /* ============================================
-   INLINE STYLE REPLACEMENT CLASSES (CSS-008)
+   UTILITY CLASSES FOR JS-RENDERED TEMPLATES
    ============================================ */
 
-/* Progress view - stat cards */
-.stat-card--overview {
-  background: var(--card-bg, white);
-  padding: 1rem;
-  border-radius: 8px;
-  text-align: center;
+/* Spacing */
+.margin-bottom-1 {
+  margin-bottom: 1rem;
 }
 
-.stat-value {
-  font-size: 2rem;
-  font-weight: bold;
+.margin-top-1 {
+  margin-top: 1rem;
 }
 
-.stat-value--sm {
-  font-size: 1.5rem;
-  font-weight: bold;
+/* Pagination */
+.pagination-current {
+  background: var(--btn-primary);
+  color: var(--white);
+  border: 1px solid var(--btn-primary);
 }
 
-.stat-label {
+.pagination-ellipsis {
+  color: var(--gray-500);
   font-size: 0.9rem;
-  color: var(--text-secondary);
 }
 
-/* Progress tabs */
-.progress-tabs {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-  border-bottom: 2px solid var(--border-color, #dee2e6);
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.tab-content {
-  display: none;
-}
-
-.tab-content.active {
-  display: block;
-}
-
-/* Chart containers */
-.chart-container {
-  margin-bottom: 1rem;
-}
-
-.chart-container--centered {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 1rem;
-}
-
-.chart-svg {
-  max-width: 100%;
-  height: auto;
-}
-
-/* Schedule section */
-.schedule-section {
-  background: var(--card-bg, white);
-  padding: 1rem;
-  border-radius: 8px;
-  margin-top: 1rem;
-}
-
-.schedule-section h3 {
-  margin-top: 0;
-}
-
-.schedule-form {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-/* Form inputs */
-.form-input {
+/* Settings */
+.setting-select {
   padding: 0.5rem;
-  border: 1px solid var(--border-color, #dee2e6);
+  border: 1px solid var(--gray-300);
   border-radius: 4px;
+  background: var(--gray-100);
+  color: var(--text-primary);
+  min-width: 150px;
 }
 
-.form-input--flex {
-  flex: 1;
-  min-width: 200px;
-  padding: 0.5rem;
-  border: 1px solid var(--border-color, #dee2e6);
-  border-radius: 4px;
-}
-
-.form-check-label {
+.setting-toggle {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-}
-
-.form-check-input {
-  width: 18px;
-  height: 18px;
-}
-
-/* List layouts */
-.list-grid {
-  display: grid;
   gap: 0.5rem;
+  cursor: pointer;
 }
 
-.card-row {
-  background: var(--card-bg, white);
-  padding: 0.75rem;
-  border-radius: 4px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.detail-text {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.text-secondary {
-  color: var(--text-secondary);
-}
-
-.text-center {
-  text-align: center;
-}
-
-.flex-between {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.btn-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* Card section */
-.card-section {
-  margin-top: 1rem;
-  background: var(--card-bg, white);
-  padding: 1rem;
-  border-radius: 8px;
-}
-
-.stats-mini-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1rem;
-}
-
-/* Progress bars */
-.progress-bar-track {
-  height: 8px;
-  background: var(--border-color, #dee2e6);
-  border-radius: 4px;
-  margin-top: 0.5rem;
-  overflow: hidden;
-}
-
-.progress-bar-fill {
-  height: 100%;
-  background: var(--btn-view, #2196F3);
-}
-
-/* Empty state */
-.empty-state {
-  text-align: center;
-  color: var(--text-secondary);
-  padding: 2rem;
-}
-
-/* Profile view */
-.weight-performance-chart {
-  margin-top: 2rem;
-}
-
-.chart-description {
-  font-size: 0.9em;
-  color: var(--gray-600);
-  margin-top: 1rem;
-}
-
-.achievement-unlocked {
-  opacity: 0.7;
-}
-
-.potential-achievements {
-  margin-top: 1rem;
-}
-
-.achievement-pending {
-  opacity: 0.5;
-  border-left: 4px solid var(--gray-400);
-}
-
-.clear-data-btn {
-  margin-top: 0.5rem;
-}
-
-.back-to-home-btn {
-  margin-top: 2rem;
-}
-
-.quota-bar {
-  height: 8px;
-  border-radius: 4px;
-  margin-top: 0.5rem;
-}
-
-.quota-bar-danger {
-  background: var(--btn-danger, #dc3545);
-}
-
-.quota-bar-warning {
-  background: var(--warning, #ffc107);
-}
-
-.quota-bar-success {
-  background: var(--success, #28a745);
-}
-
-.quota-bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  background: white;
-}
-
-.storage-status-text {
-  font-size: 0.9em;
-  color: var(--gray-600, #6c757d);
-}
-
-.storage-critical {
-  color: var(--btn-danger, #dc3545);
-}
-
-.storage-warning {
-  color: var(--warning, #ffc107);
-}
-
-/* Skills tree view */
-.tree-filter-control {
-  flex: 1;
-  min-width: 200px;
-  padding: 0.5rem;
-  border: 1px solid var(--border-color, #dee2e6);
-  border-radius: 4px;
-}
-
-.tree-filter-select {
-  padding: 0.5rem;
-  border: 1px solid var(--border-color, #dee2e6);
-  border-radius: 4px;
-}
-
-.tree-description {
-  color: var(--text-secondary);
+.settings-section {
   margin-bottom: 2rem;
 }
 
-.legend-item.next-exercise {
-  border: 2px solid #FF9800;
-  border-radius: 50%;
-  width: 16px;
-  height: 16px;
-  position: relative;
+.setting-item {
+  padding: 1rem;
+  background: var(--white);
+  border-radius: 8px;
+  margin-bottom: 1rem;
 }
 
-.legend-next-arrow {
-  position: absolute;
-  top: -2px;
-  left: 4px;
-  font-size: 10px;
+/* Button variants */
+.btn-success {
+  background: var(--success);
+  color: var(--white);
 }
 
-.node-focused {
-  outline: 2px solid #FF9800;
-  outline-offset: 2px;
+.btn-success:hover {
+  background: var(--success-dark);
 }
 
-/* Builder view */
-.scrollable-exercise-list {
-  margin-top: 2rem;
-  max-height: 350px;
-  overflow-y: auto;
-  padding-right: 0.5rem;
+.btn-warning {
+  background: var(--warning);
+  color: var(--gray-900);
 }
 
-/* Utility classes */
-.hidden {
-  display: none;
+.btn-warning:hover {
+  background: var(--warning-dark);
 }
 
-.ai-error-detail {
-  font-size: 12px;
-  color: #aaa;
-  margin: 10px 0;
+.btn-accent {
+  background: var(--accent);
+  color: var(--white);
 }
 
-.set-duration-value {
-  font-size: var(--font-size-base);
-  font-weight: bold;
+.btn-accent:hover {
+  background: var(--secondary);
 }
 
-/* Screen reader only - visually hidden but accessible */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.btn-icon {
+  padding: 0.5rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+.btn-icon:hover {
+  background: var(--gray-200);
+}
+
+.btn-small {
+  padding: 0.4em 0.8em;
+  font-size: 0.9rem;
+}
+
+/* Layout */
+.full-width {
+  width: 100%;
+}
+
+/* Search */
+.search-box {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--gray-300);
+  border-radius: 20px;
+  background: var(--white);
+  width: 100%;
+  max-width: 400px;
+}
+
+.logo-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Difficulty tags */
+.difficulty-tag {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.difficulty-tag.beginner {
+  background: var(--diff-beginner-bg);
+  color: var(--diff-beginner-text);
+}
+
+.difficulty-tag.intermediate {
+  background: var(--diff-intermediate-bg);
+  color: var(--diff-intermediate-text);
+}
+
+.difficulty-tag.advanced {
+  background: var(--diff-advanced-bg);
+  color: var(--diff-advanced-text);
+}
+
+/* Media */
+.img-thumb {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.media-video {
+  width: 100%;
+  border-radius: 8px;
+  background: #000;
+}
+
+/* Form grids */
+.form-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-grid.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.form-grid.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Exercise cards */
+.exercise-card-beginner {
+  border-left: 4px solid var(--diff-beginner);
+}
+
+.exercise-card-intermediate {
+  border-left: 4px solid var(--diff-intermediate);
+}
+
+.exercise-card-advanced {
+  border-left: 4px solid var(--diff-advanced);
+}
+
+/* Volume/stats */
+.volume-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.volume-stats span {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+/* Builder */
+.builder-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* HIIT */
+.hiit-round {
+  background: var(--hiit-bg);
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+}
+
+/* ============================================
+   PRINT STYLES
+   ============================================ */
+
+@media print {
+  /* Hide non-essential elements */
+  header,
+  nav,
+  .locale-toggle,
+  .install-banner,
+  .spinner-overlay,
+  .app-toast,
+  .confirm-modal-overlay,
+  .bottom-sheet-overlay,
+  .bottom-sheet,
+  .btn,
+  button,
+  [role="button"] {
+    display: none !important;
+  }
+
+  /* Ensure readable text */
+  body {
+    background: white !important;
+    color: black !important;
+    font-size: 12pt;
+  }
+
+  /* Print-friendly cards */
+  .card,
+  .exercise-card,
+  .workout-card,
+  .routine-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #ddd;
+  }
+
+  /* Print links */
+  a {
+    text-decoration: underline;
+    color: black;
+  }
+
+  /* Optimize layout */
+  main {
+    max-width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+
+  /* Single column for printing */
+  .grid-2,
+  .stats-grid,
+  .action-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Page breaks */
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+    page-break-inside: avoid;
+  }
+
+  .card,
+  .empty-state,
+  .workout-item {
+    page-break-inside: avoid;
+  }
 }
