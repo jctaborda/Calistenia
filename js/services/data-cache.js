@@ -44,7 +44,7 @@ function getInitLock() {
   if (cacheInitializationPromise === null) {
     cacheInitializationPromise = (async () => {
       try {
-        await initializeDataCacheInternal();
+        return await initializeDataCacheInternal();
       } finally {
         cacheInitializationPromise = null;
       }
@@ -94,11 +94,39 @@ async function initializeDataCacheInternal() {
         dataVersion: existingDataVersion
       };
       
-      // Preserve user-added exercises (they're in IndexedDB but not in data.json)
-      const data = await fetchLocaleData();
-      const existingMap = new Map();
-      existingExercises.forEach(ex => existingMap.set(String(ex.id), ex));
+      // Try to fetch fresh data in background but don't fail if network is unavailable
+      fetchLocaleData()
+        .then(data => {
+          // Preserve user-added exercises (they're in IndexedDB but not in data.json)
+          const existingMap = new Map();
+          existingExercises.forEach(ex => existingMap.set(String(ex.id), ex));
+          
+          const mergedExercises = [...(data.exercises || [])];
+          const existingIds = new Set(mergedExercises.map(e => String(e.id)));
+          existingExercises.forEach(ex => {
+            if (!existingIds.has(String(ex.id))) {
+              mergedExercises.push(ex);
+            }
+          });
+          
+          cachedDataFile.exercises = mergedExercises;
+          console.log('[DataCache] Updated from network in background');
+        })
+        .catch(error => {
+          // Network unavailable but we have cached data - that's ok
+          console.log('[DataCache] Running offline with cached data');
+        });
       
+      cacheInitialized = true;
+      console.log('[DataCache] Loaded from IndexedDB (offline mode)');
+      return true;
+    }
+    
+    // Step 2: If no cached data, fetch from network (first time or after clear)
+    try {
+      const data = await fetchLocaleData();
+      
+      // Preserve existing user-added exercises before replacing reference data
       const mergedExercises = [...(data.exercises || [])];
       const existingIds = new Set(mergedExercises.map(e => String(e.id)));
       existingExercises.forEach(ex => {
@@ -107,55 +135,60 @@ async function initializeDataCacheInternal() {
         }
       });
       
-      cachedDataFile.exercises = mergedExercises;
-      cacheInitialized = true;
-      console.log('[DataCache] Loaded from IndexedDB (offline mode)');
-      return true;
-    }
-    
-    // Step 2: If no cached data, fetch from network (first time or after clear)
-    const data = await fetchLocaleData();
-    
-    // Preserve existing user-added exercises before replacing reference data
-    const mergedExercises = [...(data.exercises || [])];
-    const existingIds = new Set(mergedExercises.map(e => String(e.id)));
-    existingExercises.forEach(ex => {
-      if (!existingIds.has(String(ex.id))) {
-        mergedExercises.push(ex);
+      // Store merged exercises in IndexedDB
+      if (mergedExercises.length > 0) {
+        await db.storeExercises(mergedExercises);
       }
-    });
-    
-    // Store merged exercises in IndexedDB
-    if (mergedExercises.length > 0) {
-      await db.storeExercises(mergedExercises);
+      
+      // Store reference data (categories, equipment, etc.)
+      if (data.categories && Array.isArray(data.categories)) {
+        await storeCategories(data.categories);
+      }
+      if (data.equipment && Array.isArray(data.equipment)) {
+        await storeEquipment(data.equipment);
+      }
+      if (data.muscles && Array.isArray(data.muscles)) {
+        await storeMuscles(data.muscles);
+      }
+      if (data.difficulties && Array.isArray(data.difficulties)) {
+        await storeDifficulties(data.difficulties);
+      }
+      if (data.routines && Array.isArray(data.routines)) {
+        await storeRoutines(data.routines);
+      }
+      if (data.dataVersion) {
+        await storeDataVersion(data.dataVersion);
+      }
+      
+      // Keep the parsed data in memory for individual load functions
+      cachedDataFile = data;
+      
+      cacheInitialized = true;
+      console.log('[DataCache] Loaded from network and stored in IndexedDB');
+      return true;
+    } catch (networkError) {
+      // Network failed but we might have partial data
+      console.warn('[DataCache] Network failed, checking for partial data:', networkError);
+      
+      // If we have any exercises from IndexedDB, consider it a success
+      if (existingExercises.length > 0) {
+        cachedDataFile = {
+          exercises: existingExercises,
+          routines: existingRoutines,
+          categories: existingCategories,
+          equipment: existingEquipment,
+          muscles: existingMuscles,
+          difficulties: existingDifficulties,
+          dataVersion: existingDataVersion
+        };
+        cacheInitialized = true;
+        console.log('[DataCache] Using partial cached data from IndexedDB');
+        return true;
+      }
+      
+      // No cached data and network failed - show error and return false
+      throw networkError;
     }
-    
-    // Store reference data (categories, equipment, etc.)
-    if (data.categories && Array.isArray(data.categories)) {
-      await storeCategories(data.categories);
-    }
-    if (data.equipment && Array.isArray(data.equipment)) {
-      await storeEquipment(data.equipment);
-    }
-    if (data.muscles && Array.isArray(data.muscles)) {
-      await storeMuscles(data.muscles);
-    }
-    if (data.difficulties && Array.isArray(data.difficulties)) {
-      await storeDifficulties(data.difficulties);
-    }
-    if (data.routines && Array.isArray(data.routines)) {
-      await storeRoutines(data.routines);
-    }
-    if (data.dataVersion) {
-      await storeDataVersion(data.dataVersion);
-    }
-    
-    // Keep the parsed data in memory for individual load functions
-    cachedDataFile = data;
-    
-    cacheInitialized = true;
-    console.log('[DataCache] Loaded from network and stored in IndexedDB');
-    return true;
   } catch (error) {
     console.error('Error initializing data cache:', error);
     show('Failed to initialize data cache. Some features may not work correctly.', 'error');
@@ -250,6 +283,34 @@ export async function syncDataCache() {
   } catch (error) {
     console.error('Error syncing data cache:', error);
     show('Failed to sync data cache. Please try again.', 'error');
+    return false;
+  }
+}
+
+// Load data from cache and update state
+export async function loadDataToState() {
+  try {
+    const { updateState } = await import('./state.js');
+    
+    const exercises = await exercisesLoad();
+    const routines = await routinesLoad();
+    const categories = await categoriesLoad();
+    const equipment = await equipmentLoad();
+    const muscles = await musclesLoad();
+    const difficulties = await difficultiesLoad();
+    
+    updateState({
+      exercises,
+      routines,
+      categories,
+      equipment,
+      muscles,
+      difficulties
+    });
+    
+    return true;
+  } catch (error) {
+    console.error('Error loading data to state:', error);
     return false;
   }
 }

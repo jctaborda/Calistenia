@@ -131,6 +131,13 @@ export function initializeState() {
     difficulties: [],
     modules: [],
     aiConfigs: [],
+    user: {
+      name: 'User',
+      email: null,
+      onboardingCompleted: false,
+      autoAdvanceAfterRest: true,
+      restTimerColorMode: 'both',
+    },
     settings: {
       units: 'metric', // 'metric' or 'imperial'
       notifications: {

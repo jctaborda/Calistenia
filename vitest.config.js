@@ -3,7 +3,7 @@ export default {
     globals: true,
     environment: 'jsdom',
     include: ['tests/**/*.test.js'],
-    exclude: ['node_modules', 'tests/mocks/**'],
+    exclude: ['node_modules', 'tests/mocks/**', 'tests/e2e/**'],
     setupFiles: ['./tests/setup.js'],
     mockReset: true,
     clearMocks: true,

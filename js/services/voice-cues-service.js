@@ -6,8 +6,9 @@ import { getLocale, t } from '../i18n.js';
 import { getState } from './state.js';
 
 export class VoiceCuesService {
-  constructor() {
-    this.synth = window.speechSynthesis;
+  constructor(synth = null) {
+    // Accept speechSynthesis as dependency for testability, or use global
+    this._synth = synth;
     this.isInitialized = false;
     this.isSpeaking = false;
     this.voiceEnabled = false;
@@ -17,10 +18,27 @@ export class VoiceCuesService {
   }
 
   /**
+   * Get speechSynthesis instance (lazy access for testability)
+   * @returns {SpeechSynthesis|null}
+   */
+  get synth() {
+    // If explicitly set to null (no synth), return null
+    if (this._synth === null) {
+      return null;
+    }
+    // If not set, try to get from window
+    if (this._synth === undefined) {
+      this._synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+    }
+    return this._synth;
+  }
+
+  /**
    * Initialize voice cues service
    * @returns {boolean} Whether voice synthesis is supported
    */
   initialize() {
+    // Check if synth is available
     if (!this.synth) {
       console.warn('Web Speech API not supported in this browser');
       return false;
