@@ -140,7 +140,7 @@ async function initializeApp() {
 
   // Register Service Worker and handle messages
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch((err) => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
       console.warn('[SW] Registration failed:', err);
     });
 
@@ -475,7 +475,7 @@ async function router() {
 
   try {
     // Module admin routes (use direct functions, not lazy-loaded views)
-    if (hash === '#exercise-form') {
+    if (hash === '#exercise-form' || hash.startsWith('#exercise-form?')) {
       await renderExerciseForm();
       return;
     }

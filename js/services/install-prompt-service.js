@@ -3,6 +3,8 @@
  * Manages beforeinstallprompt events and tracks install analytics
  */
 
+import { logger } from '../utils/logger.js';
+
 const INSTALL_PROMPT_STORAGE_KEY = 'pwa_install_prompt_shown';
 const INSTALL_EVENT_STORAGE_KEY = 'pwa_install_event';
 const ENGAGEMENT_THRESHOLD = 3; // Number of visits before showing install prompt

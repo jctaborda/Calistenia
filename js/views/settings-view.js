@@ -332,9 +332,13 @@ function handleSettingToggle(e, main) {
   if (Object.keys(updates).length > 0) {
     updateState(updates);
 
-    // Request notification permission when enabling notifications
-    if (settingPath === 'notifications' && toggle.checked) {
-      notificationService.requestPermission();
+    // Request notification permission from this user gesture when enabling
+    // notifications or reminders (requestPermission is a no-op if already set).
+    if (
+      toggle.checked &&
+      ['notifications', 'workout-reminders', 'achievements'].includes(settingPath)
+    ) {
+      Promise.resolve(notificationService.requestPermission()).catch(() => {});
     }
 
     const settingName = toggle.parentElement.querySelector('span')?.textContent || settingPath;

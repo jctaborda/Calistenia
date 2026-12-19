@@ -39,17 +39,11 @@ export async function loadExercises() {
 
 export async function saveExercises(exercises) {
   try {
-    // Import validation service for sanitization
-    const validationService = await import('./validation.js');
-
-    // Sanitize all user-generated content before saving to prevent XSS
-    const sanitizedExercises = Array.isArray(exercises)
-      ? exercises.map((exercise) => validationService.ValidationService.sanitizeExercise(exercise))
-      : exercises;
-
-    if (!Array.isArray(sanitizedExercises)) {
-      await putExercise(sanitizedExercises);
-      refreshCachedExercises([sanitizedExercises]);
+    // Persist raw user data: views escape values when rendering, so encoding
+    // here would corrupt data and double-escape it on every edit.
+    if (!Array.isArray(exercises)) {
+      await putExercise(exercises);
+      refreshCachedExercises([exercises]);
       return { success: true, message: 'Saved to IndexedDB' };
     }
 
@@ -57,9 +51,9 @@ export async function saveExercises(exercises) {
     // of clearing and rewriting the entire store on every edit.
     const existing = await exercisesLoad();
     const existingById = new Map(existing.map((ex) => [String(ex.id), ex]));
-    const nextIds = new Set(sanitizedExercises.map((ex) => String(ex.id)));
+    const nextIds = new Set(exercises.map((ex) => String(ex.id)));
 
-    const toPut = sanitizedExercises.filter((ex) => {
+    const toPut = exercises.filter((ex) => {
       const previous = existingById.get(String(ex.id));
       return !previous || JSON.stringify(previous) !== JSON.stringify(ex);
     });
@@ -71,7 +65,7 @@ export async function saveExercises(exercises) {
     ]);
 
     // Keep shared data-cache snapshot in sync
-    refreshCachedExercises(sanitizedExercises);
+    refreshCachedExercises(exercises);
 
     return { success: true, message: 'Saved to IndexedDB' };
   } catch (error) {

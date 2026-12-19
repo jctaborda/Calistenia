@@ -4,6 +4,52 @@
 
 import { t } from '../i18n.js';
 
+let waitingWorker = null;
+let updateRequested = false;
+let reloaded = false;
+
+function reloadPageOnce() {
+  if (reloaded) return;
+  reloaded = true;
+  window.location.reload();
+}
+
+/**
+ * Ask the waiting worker to activate, then reload once it takes control.
+ */
+function activateWaitingWorker() {
+  if (updateRequested) return;
+  updateRequested = true;
+
+  const sendSkipWaiting = (worker) => {
+    if (!worker) {
+      reloadPageOnce();
+      return;
+    }
+    worker.postMessage({ type: 'SKIP_WAITING' });
+    // Fallback in case controllerchange is not delivered.
+    setTimeout(reloadPageOnce, 3000);
+  };
+
+  if (waitingWorker) {
+    sendSkipWaiting(waitingWorker);
+    return;
+  }
+
+  if (navigator.serviceWorker?.getRegistration) {
+    navigator.serviceWorker
+      .getRegistration()
+      .then((registration) => {
+        const worker = registration?.waiting;
+        if (worker) waitingWorker = worker;
+        sendSkipWaiting(worker);
+      })
+      .catch(() => reloadPageOnce());
+  } else {
+    reloadPageOnce();
+  }
+}
+
 /**
  * Show the update banner
  */
@@ -50,8 +96,7 @@ export function showUpdateBanner() {
   const reloadBtn = banner.querySelector('#update-banner-reload');
   if (reloadBtn) {
     reloadBtn.addEventListener('click', () => {
-      // Reload the page immediately
-      window.location.reload();
+      activateWaitingWorker();
     });
   }
 
@@ -84,6 +129,7 @@ function watchInstallingWorker(worker) {
     // Show the banner only once the new worker is installed and an existing
     // controller is active (i.e. this is an update, not a first install).
     if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+      waitingWorker = worker;
       showUpdateBanner();
     }
   };
@@ -99,11 +145,16 @@ function watchRegistration(registration) {
 
   // A waiting worker may already exist from a previous visit.
   if (registration.waiting && navigator.serviceWorker.controller) {
+    waitingWorker = registration.waiting;
     showUpdateBanner();
   }
 
   registration.addEventListener('updatefound', () => {
     watchInstallingWorker(registration.installing);
+    if (registration.waiting && navigator.serviceWorker.controller) {
+      waitingWorker = registration.waiting;
+      showUpdateBanner();
+    }
   });
 
   // Handle the case where a worker is already installing when attached.
@@ -114,6 +165,10 @@ function watchRegistration(registration) {
 
 export function setupSWUpdateListeners() {
   if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (updateRequested) reloadPageOnce();
+    });
+
     // Listen for the active registration's update lifecycle. `updatefound`
     // fires on the ServiceWorkerRegistration, not on navigator.serviceWorker.
     navigator.serviceWorker.ready.then(watchRegistration).catch(() => {});

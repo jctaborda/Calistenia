@@ -3,9 +3,30 @@
 
 // Use build-time version if available, otherwise generate dynamically
 // This is injected by scripts/update-sw-version.js during build
-const VERSION = 'commit-11dd97a-20260815-2039';
+const VERSION = 'commit-9123753-20261219-1428';
 const CACHE_NAME = `calisthenics-app-${VERSION}`;
 const MAX_CACHES_TO_KEEP = 2; // Keep the current + previous cache version
+
+// Resolve app-shell paths against the SW scope so the app also works when
+// hosted under a subpath (e.g. https://example.com/calis4/).
+function getScopeUrl() {
+  try {
+    if (self.registration && typeof self.registration.scope === 'string' && self.registration.scope) {
+      return self.registration.scope;
+    }
+    if (typeof self.location !== 'undefined' && self.location && self.location.href) {
+      return new URL('./', self.location.href).href;
+    }
+  } catch {
+    // Fall through to the root fallback below
+  }
+  return 'https://localhost/';
+}
+
+function resolveAppUrl(path) {
+  const relative = String(path).replace(/^\/+/, '');
+  return new URL(relative, getScopeUrl()).href;
+}
 
 // Build list of app shell resources to cache
 const APP_SHELL = [
@@ -42,6 +63,9 @@ const APP_SHELL = [
   '/js/services/image-service.js',
   '/js/services/warmup-generator-service.js',
   '/js/services/ai-config-service.js',
+  '/js/services/mediapipe-hands-service.js',
+  '/js/services/migration-service.js',
+  '/js/services/state-migration-service.js',
   '/js/services/ai-form-service.js',
   '/js/services/workout-timer-service.js',
   '/js/services/workout-modals-service.js',
@@ -51,6 +75,7 @@ const APP_SHELL = [
   '/js/services/exercise-suggestion-service.js',
   // Utils
   '/js/utils/helpers.js',
+  '/js/utils/theme.js',
   '/js/utils/array.js',
   '/js/utils/dom-optimizer.js',
   '/js/utils/html-helpers.js',
@@ -191,83 +216,34 @@ const APP_SHELL = [
   '/assets/images/exercises/Tricep Dip.jpg',
   '/assets/images/exercises/Weighted Dip.jpg',
   '/assets/images/exercises/Wide Push-Up.jpg',
-  // Exercise video GIFs
-  '/assets/videos/exercises/Ab Rollout.gif',
-  '/assets/videos/exercises/Archer Pull-Up.gif',
-  '/assets/videos/exercises/Archer Push-Up.gif',
-  '/assets/videos/exercises/Assisted Pull-Up.gif',
-  '/assets/videos/exercises/Back Lever.gif',
-  '/assets/videos/exercises/Bear Crawl.gif',
-  '/assets/videos/exercises/Bench Dip.gif',
-  '/assets/videos/exercises/Burpee.gif',
-  '/assets/videos/exercises/Chin-Up.gif',
-  '/assets/videos/exercises/Clap Push-Up.gif',
-  '/assets/videos/exercises/Close-Grip Push-Up.gif',
-  '/assets/videos/exercises/Crunch.gif',
-  '/assets/videos/exercises/Dead Bug.gif',
-  '/assets/videos/exercises/Decline Push-Up.gif',
-  '/assets/videos/exercises/Diamond Push-Up.gif',
-  '/assets/videos/exercises/Front Lever.gif',
-  '/assets/videos/exercises/Glute-Ham Raise.gif',
-  '/assets/videos/exercises/Handstand Push-Up.gif',
-  '/assets/videos/exercises/Handstand.gif',
-  '/assets/videos/exercises/Hanging Knee Raise.gif',
-  '/assets/videos/exercises/Hanging Leg Raise.gif',
-  '/assets/videos/exercises/Incline Push-Up.gif',
-  '/assets/videos/exercises/Jump Squat.gif',
-  '/assets/videos/exercises/Korean Dip.gif',
-  '/assets/videos/exercises/Leg Raise.gif',
-  '/assets/videos/exercises/Mountain Climber.gif',
-  '/assets/videos/exercises/Muscle-Up.gif',
-  '/assets/videos/exercises/One-Arm Chin-Up.gif',
-  '/assets/videos/exercises/Plank Knee to Elbow.gif',
-  '/assets/videos/exercises/Plank.gif',
-  '/assets/videos/exercises/Plyo Push-Up.gif',
-  '/assets/videos/exercises/Pull-Up.gif',
-  '/assets/videos/exercises/Push-Up.gif',
-  '/assets/videos/exercises/Ring Dip.gif',
-  '/assets/videos/exercises/Ring Row.gif',
-  '/assets/videos/exercises/Russian Twist.gif',
-  '/assets/videos/exercises/Shoulder Tap.gif',
-  '/assets/videos/exercises/Skin the Cat.gif',
-  '/assets/videos/exercises/Straddle Planche.gif',
-  '/assets/videos/exercises/Tricep Dip.gif',
-  '/assets/videos/exercises/Weighted Dip.gif',
-  '/assets/videos/exercises/Wide Push-Up.gif',
 ];
 
 // Install event: cache app shell resources
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
+      const cache = await caches.open(CACHE_NAME);
       try {
-        const cache = await caches.open(CACHE_NAME);
-
-        // Cache all app shell resources with error handling for each
-        await Promise.allSettled(
-          APP_SHELL.map((url) =>
-            fetch(url)
-              .then((response) => {
-                if (response.ok) {
-                  return cache.put(url, response.clone());
-                }
-                throw new Error(`Failed to cache: ${url} (status: ${response.status})`);
-              })
-              .catch((error) => {
-                console.warn(`[Service Worker] Warning: Could not cache ${url}:`, error.message);
-                // Don't fail install for missing resources - just warn
-              })
-          )
+        // Every shell resource must be available; otherwise fail the install so
+        // a missing/drifted path cannot silently produce a broken offline shell.
+        await Promise.all(
+          APP_SHELL.map(async (path) => {
+            const url = resolveAppUrl(path);
+            const response = await fetch(url, { cache: 'reload' });
+            if (!response.ok) {
+              throw new Error(`Failed to cache: ${path} (status: ${response.status})`);
+            }
+            await cache.put(url, response.clone());
+          })
         );
-
-        // Activate the new service worker so it can take control of clients
-        // on the next page load. The main.js update flow also provides a
-        // manual "update and reload" prompt that uses postMessage(SKIP_WAITING).
-        self.skipWaiting();
       } catch (error) {
         console.error('[Service Worker] Failed to cache app shell:', error);
+        // Never leave a partially populated current-version cache behind.
+        await caches.delete(CACHE_NAME).catch(() => {});
         throw error;
       }
+      // Do not call skipWaiting() here: the page shows an update banner and
+      // sends SKIP_WAITING only after the user confirms the reload.
     })()
   );
 });
@@ -289,99 +265,95 @@ self.addEventListener('fetch', (event) => {
         return fetch(request);
       }
 
-      // MediaPipe assets: serve from cache when available (precached or
-      // previously fetched), falling back to the network.
-      if (url.pathname.includes('/assets/mediapipe/')) {
-        const cachedMedia = await caches.match(request);
-        if (cachedMedia) {
-          return cachedMedia;
-        }
-        const mediaResponse = await fetch(request);
-        if (mediaResponse.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(request, mediaResponse.clone());
-        }
-        return mediaResponse;
-      }
-
+      let cache;
       try {
-        // Strategy 1: HTML and CSS -> Cache-first
-        if (request.destination === 'document' || request.destination === 'style') {
-          const cached = await caches.match(request);
-          if (cached) {
-            return cached;
-          }
-          const network = await fetch(request);
+        // Always serve/match from the current version cache only. Searching
+        // all caches can return a stale asset from an older SW generation.
+        cache = await caches.open(CACHE_NAME);
+
+        const cacheFirst = async (req, options) => {
+          const cached = await cache.match(req, options);
+          if (cached) return cached;
+          const network = await fetch(req);
           if (network.ok) {
-            const cache = await caches.open(CACHE_NAME);
-            cache.put(request, network.clone());
+            await cache.put(req, network.clone());
           }
           return network;
+        };
+
+        const networkFirst = async (req, options, fallbackUrl) => {
+          try {
+            const network = await fetch(req);
+            if (network.ok) {
+              await cache.put(req, network.clone());
+            }
+            return network;
+          } catch (networkError) {
+            const cached = await cache.match(req, options);
+            if (cached) return cached;
+            if (fallbackUrl) {
+              const fallback = await cache.match(fallbackUrl);
+              if (fallback) return fallback;
+            }
+            throw networkError;
+          }
+        };
+
+        // MediaPipe assets: cache-first from the current version cache.
+        if (url.pathname.includes('/assets/mediapipe/')) {
+          return await cacheFirst(request);
         }
 
-        // Strategy 2: JS modules -> Network-first (fetched fresh each time to
-        // avoid stale code). The fresh response IS cached afterwards so modules
-        // still work offline; the network is simply the primary source.
+        // HTML, CSS and manifest: revalidate online, fall back to cache offline.
+        if (
+          request.destination === 'document' ||
+          request.destination === 'style' ||
+          request.destination === 'manifest' ||
+          url.pathname.endsWith('/manifest.json')
+        ) {
+          return await networkFirst(
+            request,
+            {},
+            request.mode === 'navigate' ? resolveAppUrl('index.html') : null
+          );
+        }
+
+        // JS modules: cache-first from the versioned shell cache so the shell
+        // is stable and fast offline. A new SW version refreshes this cache.
         if (request.destination === 'script') {
-          const network = await fetch(request);
-          if (network.ok) {
-            const cache = await caches.open(CACHE_NAME);
-            cache.put(request, network.clone());
-          }
-          return network;
+          return await cacheFirst(request);
         }
 
-        // Strategy 3: Images and fonts -> Cache-first
-        if (request.destination === 'image' || request.destination === 'font') {
-          const cached = await caches.match(request);
-          if (cached) {
-            return cached;
-          }
-          const network = await fetch(request);
-          if (network.ok) {
-            const cache = await caches.open(CACHE_NAME);
-            cache.put(request, network.clone());
-          }
-          return network;
+        // Images, fonts and video: cache-first, populated on first use.
+        if (
+          request.destination === 'image' ||
+          request.destination === 'font' ||
+          request.destination === 'video'
+        ) {
+          return await cacheFirst(request);
         }
 
-        // Strategy 4: Data JSON files -> Cache-first with network fallback
-        // App will read from IndexedDB, but SW caches files for offline access
+        // Data JSON files: network-first with cache fallback. ignoreSearch lets
+        // cache-busting requests such as data.json?t=123 still work offline
+        // against the precached queryless copy.
         if (isDataJson(request)) {
-          const cached = await caches.match(request);
-          if (cached) {
-            return cached;
-          }
-          return fetch(request);
+          return await networkFirst(request, { ignoreSearch: true });
         }
 
-        // Strategy 5: Everything else -> Network-first with cache fallback
-        const networkResponse = await fetch(request);
-
-        // If successful, update cache with fresh response
-        if (networkResponse.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(request, networkResponse.clone());
-        }
-
-        return networkResponse;
+        // Everything else -> network-first with cache fallback.
+        return await networkFirst(request);
       } catch (error) {
-        // Network failed, try to serve from cache
-        const cachedResponse = await caches.match(request);
+        // Network failed; try the current version cache.
+        if (typeof cache !== 'undefined') {
+          const cachedResponse = await cache.match(request, { ignoreSearch: true });
+          if (cachedResponse) return cachedResponse;
 
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-
-        // For navigation requests, return fallback
-        if (request.mode === 'navigate') {
-          const fallbackResponse = await caches.match('/index.html');
-          if (fallbackResponse) {
-            return fallbackResponse;
+          if (request.mode === 'navigate') {
+            const fallbackResponse = await cache.match(resolveAppUrl('index.html'));
+            if (fallbackResponse) return fallbackResponse;
           }
         }
 
-        // Return offline error
         return new Response('Offline - Resource not available', {
           status: 503,
           statusText: 'Service Unavailable',
@@ -399,7 +371,11 @@ self.addEventListener('fetch', (event) => {
  * These are cached for offline access but app reads from IndexedDB
  */
 function isDataJson(request) {
-  return /\/data\/(data|skill-modules).*\.json$/.test(request.url);
+  try {
+    return /\/data\/[^/]+\.json$/.test(new URL(request.url).pathname);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -549,8 +525,8 @@ self.addEventListener('message', (event) => {
 
     const options = {
       body: content.body,
-      icon: 'assets/icons/favicon-192x192.png',
-      badge: 'assets/icons/favicon-32x32.png',
+      icon: resolveAppUrl('assets/icons/favicon-192x192.png'),
+      badge: resolveAppUrl('assets/icons/favicon-32x32.png'),
       tag: tag,
       requireInteraction: false,
       data: content.data,
@@ -675,8 +651,8 @@ self.addEventListener('push', (event) => {
 
       const options = {
         body: payload?.body || 'New workout reminder!',
-        icon: 'assets/icons/favicon-192x192.png',
-        badge: 'assets/icons/favicon-32x32.png',
+        icon: resolveAppUrl('assets/icons/favicon-192x192.png'),
+        badge: resolveAppUrl('assets/icons/favicon-32x32.png'),
         tag: 'workout-reminder',
         requireInteraction: false,
       };
@@ -706,6 +682,8 @@ self.addEventListener('notificationclick', (event) => {
         targetHash = `#routine-details/routine/${notificationData.routineId}`;
       }
 
+      const targetUrl = resolveAppUrl('index.html') + targetHash;
+
       // Open app to appropriate page based on notification type
       if (clients.length > 0) {
         const client = clients.find((c) => c.url.includes('index.html')) || clients[0];
@@ -713,13 +691,12 @@ self.addEventListener('notificationclick', (event) => {
 
         // Navigate to the appropriate hash
         if (typeof client.navigate === 'function') {
-          client.navigate(targetHash);
+          client.navigate(targetUrl);
         } else {
           await client.postMessage({ type: 'NAVIGATE', hash: targetHash });
         }
       } else {
-        // Use full URL instead of hash fragment
-        self.clients.openWindow('/index.html' + targetHash);
+        self.clients.openWindow(targetUrl);
       }
     })()
   );

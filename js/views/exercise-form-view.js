@@ -9,27 +9,28 @@ import { escapeHtml } from '../utils/html-helpers.js';
 export async function renderExerciseForm(editId) {
   const app = document.getElementById('app');
 
-  // Check sessionStorage for edit ID first (from click handler), then URL params or hash
-  const editIdFromSession = sessionStorage.getItem('editingExerciseId');
+  // Prefer explicit route params so editing works even when sessionStorage is
+  // unavailable (private mode, disabled storage, etc.).
+  let editIdFromSession = null;
+  try {
+    editIdFromSession = sessionStorage.getItem('editingExerciseId');
+    if (editIdFromSession) sessionStorage.removeItem('editingExerciseId');
+  } catch {
+    editIdFromSession = null;
+  }
+
   const urlParams = new URLSearchParams(window.location.search);
   const editIdParam = urlParams.get('edit');
 
-  // Also check if hash contains edit parameter like #exercise-form?edit=5
-  let actualEditId;
-  if (editId) {
-    actualEditId = editId;
-  } else if (editIdFromSession) {
-    actualEditId = editIdFromSession;
-  } else if (editIdParam) {
-    actualEditId = editIdParam;
-  } else {
-    // Check hash for ?edit= parameter
-    const hashParts = window.location.hash.split('?');
-    if (hashParts.length > 1) {
-      const searchParams = new URLSearchParams(hashParts[1]);
-      actualEditId = searchParams.get('edit');
-    }
+  // Check hash for ?edit= parameter like #exercise-form?edit=5
+  let editIdFromHash = null;
+  const hashParts = window.location.hash.split('?');
+  if (hashParts.length > 1) {
+    const searchParams = new URLSearchParams(hashParts[1]);
+    editIdFromHash = searchParams.get('edit');
   }
+
+  const actualEditId = editId || editIdParam || editIdFromHash || editIdFromSession || undefined;
 
   const isEditing = !!actualEditId;
 
@@ -72,12 +73,12 @@ function getFormHTML(isEditing, editId) {
 
         <div class="form-group">
           <label for="description">${t('exercise.details.description')}</label>
-          <textarea id="description" name="description" required maxlength="2000" placeholder="${t('exercise_form.description_placeholder')}"></textarea>
+          <textarea id="description" name="description" maxlength="2000" placeholder="${t('exercise_form.description_placeholder')}"></textarea>
         </div>
 
         <div class="form-group">
           <label for="skill">${t('builder.category')}</label>
-          <input type="text" id="skill" name="skill" required minlength="2" maxlength="100" placeholder="${t('exercise_form.skill_placeholder')}">
+          <input type="text" id="skill" name="skill" required maxlength="100" placeholder="${t('exercise_form.skill_placeholder')}">
         </div>
 
         <div class="form-group">

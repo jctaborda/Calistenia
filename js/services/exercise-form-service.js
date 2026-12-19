@@ -26,9 +26,8 @@ export async function initExerciseForm(editId, setStateFn) {
 
   let editingExerciseId = null;
 
-  // Dynamic list management counters
-  let formCueItems = 0;
-  let mistakeItems = 0;
+  // Shared counter so dynamic list rows always get document-unique IDs.
+  let dynamicItemCounter = 0;
 
   // Setup event listeners
   setupFormListeners(setStateFn);
@@ -38,7 +37,6 @@ export async function initExerciseForm(editId, setStateFn) {
 
   // If editing, load the exercise and populate the form
   if (editId) {
-    sessionStorage.removeItem('editingExerciseId');
     await loadExerciseForEditById(editId);
   }
 
@@ -198,30 +196,10 @@ export async function initExerciseForm(editId, setStateFn) {
       }
 
       if (!exercise) {
-        // Step 4: Load from data.json file (fallback)
-        const { getDataFilename } = await import('./data-cache.js');
-        const filename = getDataFilename();
-        const resp = await fetch(filename);
-        if (resp.ok) {
-          const data = await resp.json();
-          exercise = data.exercises?.find(
-            (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId)
-          );
-          if (exercise) {
-            const idx = references.exercises.findIndex(
-              (e) => String(e.id) === String(exercise.id) || Number(e.id) === Number(exercise.id)
-            );
-            if (idx === -1) references.exercises.push(exercise);
-            else references.exercises[idx] = exercise;
-          }
-        }
-      }
-
-      if (!exercise) {
         logger.error(
           '[ExerciseForm] Could not find exercise with ID:',
           exerciseId,
-          'in IndexedDB or data.json'
+          'in cached data or IndexedDB'
         );
         throw new Error(t('exercise_form.exercise_not_found'));
       }
@@ -279,11 +257,11 @@ export async function initExerciseForm(editId, setStateFn) {
 
       // Load formCues dynamic list
       const formCues = Array.isArray(exercise.formCues) ? exercise.formCues : [];
-      formCueItems = loadDynamicList('formCuesContainer', formCueItems, formCues);
+      loadDynamicList('formCuesContainer', formCues);
 
       // Load commonMistakes dynamic list
       const mistakes = Array.isArray(exercise.commonMistakes) ? exercise.commonMistakes : [];
-      mistakeItems = loadDynamicList('commonMistakesContainer', mistakeItems, mistakes);
+      loadDynamicList('commonMistakesContainer', mistakes);
     } catch (error) {
       showErrorWithDetails('exercise_form.error_loading_exercise', error);
     }
@@ -299,34 +277,39 @@ export async function initExerciseForm(editId, setStateFn) {
     });
   }
 
-  function loadDynamicList(containerId, itemCounter, values) {
+  function loadDynamicList(containerId, values) {
     const container = document.getElementById(containerId);
-    if (!container) return itemCounter;
+    if (!container) return;
 
     container.innerHTML = '';
 
     if (values && values.length > 0) {
       values.forEach((value) => {
-        itemCounter = addItemToContainer(container, itemCounter, value);
+        addItemToContainer(container, value);
       });
     } else {
-      itemCounter = addItemToContainer(container, itemCounter, '');
+      addItemToContainer(container, '');
     }
-
-    return itemCounter;
   }
 
-  function addItemToContainer(container, counter, value) {
-    const itemId = `item-${++counter}`;
+  function nextDynamicItemId(container) {
+    const prefix = container.id === 'commonMistakesContainer' ? 'mistake' : 'formCue';
+    let id;
+    do {
+      id = `${prefix}-${++dynamicItemCounter}`;
+    } while (document.getElementById(id));
+    return id;
+  }
+
+  function addItemToContainer(container, value) {
     const itemDiv = document.createElement('div');
     itemDiv.className = 'dynamic-list-item';
-    itemDiv.id = itemId;
+    itemDiv.id = nextDynamicItemId(container);
     itemDiv.innerHTML = `
       <input type="text" class="dynamic-list-input" value="${escapeHtml(value)}" placeholder="${escapeHtml(t('exercise_form.item_placeholder'))}">
       <button type="button" class="btn btn-danger btn-sm remove-item" title="${escapeHtml(t('exercise_form.remove'))}">✕</button>
     `;
     container.appendChild(itemDiv);
-    return counter;
   }
 
   function setupDynamicListEvents() {
@@ -342,9 +325,7 @@ export async function initExerciseForm(editId, setStateFn) {
 
       if (addBtn) {
         addBtn.addEventListener('click', () => {
-          const currentItems = container.querySelectorAll('.dynamic-list-item');
-          const counter = currentItems.length;
-          addItemToContainer(container, counter, '');
+          addItemToContainer(container, '');
         });
       }
 
@@ -448,7 +429,15 @@ export async function initExerciseForm(editId, setStateFn) {
           throw new Error(t('exercise_form.exercise_not_found_id', { id: editingExerciseId }));
         }
 
-        references.exercises[index] = data;
+        // Merge form fields into the existing exercise so properties not
+        // represented in the form (media, custom metadata, relationships)
+        // are preserved instead of dropped.
+        const existingExercise = references.exercises[index];
+        references.exercises[index] = {
+          ...existingExercise,
+          ...data,
+          id: existingExercise.id,
+        };
 
         await saveExercisesToStorage(references.exercises);
 

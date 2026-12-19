@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -167,17 +167,21 @@ describe('Service Worker Configuration', () => {
   });
 
   describe('Fetch Strategy', () => {
-    it('should implement cache-first for HTML', () => {
+    it('should revalidate HTML/CSS network-first with cache fallback', () => {
       const swContent = readFileSync(swPath, 'utf8');
 
       expect(swContent).toContain("request.destination === 'document'");
-      expect(swContent).toContain('caches.match(request)');
+      expect(swContent).toContain("request.destination === 'style'");
+      expect(swContent).toContain('const networkFirst');
+      expect(swContent).not.toContain('caches.match(request)');
     });
 
-    it('should implement network-first for images', () => {
+    it('should implement cache-first for images and scripts', () => {
       const swContent = readFileSync(swPath, 'utf8');
 
       expect(swContent).toContain("request.destination === 'image'");
+      expect(swContent).toContain("request.destination === 'script'");
+      expect(swContent).toContain('const cacheFirst');
     });
 
     it('should handle offline requests', () => {
@@ -211,6 +215,65 @@ describe('Service Worker Configuration', () => {
       const swContent = readFileSync(swPath, 'utf8');
 
       expect(swContent).toContain("addEventListener('notificationclick'");
+    });
+  });
+
+  describe('Update flow and shell integrity', () => {
+    it('does not call skipWaiting() during install (only via SKIP_WAITING message)', () => {
+      const swContent = readFileSync(swPath, 'utf8');
+      const installStart = swContent.indexOf("addEventListener('install'");
+      const fetchStart = swContent.indexOf("addEventListener('fetch'");
+      const installBlock = swContent.slice(installStart, fetchStart);
+
+      expect(installBlock).toContain('install');
+      expect(installBlock).not.toContain('self.skipWaiting()');
+      expect(swContent).toContain("event.data.type === 'SKIP_WAITING'");
+    });
+
+    it('resolves app-shell URLs relative to the service worker scope', () => {
+      const swContent = readFileSync(swPath, 'utf8');
+
+      expect(swContent).toContain('resolveAppUrl');
+      expect(swContent).toContain('self.registration.scope');
+      expect(swContent).not.toContain("self.location.origin + '/");
+    });
+
+    it('recognizes all data JSON files including AI configs', () => {
+      const swContent = readFileSync(swPath, 'utf8');
+      const start = swContent.indexOf('function isDataJson');
+      const block = swContent.slice(start, start + 250);
+
+      expect(block).toContain('new URL(request.url).pathname');
+      expect(block).toContain('.json');
+      expect(block).not.toContain('(data|skill-modules)');
+    });
+
+    it('APP_SHELL lists real files, all JS modules and no exercise GIF precache', () => {
+      const swContent = readFileSync(swPath, 'utf8');
+      const shellStart = swContent.indexOf('const APP_SHELL');
+      const shellEnd = swContent.indexOf('];', shellStart);
+      const shellBlock = swContent.slice(shellStart, shellEnd);
+      const shellPaths = Array.from(shellBlock.matchAll(/'([^']+)'/g)).map((m) => m[1]);
+      const root = join(__dirname, '../..');
+
+      expect(shellPaths.length).toBeGreaterThan(100);
+      for (const shellPath of shellPaths) {
+        expect(existsSync(join(root, '.' + shellPath)), `${shellPath} should exist`).toBe(true);
+      }
+      expect(shellPaths.some((p) => p.endsWith('.gif'))).toBe(false);
+
+      const jsFiles = [];
+      const walk = (dir) => {
+        for (const entry of readdirSync(dir)) {
+          const full = join(dir, entry);
+          if (statSync(full).isDirectory()) walk(full);
+          else if (entry.endsWith('.js')) jsFiles.push('/' + full.slice(root.length + 1));
+        }
+      };
+      walk(join(root, 'js'));
+      for (const jsFile of jsFiles) {
+        expect(shellPaths, `${jsFile} should be in APP_SHELL`).toContain(jsFile);
+      }
     });
   });
 });

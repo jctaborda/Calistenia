@@ -606,8 +606,7 @@ export async function renderExercisesView() {
       const card = target.closest('.exercise-card');
       if (card) {
         const id = card.getAttribute('data-id');
-        sessionStorage.setItem('editingExerciseId', id);
-        window.location.hash = '#exercise-form';
+        window.location.hash = `#exercise-form?edit=${encodeURIComponent(id ?? '')}`;
       }
     }
 

@@ -77,7 +77,7 @@ function updateServiceWorkerVersion(gitHash, timestamp) {
     const swContent = fs.readFileSync(SW_FILE_PATH, 'utf-8');
     
     // Replace the VERSION definition with the new version
-    const newVersion = gitHash || `timestamp-${timestamp}`;
+    const newVersion = gitHash ? `${gitHash}-${timestamp}` : `timestamp-${timestamp}`;
     
     const updatedContent = swContent.replace(
       /const\s+VERSION\s*=\s*[^;]+;/,

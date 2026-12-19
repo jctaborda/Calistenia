@@ -80,31 +80,37 @@ export class ValidationService {
    */
   static _isValidMediaUrl(url) {
     // Early return for empty/optional URLs
-    if (!url || url === null || url === undefined || String(url).length === 0) {
+    if (url === null || url === undefined) {
       return { valid: true, error: null };
     }
 
-    // Check if it's a valid absolute URL (http://, https://)
+    const raw = String(url).trim();
+    if (raw.length === 0) {
+      return { valid: true, error: null };
+    }
+
+    // Reject protocol-relative URLs, backslashes, angle brackets and control
+    // characters. Query strings, fragments and encoded/literal spaces are
+    // valid and handled by URL parsing below.
+    if (
+      raw.startsWith('//') ||
+      /[<>\\]/.test(raw) ||
+      /[\u0000-\u001f\u007f]/.test(raw)
+    ) {
+      return { valid: false, error: t('validation.url_invalid') };
+    }
+
     try {
-      if (String(url).startsWith('http://') || String(url).startsWith('https://')) {
-        new URL(url);
+      const base =
+        typeof window !== 'undefined' && window.location?.origin
+          ? `${window.location.origin}/`
+          : 'https://localhost/';
+      const parsed = new URL(raw, base);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
         return { valid: true, error: null };
       }
     } catch (_) {
-      // Not a valid URL, check if it's a relative path
-    }
-
-    // Accept relative paths like:
-    // assets/images/exercises/image.jpg
-    // /assets/images/exercises/image.jpg
-    // ./images/foo.png or ../images/foo.png
-    // The leading (?!\/\/) guard rejects protocol-relative URLs (//host),
-    // which browsers would resolve against the current scheme. Query strings,
-    // fragments, spaces, backslashes and angle brackets are all rejected.
-    const relativePathPattern = /^(?!\/\/)\/?(?:\.{1,2}\/)?[a-zA-Z0-9][a-zA-Z0-9._\-/]*$/;
-
-    if (relativePathPattern.test(url)) {
-      return { valid: true, error: null };
+      // Fall through to the invalid result below
     }
 
     return { valid: false, error: t('validation.url_invalid') };
@@ -233,6 +239,10 @@ export class ValidationService {
     // instead of blanking them so data is never silently corrupted.
     const sanitizeString = (value) =>
       typeof value === 'string' ? this.sanitizeText(value) : value;
+    const sanitizeStringArray = (value) =>
+      Array.isArray(value)
+        ? value.map((item) => (typeof item === 'string' ? this.sanitizeText(item) : item))
+        : value;
 
     return {
       ...exercise,
@@ -241,12 +251,8 @@ export class ValidationService {
       skill: sanitizeString(exercise.skill),
       image_url: sanitizeString(exercise.image_url),
       video_url: sanitizeString(exercise.video_url),
-      formCues: Array.isArray(exercise.formCues)
-        ? exercise.formCues.map((cue) => this.sanitizeText(cue))
-        : exercise.formCues,
-      commonMistakes: Array.isArray(exercise.commonMistakes)
-        ? exercise.commonMistakes.map((mistake) => this.sanitizeText(mistake))
-        : exercise.commonMistakes,
+      formCues: sanitizeStringArray(exercise.formCues),
+      commonMistakes: sanitizeStringArray(exercise.commonMistakes),
     };
   }
 
@@ -256,29 +262,41 @@ export class ValidationService {
    * @returns {{valid: boolean, error: string|null}}
    */
   static validateFormField(element) {
+    const value = typeof element.value === 'string' ? element.value : '';
+
     if (element.hasAttribute('required')) {
-      const value = element.value.trim();
-      if (!value) {
+      if (!value.trim()) {
         return { valid: false, error: t('validation.required') };
       }
     }
 
-    // Check HTML5 validation constraints
-    if (element.type === 'number') {
-      if (element.min !== undefined && parseFloat(element.value) < element.min) {
-        return { valid: false, error: t('validation.min_value', { min: element.min }) };
-      }
-      if (element.max !== undefined && parseFloat(element.value) > element.max) {
-        return { valid: false, error: t('validation.max_value', { max: element.max }) };
+    // Check HTML5 validation constraints.
+    if (element.type === 'number' && value.trim() !== '') {
+      const numericValue = Number(value);
+      const min = parseFloat(element.min);
+      const max = parseFloat(element.max);
+      if (Number.isFinite(numericValue)) {
+        if (Number.isFinite(min) && numericValue < min) {
+          return { valid: false, error: t('validation.min_value', { min: element.min }) };
+        }
+        if (Number.isFinite(max) && numericValue > max) {
+          return { valid: false, error: t('validation.max_value', { max: element.max }) };
+        }
       }
     }
 
-    if (element.minLength && element.value.length < element.minLength) {
-      return { valid: false, error: t('validation.min_length', { min: element.minLength }) };
-    }
+    // HTMLInputElement.minLength/maxLength default to -1 when the attribute is
+    // absent, so only enforce explicit positive limits on non-empty values.
+    if (value.length > 0) {
+      const minLength = Number(element.minLength);
+      if (Number.isFinite(minLength) && minLength > 0 && value.length < minLength) {
+        return { valid: false, error: t('validation.min_length', { min: minLength }) };
+      }
 
-    if (element.maxLength && element.value.length > element.maxLength) {
-      return { valid: false, error: t('validation.max_length', { max: element.maxLength }) };
+      const maxLength = Number(element.maxLength);
+      if (Number.isFinite(maxLength) && maxLength > 0 && value.length > maxLength) {
+        return { valid: false, error: t('validation.max_length', { max: maxLength }) };
+      }
     }
 
     return { valid: true, error: null };
@@ -289,11 +307,13 @@ export class ValidationService {
    * @param {string} fieldName - Name of field with error
    * @param {string} message - Error message to display
    */
-  static showError(fieldName, message) {
-    const input = document.querySelector(`[name="${fieldName}"]`);
+  static showError(fieldName, message, container = document) {
+    const root =
+      container && typeof container.querySelector === 'function' ? container : document;
+    const input = root.querySelector(`[name="${fieldName}"]`);
     if (!input) {
-      // Fallback: show in global message area
-      showMessage(message, 'error');
+      // Fallback: show in the message area scoped to this container/view
+      showMessage(message, 'error', root);
       return;
     }
 
@@ -302,7 +322,7 @@ export class ValidationService {
     // Guard against inputs with no parent element (e.g. detached DOM)
     const parent = input.parentElement;
     if (!parent) {
-      showMessage(message, 'error');
+      showMessage(message, 'error', root);
       return;
     }
 
@@ -347,18 +367,36 @@ export class ValidationService {
 }
 
 // Helper function to show messages in form containers
-function showMessage(text, type) {
-  // Try to find message container in form sections
-  const messageEls = document.querySelectorAll('#message');
+const messageTimers = new WeakMap();
+
+function showMessage(text, type, container = document) {
+  const scope =
+    container && typeof container.querySelectorAll === 'function' ? container : document;
+  let messageEls = Array.from(scope.querySelectorAll('#message'));
+  if (messageEls.length === 0 && scope !== document) {
+    messageEls = Array.from(document.querySelectorAll('#message'));
+  }
+
   if (messageEls.length > 0) {
-    const msgEl = messageEls[0];
+    // Prefer an open modal, otherwise the most recently rendered view/form
+    // (the first #message in the DOM often belongs to a hidden previous view).
+    const activeModal = messageEls.find((el) =>
+      el.closest('.modal:not(.hidden), [role="dialog"]:not(.hidden)'),
+    );
+    const msgEl = activeModal || messageEls[messageEls.length - 1];
+
+    const previousTimer = messageTimers.get(msgEl);
+    if (previousTimer) clearTimeout(previousTimer);
+
     msgEl.textContent = text;
     msgEl.className = `message ${type}`;
     msgEl.style.display = 'block';
 
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       msgEl.style.display = 'none';
+      messageTimers.delete(msgEl);
     }, TOAST_TIMEOUTS.info);
+    messageTimers.set(msgEl, timer);
   } else {
     // Log error for debugging since there's no UI to show
     console.error(`Validation error: ${text}`);

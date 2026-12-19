@@ -570,6 +570,12 @@ export async function renderProgressView() {
 
       const scheduledDate = new Date(scheduleDate);
 
+      if (getState().settings?.notifications?.enabled !== false) {
+        // Scheduling is an explicit user gesture; ask for permission here so
+        // reminders can actually be shown instead of staying at 'default'.
+        await notificationService.requestPermission();
+      }
+
       await routineSchedulingService.scheduleWorkout(
         { id: routine.id, name: routine.name },
         scheduledDate,

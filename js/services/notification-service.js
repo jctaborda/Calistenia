@@ -5,30 +5,50 @@
 
 import { t } from '../i18n.js';
 
+function getBrowserNotificationPermission() {
+  if (typeof window === 'undefined' || typeof window.Notification === 'undefined') {
+    return null;
+  }
+  const permission = window.Notification.permission;
+  return permission === 'granted' || permission === 'denied' || permission === 'default'
+    ? permission
+    : 'default';
+}
+
 export class NotificationService {
   constructor() {
-    this.permission = 'Notification' in window ? Notification.permission : null;
+    this.permission = getBrowserNotificationPermission();
     this.restTimerNotification = null;
     this.scheduledWorkoutNotification = null;
   }
 
   /**
-   * Request notification permission and store it
+   * Request notification permission and store it.
+   * Must be called from a user gesture (settings toggle / scheduling action).
    */
   async requestPermission() {
-    if (!('Notification' in window)) {
+    if (typeof window === 'undefined' || typeof window.Notification === 'undefined') {
       console.warn('Notifications not supported in this browser');
+      this.permission = 'not_supported';
       return 'not_supported';
     }
 
-    if (this.permission === null) {
-      try {
-        this.permission = await Notification.requestPermission();
-        console.log(`Notification permission: ${this.permission}`);
-      } catch (error) {
-        console.error('Error requesting notification permission:', error);
-        this.permission = 'denied';
-      }
+    // Always sync from the browser first: permission may have been changed
+    // outside the app, and 'default' means we still need to ask the user.
+    const current = getBrowserNotificationPermission();
+    if (current !== 'default') {
+      this.permission = current;
+      return this.permission;
+    }
+
+    try {
+      const result = await window.Notification.requestPermission();
+      this.permission =
+        result === 'granted' || result === 'denied' || result === 'default' ? result : 'default';
+      console.log(`Notification permission: ${this.permission}`);
+    } catch (error) {
+      console.error('Error requesting notification permission:', error);
+      this.permission = 'denied';
     }
     return this.permission;
   }
@@ -37,6 +57,7 @@ export class NotificationService {
    * Check if notifications are supported and permitted
    */
   areNotificationsEnabled() {
+    this.permission = getBrowserNotificationPermission();
     return this.permission === 'granted';
   }
 
