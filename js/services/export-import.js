@@ -417,9 +417,9 @@ export async function importUserData(jsonData) {
       }
     }
 
-    // Check for data size warning
+    // Check for data size warning (use count, not size which is undefined)
     const dbSize = await getDatabaseSize();
-    if (dbSize.stores?.workouts?.size > 1000) {
+    if (dbSize.stores?.workouts?.count > 1000) {
       stats.warning = 'Large database: Consider clearing old workouts';
     }
 
@@ -521,18 +521,22 @@ export async function importFromFile(file) {
  */
 export async function getExportMetadata() {
   try {
-    const jsonData = await exportUserData();
-    const data = JSON.parse(jsonData);
+    // Load data directly instead of calling exportUserData to avoid double serialization
+    const [workouts, routines, modules] = await Promise.all([
+      loadWorkouts(),
+      routinesLoad(),
+      modulesLoad(),
+    ]);
 
-    const normalizedModules = normalizeModulesForTransfer(data.skillModules);
+    const normalizedModules = normalizeModulesForTransfer(modules);
 
     return {
-      version: data.version,
-      exportedAt: data.exportedAt,
-      workoutCount: data.workouts.length,
-      programCount: data.routines.length,
+      version: EXPORT_VERSION,
+      exportedAt: new Date().toISOString(),
+      workoutCount: workouts.length,
+      routineCount: routines.length, // Fixed: was programCount, view expects routineCount
       moduleCount: normalizedModules.en.length + normalizedModules.es.length,
-      fileSize: new Blob([jsonData]).size,
+      fileSize: 0, // Will be calculated when actually downloading
     };
   } catch (error) {
     console.error('Error getting export metadata:', error);

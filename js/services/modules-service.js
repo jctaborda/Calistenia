@@ -5,7 +5,7 @@
 
 import { storeModules, modulesLoad } from './database.js';
 import { show } from './toast-service.js';
-import { getLocale } from '../i18n.js';
+import { getLocale, t } from '../i18n.js';
 
 let modulesCache = null;
 
@@ -45,6 +45,23 @@ function getLocaleModules(cached, locale) {
   // Backwards compatibility with the legacy asymmetric shape
   if (locale === 'en' && Array.isArray(cached.modules)) return cached.modules;
   return [];
+}
+
+/**
+ * Merge two module arrays by ID, preferring defaults but preserving custom modules.
+ */
+function mergeModulesById(defaults, existing) {
+  const merged = [...defaults];
+  const defaultIds = new Set(merged.map((m) => String(m.id)));
+  
+  // Add any existing modules that aren't in defaults (custom modules)
+  existing.forEach((module) => {
+    if (!defaultIds.has(String(module.id))) {
+      merged.push(module);
+    }
+  });
+  
+  return merged;
 }
 
 async function fetchLocaleModules(locale) {
@@ -88,15 +105,31 @@ export async function loadModules(localeArg) {
       fetchLocaleModules('en'),
       fetchLocaleModules('es'),
     ]);
+    
+    // Merge with existing custom modules instead of overwriting
+    let existingEn = [];
+    let existingEs = [];
+    try {
+      const cached = await modulesLoad();
+      existingEn = getLocaleModules(cached, 'en');
+      existingEs = getLocaleModules(cached, 'es');
+    } catch {
+      // ignore and start from empty
+    }
+
+    // Merge by ID: prefer fetched defaults but preserve custom modules
+    const mergedEn = mergeModulesById(enModules, existingEn);
+    const mergedEs = mergeModulesById(esModules, existingEs);
+
     await storeModules({
-      en: { modules: enModules },
-      es: { modules: esModules },
+      en: { modules: mergedEn },
+      es: { modules: mergedEs },
     });
-    modulesCache = locale === 'es' ? esModules : enModules;
+    modulesCache = locale === 'es' ? mergedEs : mergedEn;
     return modulesCache;
   } catch (error) {
     console.error('Error loading skill modules:', error);
-    show('Failed to load skill modules. Using default modules.', 'warning');
+    show(t('skill_modules.load_failed'), 'warning');
 
     // Fallback to whichever locale is available in IndexedDB
     try {
@@ -192,26 +225,44 @@ export async function updateModule(module) {
 }
 
 /**
- * Delete a skill module. Removes the module from both locale documents so it
- * cannot reappear after switching languages (M-18/C-05).
+ * Delete a skill module from the current locale only.
+ * The other locale's copy is left untouched so switching languages never
+ * loses content (M-18/C-05).
  */
 export async function deleteModule(id) {
   try {
     const cached = await modulesLoad();
+    const locale = normalizeLocale(getLocale());
     const enModules = getLocaleModules(cached, 'en');
     const esModules = getLocaleModules(cached, 'es');
     const target = String(id);
-    const enFiltered = enModules.filter((m) => String(m.id) !== target);
-    const esFiltered = esModules.filter((m) => String(m.id) !== target);
 
-    if (enFiltered.length === enModules.length && esFiltered.length === esModules.length) {
-      throw new Error('Module not found');
+    // Scope the delete to the active locale; keep the other locale intact.
+    if (locale === 'es') {
+      const esFiltered = esModules.filter((m) => String(m.id) !== target);
+      if (esFiltered.length === esModules.length) {
+        throw new Error('Module not found');
+      }
+      await storeModules({
+        en: { modules: enModules },
+        es: { modules: esFiltered },
+      });
+    } else {
+      const enFiltered = enModules.filter((m) => String(m.id) !== target);
+      if (enFiltered.length === enModules.length) {
+        throw new Error('Module not found');
+      }
+      await storeModules({
+        en: { modules: enFiltered },
+        es: { modules: esModules },
+      });
     }
 
-    await storeModules({
-      en: { modules: enFiltered },
-      es: { modules: esFiltered },
-    });
+    // Keep the in-memory cache consistent with the delete.
+    if (modulesCache) {
+      modulesCache = modulesCache.filter((m) => String(m.id) !== target);
+    }
+
     return { success: true };
   } catch (error) {
     console.error('Error deleting module:', error);

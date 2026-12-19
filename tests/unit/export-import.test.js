@@ -328,7 +328,7 @@ describe('Export/Import Service', () => {
       expect(metadata).toHaveProperty('version');
       expect(metadata).toHaveProperty('exportedAt');
       expect(metadata).toHaveProperty('workoutCount');
-      expect(metadata).toHaveProperty('programCount');
+      expect(metadata).toHaveProperty('routineCount'); // Fixed: was programCount
       expect(metadata).toHaveProperty('moduleCount');
       expect(metadata).toHaveProperty('fileSize');
     });

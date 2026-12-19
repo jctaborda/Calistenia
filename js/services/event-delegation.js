@@ -85,11 +85,16 @@ async function handleHeaderClicks(e) {
   if (themeToggle) {
     e.preventDefault();
     const i18n = await import('../i18n.js');
-    const isDark = document.documentElement.classList.toggle('dark');
-    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    const themeUtils = await import('../utils/theme.js');
+    
+    // Use applyTheme to keep data-theme and localStorage in sync
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    themeUtils.applyTheme(newTheme);
+    
     const icon = themeToggle.querySelector('.icon');
     if (icon) {
-      icon.textContent = isDark ? i18n.t('theme.light') : i18n.t('theme.dark');
+      icon.textContent = newTheme === 'dark' ? i18n.t('theme.light') : i18n.t('theme.dark');
     }
     return;
   }
@@ -168,7 +173,7 @@ function handleCopyRoutines(type, id) {
   }
 
   if (!routine) {
-    show('Routine not found.', 'error');
+    show(t('routines.not_found'), 'error');
     return;
   }
 
@@ -178,7 +183,7 @@ function handleCopyRoutines(type, id) {
   if (routine.warmup && routine.warmup.length > 0) {
     programText += '*Warmup*\n';
     routine.warmup.forEach((ex) => {
-      const exercise = exercises.find((e) => e.id === ex.exerciseId);
+      const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
       programText += `- ${exercise ? exercise.name : 'Unknown'}: ${ex.sets} sets ✕ ${ex.reps} reps (Rest: ${ex.restTime}s)\n`;
     });
     programText += '\n';
@@ -186,14 +191,14 @@ function handleCopyRoutines(type, id) {
 
   programText += '*Exercises*\n';
   routine.exercises.forEach((ex) => {
-    const exercise = exercises.find((e) => e.id === ex.exerciseId);
+    const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
     programText += `- ${exercise ? exercise.name : 'Unknown'}: ${ex.sets} sets ✕ ${ex.reps} reps (Rest: ${ex.restTime}s)\n`;
   });
 
   if (routine.cooldown && routine.cooldown.length > 0) {
     programText += '\n*Cooldown*\n';
     routine.cooldown.forEach((ex) => {
-      const exercise = exercises.find((e) => e.id === ex.exerciseId);
+      const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
       programText += `- ${exercise ? exercise.name : 'Unknown'}: ${ex.sets} sets ✕ ${ex.reps} reps (Rest: ${ex.restTime}s)\n`;
     });
   }
@@ -202,11 +207,11 @@ function handleCopyRoutines(type, id) {
   navigator.clipboard
     .writeText(programText)
     .then(() => {
-      show('Routine copied to clipboard!', 'success');
+      show(t('routines.copy_success'), 'success');
     })
     .catch((err) => {
       console.error('Failed to copy:', err);
-      show('Failed to copy routine to clipboard.', 'error');
+      show(t('routines.copy_failed'), 'error');
     });
 }
 
@@ -399,7 +404,7 @@ async function handleDeleteRoutines(type, id) {
     const routine = state.routines?.find((p) => String(p.id) === String(id));
     if (routine) {
       const confirmed = await showConfirmationModal(
-        `Are you sure you want to delete "${routine.name}"? This action cannot be undone.`,
+        t('routines.delete_confirm', { name: routine.name }),
       );
       if (confirmed) {
         try {
@@ -408,11 +413,11 @@ async function handleDeleteRoutines(type, id) {
           // Reload routines from IndexedDB and update state
           const refreshedRoutines = await routinesLoad();
           updateState({ routines: refreshedRoutines });
-          show('Routine deleted successfully!', 'success');
+          show(t('routines.delete_success'), 'success');
           window.location.hash = '#routines';
         } catch (error) {
           console.error('Failed to delete routine:', error);
-          show('Failed to delete routine. Please try again.', 'error');
+          show(t('routines.delete_failed'), 'error');
         }
       }
     }
@@ -420,7 +425,7 @@ async function handleDeleteRoutines(type, id) {
 }
 
 function handleDeleteMetric(index) {
-  showConfirmationModal('Delete this metric?').then((confirmed) => {
+  showConfirmationModal(t('profile.delete_metric_confirm')).then((confirmed) => {
     if (!confirmed) return;
 
     const state = getState();
@@ -447,7 +452,7 @@ function handleDeleteMetric(index) {
 }
 
 function handleDeleteWorkoutHistory(index) {
-  showConfirmationModal('Delete this workout from history?').then((confirmed) => {
+  showConfirmationModal(t('profile.delete_workout_confirm')).then((confirmed) => {
     if (!confirmed) return;
     const state = getState();
     const historyItem = state.history[index];
@@ -468,7 +473,7 @@ function handleShareWorkout() {
   const lastWorkout = history.length > 0 ? history[history.length - 1] : null;
 
   if (!lastWorkout) {
-    show('No workout to share.', 'info');
+    show(t('summary.no_workout_to_share'), 'info');
     return;
   }
 
@@ -478,11 +483,11 @@ function handleShareWorkout() {
   if (navigator.share) {
     navigator
       .share({
-        title: 'My Workout Summary',
+        title: t('workout_detail.share'),
         text: workoutText,
       })
       .then(() => {
-        show('Workout shared successfully!', 'success');
+        show(t('summary.copy_success'), 'success');
       })
       .catch((err) => {
         // User cancelled share or share failed — fall back to clipboard
@@ -500,10 +505,10 @@ function fallbackCopy(text) {
     navigator.clipboard
       .writeText(text)
       .then(() => {
-        show('Workout summary copied to clipboard!', 'success');
+        show(t('summary.copy_success'), 'success');
       })
       .catch(() => {
-        prompt('Copy the workout summary below:', text);
+        prompt(t('summary.copy_fallback'), text);
       });
   } else {
     const textArea = document.createElement('textarea');
@@ -512,9 +517,9 @@ function fallbackCopy(text) {
     textArea.select();
     try {
       document.execCommand('copy');
-      show('Workout summary copied to clipboard!', 'success');
+      show(t('summary.copy_success'), 'success');
     } catch (err) {
-      prompt('Copy the workout summary below:', text);
+      prompt(t('summary.copy_fallback'), text);
     }
     document.body.removeChild(textArea);
   }
@@ -523,10 +528,20 @@ function fallbackCopy(text) {
 function handleBodyMetricsSubmit(form) {
   const weightInput = form.querySelector('#weight');
   const bodyFatInput = form.querySelector('#bodyFat');
-  const weight = parseFloat(weightInput.value);
-  const bodyFat = bodyFatInput.value ? parseFloat(bodyFatInput.value) : null;
+  
+  // Validate input is a proper number before parsing (reject '12abc' as invalid)
+  const weightStr = weightInput.value.trim();
+  const bodyFatStr = bodyFatInput.value.trim();
+  
+  // Strict validation: must be a valid number string (no trailing garbage)
+  if (!/^\d+(\.\d+)?$/.test(weightStr)) {
+    show(t('profile.weight_validation'), 'error');
+    return;
+  }
+  
+  const weight = parseFloat(weightStr);
 
-  // Validate weight
+  // Validate weight using ValidationService
   const weightValidation = ValidationService.validateNumber(weight.toString());
   if (!weightValidation.valid) {
     show(weightValidation.error, 'error');
@@ -534,14 +549,22 @@ function handleBodyMetricsSubmit(form) {
   }
 
   // Validate body fat if provided using constants
-  if (bodyFatInput.value && bodyFatInput.value.trim() !== '') {
-    const bodyFatValidation = ValidationService.validateNumber(bodyFatInput.value);
+  let bodyFat = null;
+  if (bodyFatStr !== '') {
+    // Strict validation: must be a valid number string
+    if (!/^\d+(\.\d+)?$/.test(bodyFatStr)) {
+      show(t('profile.body_fat_validation'), 'error');
+      return;
+    }
+    
+    bodyFat = parseFloat(bodyFatStr);
+    const bodyFatValidation = ValidationService.validateNumber(bodyFat.toString());
     if (!bodyFatValidation.valid) {
       show(bodyFatValidation.error, 'error');
       return;
     }
     if (bodyFat < BODY_FAT_MIN || bodyFat > BODY_FAT_MAX) {
-      show(`Body fat percentage must be between ${BODY_FAT_MIN} and ${BODY_FAT_MAX}`, 'error');
+      show(t('profile.body_fat_range'), 'error');
       return;
     }
   }

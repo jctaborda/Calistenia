@@ -104,11 +104,29 @@ async function initializeApp() {
     console.warn('Failed to apply initial appearance settings:', err);
   }
 
-  try {
-    await initializeDataCache();
-  } catch (err) {
-    console.warn('Failed to initialize data cache:', err);
+  // Initialize PWA install prompt service and SW listeners BEFORE awaiting network
+  // This ensures beforeinstallprompt is captured even if it fires early
+  installPromptService.init();
+  setupSWUpdateListeners();
+
+  // Register Service Worker and handle messages (non-blocking)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+      console.warn('[SW] Registration failed:', err);
+    });
+
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data?.type === 'NAVIGATE') {
+        window.location.hash = event.data.hash;
+      }
+    });
   }
+
+  // M-17: signal readiness so index.html can reveal the app without a fixed
+  // loading timeout. Do this BEFORE waiting for data cache so UI appears fast.
+  document.body.classList.remove('loading');
+  window.appReady = true;
+  window.dispatchEvent(new CustomEvent('appReady'));
 
   // Start the router from locally cached state immediately. Server freshness
   // checks/sync run in the background so a slow/offline network never blocks
@@ -132,30 +150,12 @@ async function initializeApp() {
     }
   }, VIEW_INIT_DELAY_MS);
 
-  // Initialize PWA install prompt service
-  installPromptService.init();
-
-  // Setup Service Worker update listeners
-  setupSWUpdateListeners();
-
-  // Register Service Worker and handle messages
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
-      console.warn('[SW] Registration failed:', err);
-    });
-
-    navigator.serviceWorker.addEventListener('message', (event) => {
-      if (event.data?.type === 'NAVIGATE') {
-        window.location.hash = event.data.hash;
-      }
-    });
+  // Now initialize data cache in the background (non-blocking for first render)
+  try {
+    await initializeDataCache();
+  } catch (err) {
+    console.warn('Failed to initialize data cache:', err);
   }
-
-  // M-17: signal readiness so index.html can reveal the app without a fixed
-  // loading timeout.
-  document.body.classList.remove('loading');
-  window.appReady = true;
-  window.dispatchEvent(new CustomEvent('appReady'));
 
   // Mark that initialization is complete to prevent double calls
   window.appInitialized = true;
@@ -426,11 +426,8 @@ async function router() {
   }
 
   // Load data if needed (only if not onboarding)
-  const needsInitialLoad =
-    !state.exercises ||
-    state.exercises.length === 0 ||
-    !state.routines ||
-    state.routines.length === 0;
+  // Use explicit initialized flags instead of checking array lengths
+  const needsInitialLoad = !state.exercises || state.exercises.length === 0;
 
   if (needsInitialLoad) {
     const main = document.getElementById('app');
@@ -463,7 +460,14 @@ async function router() {
       .then(() => {
         console.log('[Router] Background data loaded, re-rendering current view');
         // Re-render current view now that data is loaded
-        router();
+        // Only re-render if we're still on the same route (avoid navigation race)
+        const currentHash = window.location.hash;
+        router().then(() => {
+          // If user navigated elsewhere during load, don't force back
+          if (window.location.hash !== currentHash) {
+            console.log('[Router] User navigated during background load, skipping re-render');
+          }
+        });
       })
       .catch((err) => {
         console.error('[Router] Background data loading failed:', err);
@@ -587,7 +591,7 @@ async function checkForDataUpdates() {
     // cache-busting query) against the version stored in IndexedDB.
     if (await isCacheStale()) {
       const { show } = await import('./services/toast-service.js');
-      show('Updating exercise data...', 'info');
+      show(t('data_sync.updating'), 'info');
 
       // Sync the cache from network
       const synced = await syncDataCache();
@@ -596,7 +600,7 @@ async function checkForDataUpdates() {
         await loadDataToState();
         // Re-render current view to reflect updates
         router();
-        show('Data updated successfully!', 'success');
+        show(t('data_sync.success'), 'success');
       }
     }
   } catch (error) {

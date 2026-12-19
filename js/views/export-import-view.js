@@ -155,20 +155,21 @@ async function handleDownloadExport() {
     downloadBtn.disabled = true;
     downloadBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.generating')}`;
 
+    // Get metadata first (lightweight, no full export)
     const metadata = await getExportMetadata();
 
     // Download the file
     const filename = `calisthenics-backup-${new Date().toISOString().split('T')[0]}.json`;
     await downloadExport(filename);
 
-    // Show success info
+    // Show success info using routineCount (fixed field name)
     exportInfo.classList.remove('hidden');
     document.getElementById('export-timestamp').textContent = new Date(
       metadata.exportedAt
     ).toLocaleString();
     document.getElementById('export-counts').textContent = t('export_import.export_counts', {
       workouts: metadata.workoutCount,
-      routines: metadata.routineCount,
+      routines: metadata.routineCount, // Fixed: was routineCount which was undefined
       modules: metadata.moduleCount,
     });
 

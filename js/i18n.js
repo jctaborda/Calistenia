@@ -1091,6 +1091,10 @@ const translations = {
     'error_boundary.no_stack_trace': 'No stack trace',
     'error_boundary.unknown_error': 'Unknown error',
     'error_boundary.indexeddb_failed': 'IndexedDB operation failed',
+
+    // Data Sync - Update messages
+    'data_sync.updating': 'Updating exercise data...',
+    'data_sync.success': 'Data updated successfully!',
   },
   es: {
     // Header & Navigation
@@ -2203,6 +2207,10 @@ const translations = {
     'error_boundary.no_stack_trace': 'Sin traza de pila',
     'error_boundary.unknown_error': 'Error desconocido',
     'error_boundary.indexeddb_failed': 'Error en la operación de IndexedDB',
+
+    // Data Sync - Update messages
+    'data_sync.updating': 'Actualizando datos de ejercicios...',
+    'data_sync.success': '¡Datos actualizados exitosamente!',
   },
 };
 
