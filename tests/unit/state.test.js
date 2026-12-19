@@ -106,20 +106,23 @@ describe('State Management Service', () => {
   });
 
   describe('getState', () => {
-    it('should return a deep copy of state', () => {
+    it('should return a deeply frozen state reference without cloning', () => {
       initializeState();
       const state1 = getState();
       const state2 = getState();
 
       expect(state1).toEqual(state2);
-      expect(state1).not.toBe(state2); // Different references
+      expect(state1).toBe(state2); // Same frozen reference
+      expect(Object.isFrozen(state1)).toBe(true);
+      expect(Object.isFrozen(state1.user)).toBe(true);
+      expect(Object.isFrozen(state1.history)).toBe(true);
     });
 
     it('should prevent direct mutation of returned state', () => {
       initializeState();
       const state = getState();
 
-      state.history.push({ fake: 'workout' });
+      expect(() => state.history.push({ fake: 'workout' })).toThrow(TypeError);
 
       const freshState = getState();
       expect(freshState.history).not.toContainEqual({ fake: 'workout' });
@@ -198,7 +201,9 @@ describe('State Management Service', () => {
       initializeState();
       const state = getState();
 
-      state.user.name = 'DirectMutation';
+      expect(() => {
+        state.user.name = 'DirectMutation';
+      }).toThrow(TypeError);
 
       expect(getState().user.name).toBe('User');
     });
@@ -406,8 +411,10 @@ describe('State Management Service', () => {
 
       const state1 = getState();
 
-      // Mutate returned state
-      state1.user.name = 'Mutated';
+      // Mutating returned state is rejected because it is frozen
+      expect(() => {
+        state1.user.name = 'Mutated';
+      }).toThrow(TypeError);
 
       // Get fresh state
       const state2 = getState();

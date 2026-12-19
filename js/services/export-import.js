@@ -70,7 +70,7 @@ const DATA_SCHEMA = {
       },
     },
     skillModules: {
-      type: 'array',
+      type: 'array|object',
       required: false,
       itemSchema: {
         id: { type: 'string|number', required: true },
@@ -133,7 +133,7 @@ function validateSchema(data, schema, path = 'root') {
   // Allowed values check
   if (schema.allowedValues && !schema.allowedValues.includes(data)) {
     errors.push(
-      `${path}: Value '${data}' not in allowed list: [${schema.allowedValues.join(', ')}]`
+      `${path}: Value '${data}' not in allowed list: [${schema.allowedValues.join(', ')}]`,
     );
     return { success: false, errors };
   }
@@ -183,7 +183,7 @@ function validateImportData(importData) {
     // Check version compatibility
     if (importData.version !== EXPORT_VERSION) {
       validation.errors.push(
-        `Version mismatch: File version '${importData.version}' not compatible with app version '${EXPORT_VERSION}'`
+        `Version mismatch: File version '${importData.version}' not compatible with app version '${EXPORT_VERSION}'`,
       );
       validation.success = false;
     }
@@ -200,14 +200,64 @@ function validateImportData(importData) {
       validation.success = false;
     }
 
-    // Validate skillModules array if present
-    if (importData.skillModules !== undefined && !Array.isArray(importData.skillModules)) {
-      validation.errors.push('skillModules must be an array');
-      validation.success = false;
+    // Validate skillModules if present: legacy exports use an array (EN
+    // only), while bilingual exports use { en: [...], es: [...] }.
+    if (importData.skillModules !== undefined) {
+      const skillModules = importData.skillModules;
+      const isLegacyArray = Array.isArray(skillModules);
+      const isBilingualObject =
+        skillModules !== null &&
+        typeof skillModules === 'object' &&
+        !Array.isArray(skillModules) &&
+        (skillModules.en === undefined || Array.isArray(skillModules.en)) &&
+        (skillModules.es === undefined || Array.isArray(skillModules.es));
+
+      if (!isLegacyArray && !isBilingualObject) {
+        validation.errors.push('skillModules must be an array or an object with en/es arrays');
+        validation.success = false;
+      }
     }
   }
 
   return validation;
+}
+
+/**
+ * Normalize a modulesLoad() result (new { en, es } or legacy asymmetric
+ * shapes) into plain EN/ES arrays.
+ */
+function normalizeModulesForTransfer(modules) {
+  if (!modules) return { en: [], es: [] };
+  if (Array.isArray(modules)) return { en: [...modules], es: [] };
+
+  const en = Array.isArray(modules.en)
+    ? modules.en
+    : Array.isArray(modules.modules)
+      ? modules.modules
+      : [];
+  const es = Array.isArray(modules.es)
+    ? modules.es
+    : Array.isArray(modules.es?.modules)
+      ? modules.es.modules
+      : [];
+
+  return { en: [...en], es: [...es] };
+}
+
+/**
+ * Normalize imported skillModules (legacy array or bilingual object).
+ */
+function normalizeImportedSkillModules(skillModules) {
+  if (Array.isArray(skillModules)) {
+    return { en: skillModules, es: [] };
+  }
+  if (skillModules && typeof skillModules === 'object') {
+    return {
+      en: Array.isArray(skillModules.en) ? skillModules.en : [],
+      es: Array.isArray(skillModules.es) ? skillModules.es : [],
+    };
+  }
+  return { en: [], es: [] };
 }
 
 /**
@@ -222,13 +272,18 @@ export async function exportUserData() {
       modulesLoad(),
     ]);
 
+    const normalizedModules = normalizeModulesForTransfer(modules);
+
     const exportData = {
       version: EXPORT_VERSION,
       exportedAt: new Date().toISOString(),
       appVersion: 'Calisthenics Mastery v1.0',
       workouts: workouts,
       routines: routines,
-      skillModules: modules.modules || [],
+      skillModules: {
+        en: normalizedModules.en,
+        es: normalizedModules.es,
+      },
     };
 
     return JSON.stringify(exportData, null, 2);
@@ -317,27 +372,43 @@ export async function importUserData(jsonData) {
       }
     }
 
-    // Import skill modules
-    if (importData.skillModules && Array.isArray(importData.skillModules)) {
-      const existingModulesData = await modulesLoad();
-      const existingModuleIds = new Set(
-        (existingModulesData?.modules || []).map((m) => String(m.id))
-      );
+    // Import skill modules (legacy array or bilingual { en, es } object)
+    if (importData.skillModules !== undefined) {
+      const importedModules = normalizeImportedSkillModules(importData.skillModules);
 
-      const modulesToImport = [];
-      for (const module of importData.skillModules) {
-        if (existingModuleIds.has(String(module.id))) {
-          stats.skillModules.skipped++;
-        } else {
-          modulesToImport.push(module);
-        }
-      }
-
-      if (modulesToImport.length > 0) {
+      if (importedModules.en.length > 0 || importedModules.es.length > 0) {
         try {
-          const modules = existingModulesData?.modules || [];
-          await saveModules([...modules, ...modulesToImport]);
-          stats.skillModules.imported = modulesToImport.length;
+          const existingModulesData = await modulesLoad();
+          const existingModules = normalizeModulesForTransfer(existingModulesData);
+
+          const mergeLocale = (existing, incoming) => {
+            const existingIds = new Set(existing.map((module) => String(module.id)));
+            const merged = [...existing];
+            let imported = 0;
+
+            incoming.forEach((module) => {
+              if (existingIds.has(String(module.id))) {
+                stats.skillModules.skipped++;
+                return;
+              }
+              existingIds.add(String(module.id));
+              merged.push(module);
+              imported++;
+            });
+
+            return { merged, imported };
+          };
+
+          const enResult = mergeLocale(existingModules.en, importedModules.en);
+          const esResult = mergeLocale(existingModules.es, importedModules.es);
+
+          if (enResult.imported > 0 || esResult.imported > 0) {
+            await storeModules({
+              en: { modules: enResult.merged },
+              es: { modules: esResult.merged },
+            });
+            stats.skillModules.imported = enResult.imported + esResult.imported;
+          }
         } catch (error) {
           const errorMsg = `Failed to import modules: ${error.message}`;
           stats.errors.push(errorMsg);
@@ -453,12 +524,14 @@ export async function getExportMetadata() {
     const jsonData = await exportUserData();
     const data = JSON.parse(jsonData);
 
+    const normalizedModules = normalizeModulesForTransfer(data.skillModules);
+
     return {
       version: data.version,
       exportedAt: data.exportedAt,
       workoutCount: data.workouts.length,
       programCount: data.routines.length,
-      moduleCount: data.skillModules.length,
+      moduleCount: normalizedModules.en.length + normalizedModules.es.length,
       fileSize: new Blob([jsonData]).size,
     };
   } catch (error) {
@@ -481,14 +554,10 @@ export async function clearUserData() {
 
     // Clear routines and modules (keep reference data in database.js)
     const routines = (await routinesLoad()) || [];
-    const modules = (await modulesLoad()) || { modules: [] };
-    const moduleCount =
-      (Array.isArray(modules.modules) ? modules.modules.length : 0) +
-      (Array.isArray(modules.es?.modules) ? modules.es.modules.length : 0);
+    const modules = normalizeModulesForTransfer(await modulesLoad());
+    const moduleCount = modules.en.length + modules.es.length;
 
     await storeRoutines([]);
-    // storeModules expects the { en: { modules }, es: { modules } } shape — a
-    // bare array would mangle the locale-specific module store.
     await storeModules({ en: { modules: [] }, es: { modules: [] } });
 
     // Keep the in-memory state in sync so any view rendered after clearing

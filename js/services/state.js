@@ -1,4 +1,27 @@
-let state = {};
+import { t } from '../i18n.js';
+import { show } from './toast-service.js';
+
+const PERSIST_THROTTLE_MS = 500;
+
+function deepFreeze(value, seen = new WeakSet()) {
+  if (value === null || typeof value !== 'object' || seen.has(value)) {
+    return value;
+  }
+  seen.add(value);
+  if (!Object.isFrozen(value)) {
+    Object.freeze(value);
+  }
+  Object.keys(value).forEach((key) => {
+    deepFreeze(value[key], seen);
+  });
+  return value;
+}
+
+let state = deepFreeze({});
+let persistTimer = null;
+let pendingPersist = false;
+let lastPersistAt = 0;
+let storageErrorNotified = false;
 
 /**
  * Validate that an update follows immutable pattern
@@ -23,14 +46,93 @@ function isValidImmutableUpdate(original, newValue) {
   return true;
 }
 
-export function getState() {
-  // Return a deep copy to prevent direct mutations of global state.
-  // structuredClone is faster than JSON serialization and preserves more
-  // value types; fall back to JSON for environments without it.
-  if (typeof structuredClone === 'function') {
-    return structuredClone(state);
+/**
+ * Build the user-data snapshot persisted to localStorage. Reference data
+ * (exercises, routines, modules, etc.) lives in IndexedDB and should not
+ * bloat the synchronous localStorage write.
+ */
+function getPersistableState() {
+  return {
+    activeWorkout: state.activeWorkout,
+    history: state.history,
+    user: state.user,
+    settings: state.settings,
+  };
+}
+
+function persistStateNow() {
+  pendingPersist = false;
+  if (persistTimer !== null) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
   }
-  return JSON.parse(JSON.stringify(state));
+
+  try {
+    localStorage.setItem('state', JSON.stringify(getPersistableState()));
+    lastPersistAt = Date.now();
+    storageErrorNotified = false;
+    return true;
+  } catch (error) {
+    console.error('Failed to persist state:', error);
+    if (!storageErrorNotified) {
+      storageErrorNotified = true;
+      try {
+        show(t('state.storage_full'), 'error');
+      } catch (toastError) {
+        console.error('Failed to show storage warning:', toastError);
+      }
+    }
+    return false;
+  }
+}
+
+/**
+ * Persist state using a leading-edge throttle: the first update is written
+ * immediately (keeping existing behavior for a single update), while rapid
+ * consecutive updates are coalesced into one trailing write.
+ * Silent updates are deferred so high-frequency workout loops stay cheap.
+ */
+function schedulePersist({ defer = false } = {}) {
+  pendingPersist = true;
+
+  if (defer) {
+    if (persistTimer === null) {
+      persistTimer = setTimeout(() => {
+        persistTimer = null;
+        if (pendingPersist) persistStateNow();
+      }, PERSIST_THROTTLE_MS);
+    }
+    return;
+  }
+
+  const now = Date.now();
+  const elapsed = now - lastPersistAt;
+
+  let storedState = null;
+  try {
+    storedState = localStorage.getItem('state');
+  } catch (error) {
+    console.error('Failed to inspect stored state:', error);
+  }
+
+  if (elapsed >= PERSIST_THROTTLE_MS || storedState === null) {
+    persistStateNow();
+  } else if (persistTimer === null) {
+    persistTimer = setTimeout(() => {
+      persistTimer = null;
+      if (pendingPersist) persistStateNow();
+    }, PERSIST_THROTTLE_MS - elapsed);
+  }
+}
+
+function flushPersist() {
+  persistStateNow();
+}
+
+export function getState() {
+  // State is deeply frozen and returned by reference, avoiding expensive
+  // deep clones on every read. Callers must use immutable updates instead.
+  return state;
 }
 
 /**
@@ -38,9 +140,9 @@ export function getState() {
  * @param {Object} updates - State updates to apply
  * @param {boolean|Object} options - Either a boolean (enforceImmutable,
  * back-compatible) or an options object with `enforceImmutable` and
- * `silent` flags. When `silent` is true, localStorage persistence and the
- * `stateChange` event are skipped (the in-memory state is still updated);
- * use it for high-frequency updates like the active-workout set loop.
+ * `silent` flags. When `silent` is true, localStorage persistence is deferred
+ * and the `stateChange` event is skipped (the in-memory state is still
+ * updated); use it for high-frequency updates like the active-workout set loop.
  */
 export function updateState(updates, options = true) {
   const isOptionsObject = typeof options === 'object' && options !== null;
@@ -52,7 +154,7 @@ export function updateState(updates, options = true) {
     const result = Array.isArray(source) ? [...source] : { ...target };
 
     for (const key in source) {
-      if (source.hasOwnProperty(key)) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) {
         const sourceValue = source[key];
         const targetValue = target[key];
 
@@ -82,13 +184,13 @@ export function updateState(updates, options = true) {
   if (enforceImmutable) {
     // Quick check: verify updates don't contain direct references to existing state
     for (const key in updates) {
-      if (updates.hasOwnProperty(key)) {
+      if (Object.prototype.hasOwnProperty.call(updates, key)) {
         const value = updates[key];
         if (value !== null && typeof value === 'object' && key in state && value === state[key]) {
           console.warn(
             `WARNING  Potential state mutation at '${key}'. ` +
-              `The update contains a reference to an existing state object. ` +
-              `Please ensure you're creating a new object: { ${key}: { ...${key}, ...updates.${key} } }`
+              'The update contains a reference to an existing state object. ' +
+              `Please ensure you're creating a new object: { ${key}: { ...${key}, ...updates.${key} } }`,
           );
           break;
         }
@@ -96,28 +198,31 @@ export function updateState(updates, options = true) {
     }
   }
 
-  state = newState;
+  state = deepFreeze(newState);
+  schedulePersist({ defer: silent });
   if (!silent) {
-    localStorage.setItem('state', JSON.stringify(state));
     document.dispatchEvent(new CustomEvent('stateChange'));
   }
 }
 
-// Persist the latest in-memory state when the page is hidden or closed so
-// that high-frequency `{ silent: true }` updates (e.g. the active-workout
-// set loop) are not lost on tab close / reload.
+// Persist pending updates when the page is hidden or closed so that
+// throttled/silent updates (e.g. the active-workout set loop) are not lost.
 if (typeof document !== 'undefined') {
-  document.addEventListener('pagehide', () => {
-    try {
-      localStorage.setItem('state', JSON.stringify(state));
-    } catch (error) {
-      console.error('Failed to persist state on pagehide:', error);
+  document.addEventListener('pagehide', flushPersist);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      flushPersist();
     }
   });
 }
 
 export function initializeState() {
-  const saved = localStorage.getItem('state');
+  let saved = null;
+  try {
+    saved = localStorage.getItem('state');
+  } catch (error) {
+    console.error('Failed to read saved state:', error);
+  }
 
   // Define default state structure
   const defaultState = {
@@ -193,7 +298,8 @@ export function initializeState() {
           state.user.autoAdvanceAfterRest = state.user.autoAdvance;
           delete state.user.autoAdvance;
           // Also remove from localStorage to prevent stale data
-          localStorage.setItem('state', JSON.stringify(state));
+          state = deepFreeze(state);
+          schedulePersist();
         }
       }
     } catch (error) {
@@ -205,4 +311,6 @@ export function initializeState() {
     // No saved state - user is undefined (triggers onboarding)
     state = { ...defaultState };
   }
+
+  state = deepFreeze(state);
 }

@@ -3,10 +3,34 @@
  * Separated from view logic to improve code organization and testability
  */
 
+import { t } from '../i18n.js';
+
 export class WorkoutTimerService {
   constructor() {
     this.timerInterval = null;
-    this.activeTimer = null; // Store current timer state
+    this.activeTimer = null; // Uniform controller interface: {update, stop, getState}
+    this._controllers = new Set();
+    this._timeoutIds = new Set();
+  }
+
+  /**
+   * Register a timer controller as active.
+   */
+  _registerController(controller) {
+    this._controllers.add(controller);
+    this.activeTimer = controller;
+    return controller;
+  }
+
+  /**
+   * Unregister a stopped timer controller and fall back to another live one.
+   */
+  _unregisterController(controller) {
+    this._controllers.delete(controller);
+    if (this.activeTimer === controller) {
+      const remaining = [...this._controllers];
+      this.activeTimer = remaining.length ? remaining[remaining.length - 1] : null;
+    }
   }
 
   /**
@@ -14,10 +38,9 @@ export class WorkoutTimerService {
    * @param {number} restTime - Rest time in seconds (target duration)
    * @param {HTMLElement} containerElement - Where to render the timer
    * @param {Function} onComplete - Callback when timer completes
-   * @param {number} setTime - Exercise time in seconds (for HIIT mode, optional)
-   * @returns {object} Timer controller with stop() and updateDisplay() methods
+   * @returns {object} Timer controller with update(), stop() and getState() methods
    */
-  displayRestTimer(restTime, containerElement, onComplete = () => {}, setTime = null) {
+  displayRestTimer(restTime, containerElement, onComplete = () => {}) {
     if (!containerElement || restTime <= 0) {
       // If no rest time, call onComplete immediately
       if (onComplete) onComplete();
@@ -25,7 +48,7 @@ export class WorkoutTimerService {
     }
 
     // Clear any existing content
-    containerElement.innerHTML = this._renderTimerHTML(restTime, setTime);
+    containerElement.innerHTML = this._renderTimerHTML();
 
     // Start timer counting UP from 0
     return this.startTimerCountingUp(restTime, {
@@ -53,81 +76,110 @@ export class WorkoutTimerService {
    * @param {HTMLElement} options.container - Container element
    * @param {Function} options.onTick - Callback on each tick (elapsed, targetDuration)
    * @param {Function} options.onComplete - Callback when timer finishes (optional)
-   * @returns {object} Controller with stop() and getState() methods
+   * @returns {object} Controller with update(), stop() and getState() methods
    */
   startTimerCountingUp(targetDuration, options = {}) {
-    const { container, onTick = () => {}, onComplete = () => {} } = options;
+    const { container = null, onTick = () => {}, onComplete = () => {} } = options;
     const actualStartTime = Date.now();
+    const duration = Number(targetDuration) || 0;
     let completed = false;
+    let stopped = false;
 
-    // Clear any existing timer
+    // Clear any existing count-up timer (do not disturb an independent HIIT timer)
     this.stopTimer();
 
-    this.activeTimer = {
-      targetDuration,
+    let visibilityHandler = null;
+    const controller = {
+      type: 'countup',
+      targetDuration: duration,
       actualStartTime,
       update: () => {
+        if (stopped) return;
         const now = Date.now();
         const elapsed = Math.floor((now - actualStartTime) / 1000);
 
-        // Update display elements if they exist
-        const secEl = document.getElementById('timer-seconds');
-        const progEl = document.getElementById('timer-progress');
+        // Scope display updates to this timer's container when provided
+        const secEl = container
+          ? container.querySelector?.('#timer-seconds')
+          : document.getElementById('timer-seconds');
+        const progEl = container
+          ? container.querySelector?.('#timer-progress')
+          : document.getElementById('timer-progress');
 
         if (secEl) {
           secEl.textContent = elapsed;
         }
 
-        if (progEl && targetDuration > 0) {
-          const pct = Math.min(100, Math.max(0, (elapsed / targetDuration) * 100));
+        if (progEl && duration > 0) {
+          const pct = Math.min(100, Math.max(0, (elapsed / duration) * 100));
           progEl.style.width = pct + '%';
         }
 
         // Fire onComplete once when target is reached
-        if (!completed && elapsed >= targetDuration) {
+        if (!completed && duration > 0 && elapsed >= duration) {
           completed = true;
           onComplete();
         }
 
         // Pass elapsed time to onTick callback
-        onTick(elapsed, targetDuration);
+        onTick(elapsed, duration);
       },
-    };
-
-    // Start interval (update every second)
-    this.timerInterval = setInterval(this.activeTimer.update, 1000);
-
-    // Initial update
-    this.activeTimer.update();
-
-    // Background tabs throttle setInterval to ~1/min, which stalls the
-    // display and delays onComplete. Re-sync immediately when visible again.
-    this._onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && this.activeTimer) {
-        this.activeTimer.update();
-      }
-    };
-    document.addEventListener('visibilitychange', this._onVisibilityChange);
-
-    return {
-      stop: () => this.stopTimer(),
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        if (this.timerInterval) {
+          clearInterval(this.timerInterval);
+          this.timerInterval = null;
+        }
+        if (visibilityHandler) {
+          document.removeEventListener('visibilitychange', visibilityHandler);
+          if (this._onVisibilityChange === visibilityHandler) {
+            this._onVisibilityChange = null;
+          }
+          visibilityHandler = null;
+        }
+        this._unregisterController(controller);
+      },
       getState: () => {
-        const active = this.activeTimer;
-        if (!active) {
+        if (stopped) {
           return { elapsed: 0, targetDuration: 0 };
         }
         return {
-          elapsed: Math.floor((Date.now() - active.actualStartTime) / 1000),
-          targetDuration: active.targetDuration,
+          elapsed: Math.floor((Date.now() - actualStartTime) / 1000),
+          targetDuration: duration,
         };
       },
     };
+
+    this._registerController(controller);
+
+    // Start interval (update every second)
+    this.timerInterval = setInterval(controller.update, 1000);
+
+    // Initial update
+    controller.update();
+
+    // Background tabs throttle setInterval to ~1/min, which stalls the
+    // display and delays onComplete. Re-sync immediately when visible again.
+    visibilityHandler = () => {
+      if (document.visibilityState === 'visible') {
+        controller.update();
+      }
+    };
+    this._onVisibilityChange = visibilityHandler;
+    document.addEventListener('visibilitychange', visibilityHandler);
+
+    return controller;
   }
 
   /**
-   * Stop the currently active timer
+   * Stop the currently active count-up/rest timer (leaves HIIT timer intact).
    */
   stopTimer() {
+    // Stop any registered count-up controllers via their unified stop()
+    const countUps = [...this._controllers].filter((c) => c.type !== 'hiit');
+    countUps.forEach((controller) => controller.stop());
+
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
       this.timerInterval = null;
@@ -136,7 +188,9 @@ export class WorkoutTimerService {
       document.removeEventListener('visibilitychange', this._onVisibilityChange);
       this._onVisibilityChange = null;
     }
-    this.activeTimer = null;
+    if (this.activeTimer && this.activeTimer.type !== 'hiit') {
+      this.activeTimer = null;
+    }
   }
 
   /**
@@ -147,10 +201,10 @@ export class WorkoutTimerService {
   renderHiitSection(intervalTime) {
     return `
       <div class="hiit-section">
-        <h3>HIIT/Tabata Mode</h3>
-        <p><strong>Work Time:</strong> ${intervalTime}s</p>
+        <h3>${t('workout.hiit_mode')}</h3>
+        <p><strong>${t('workout.work_time')}:</strong> ${intervalTime}${t('workout.seconds')}</p>
         <div id="hiit-timer-display"></div>
-        <button id="start-hiit-btn" class="btn">Start Interval</button>
+        <button id="start-hiit-btn" class="btn">${t('workout.start_interval')}</button>
       </div>
     `;
   }
@@ -165,6 +219,7 @@ export class WorkoutTimerService {
    * @param {Function} options.onRestStart - Callback when rest phase starts
    * @param {Function} options.onRestEnd - Callback when rest phase ends
    * @param {number} options.rounds - Number of rounds (optional, null for continuous)
+   * @returns {object|null} Unified timer controller, or null if DOM is missing
    */
   startHIITTimer(workTime, restTime = workTime, options = {}) {
     const {
@@ -175,122 +230,198 @@ export class WorkoutTimerService {
       rounds = null,
     } = options;
 
-    let isWorking = true;
-    let currentRound = 0;
-    let roundTimer = null;
-    let timeLeft = workTime;
+    const normalizedWork = Math.max(0, Number(workTime) || 0);
+    const normalizedRest = Math.max(
+      0,
+      restTime === undefined || restTime === null ? normalizedWork : Number(restTime) || 0,
+    );
 
     const timerContainer = document.getElementById('hiit-timer-display');
     const startBtn = document.getElementById('start-hiit-btn');
 
-    if (!timerContainer || !startBtn) return;
+    if (!timerContainer || !startBtn) return null;
 
     // Stop any existing HIIT timer
     this.stopHIITTimer();
 
+    let isWorking = true;
+    let currentRound = 0;
+    let timeLeft = normalizedWork;
+    let running = false;
+    let completed = false;
+    let stopped = false;
+    const timeoutIds = new Set();
+
+    const setTrackedTimeout = (fn, delay) => {
+      const id = setTimeout(() => {
+        timeoutIds.delete(id);
+        this._timeoutIds.delete(id);
+        fn();
+      }, delay);
+      timeoutIds.add(id);
+      this._timeoutIds.add(id);
+      return id;
+    };
+
+    const clearTrackedTimeouts = () => {
+      timeoutIds.forEach((id) => {
+        clearTimeout(id);
+        this._timeoutIds.delete(id);
+      });
+      timeoutIds.clear();
+    };
+
     const updateDisplay = () => {
       const phaseClass = isWorking ? 'work' : 'rest';
-      const phaseText = isWorking ? 'WORK' : 'REST';
-      const roundDisplay = rounds !== null ? `Round ${currentRound + 1}/${rounds}` : '';
+      const phaseText = isWorking ? t('workout.phase_work') : t('workout.phase_rest');
+      const roundDisplay =
+        rounds !== null && rounds !== undefined && !completed
+          ? t('workout.round', { current: currentRound + 1, total: rounds })
+          : '';
 
       timerContainer.innerHTML = `
         <div class="hiit-timer-active">
           <span class="hiit-phase ${phaseClass}">${phaseText}</span>
-          <span class="hiit-time">${timeLeft}s</span>
+          <span class="hiit-time">${timeLeft}${t('workout.seconds')}</span>
           ${roundDisplay ? `<span class="hiit-round">${roundDisplay}</span>` : ''}
         </div>
       `;
     };
 
-    const nextPhase = () => {
+    const renderReady = () => {
+      timerContainer.innerHTML = `
+        <div class="hiit-timer-active">
+          <span class="hiit-phase">${t('workout.phase_ready')}</span>
+          <span class="hiit-time">${t('workout.interval_summary', {
+    work: `${normalizedWork}${t('workout.seconds')}`,
+    rest: `${normalizedRest}${t('workout.seconds')}`,
+  })}</span>
+        </div>
+      `;
+    };
+
+    const renderComplete = () => {
+      timerContainer.innerHTML = `
+        <div class="hiit-timer-active">
+          <span class="hiit-phase complete">${t('workout.phase_complete')}</span>
+          <span class="hiit-time">🎉</span>
+        </div>
+      `;
+    };
+
+    const finish = () => {
+      completed = true;
+      running = false;
+      clearTrackedTimeouts();
+      if (typeof startBtn.removeEventListener === 'function') {
+        startBtn.removeEventListener('click', startHandler);
+      }
+      renderComplete();
+      this._unregisterController(controller);
+    };
+
+    const controller = {
+      type: 'hiit',
+      update: () => {
+        if (stopped) return;
+        if (completed) {
+          renderComplete();
+        } else {
+          updateDisplay();
+        }
+      },
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        running = false;
+        clearTrackedTimeouts();
+        if (typeof startBtn.removeEventListener === 'function') {
+          startBtn.removeEventListener('click', startHandler);
+        }
+        startBtn.disabled = false;
+        startBtn.textContent = t('workout.start_interval');
+        renderReady();
+        this._unregisterController(controller);
+      },
+      getState: () => ({
+        phase: completed ? 'complete' : isWorking ? 'work' : 'rest',
+        timeLeft,
+        currentRound,
+        rounds,
+        running,
+        completed,
+      }),
+    };
+
+    const handlePhaseEnd = () => {
+      if (!running || completed || stopped) return;
+
       if (isWorking) {
-        // Transition from work to rest
         onWorkEnd();
         isWorking = false;
-        timeLeft = restTime;
         onRestStart();
-
-        // Schedule rest phase end
-        roundTimer = setTimeout(() => {
-          completeRound();
-        }, restTime * 1000);
+        runPhase(normalizedRest);
       } else {
-        // Transition from rest to work
         onRestEnd();
         currentRound++;
-
-        // Check if we've completed all rounds
-        if (rounds !== null && currentRound >= rounds) {
-          timerContainer.innerHTML = `
-            <div class="hiit-timer-active">
-              <span class="hiit-phase complete">COMPLETE</span>
-              <span class="hiit-time">🎉</span>
-            </div>
-          `;
-          this.stopHIITTimer();
+        if (rounds !== null && rounds !== undefined && currentRound >= rounds) {
+          finish();
           return;
         }
-
         isWorking = true;
-        timeLeft = workTime;
         onWorkStart();
-
-        // Schedule work phase end
-        roundTimer = setTimeout(() => {
-          nextPhase();
-        }, workTime * 1000);
+        runPhase(normalizedWork);
       }
+    };
 
+    const tick = () => {
+      if (!running || completed || stopped) return;
+      timeLeft = Math.max(0, timeLeft - 1);
+      if (timeLeft <= 0) {
+        updateDisplay();
+        handlePhaseEnd();
+      } else {
+        updateDisplay();
+        setTrackedTimeout(tick, 1000);
+      }
+    };
+
+    function runPhase(duration) {
+      timeLeft = Math.max(0, Number(duration) || 0);
       updateDisplay();
-    };
+      if (timeLeft <= 0) {
+        setTrackedTimeout(handlePhaseEnd, 0);
+      } else {
+        setTrackedTimeout(tick, 1000);
+      }
+    }
 
-    const completeRound = () => {
-      clearTimeout(roundTimer);
-      nextPhase();
-    };
+    function startHandler() {
+      if (stopped || completed || running) return;
+      running = true;
+      startBtn.disabled = true;
+      startBtn.textContent = t('workout.running');
+      onWorkStart();
+      runPhase(normalizedWork);
+    }
 
-    // Initial display
+    // Initial display and start button handler
     updateDisplay();
+    startBtn.addEventListener('click', startHandler);
 
-    // Start button handler
-    startBtn.addEventListener(
-      'click',
-      () => {
-        startBtn.disabled = true;
-        startBtn.textContent = 'Running...';
-        onWorkStart();
-        // Schedule the end of the first work phase. Calling nextPhase() here
-        // would immediately transition out of work (isWorking is already true).
-        roundTimer = setTimeout(() => {
-          nextPhase();
-        }, workTime * 1000);
-      },
-      { once: true }
-    );
-
-    this.activeTimer = {
-      stop: () => {
-        clearTimeout(roundTimer);
-        startBtn.disabled = false;
-        startBtn.textContent = 'Start Interval';
-        timerContainer.innerHTML = `
-          <div class="hiit-timer-active">
-            <span class="hiit-phase">READY</span>
-            <span class="hiit-time">${workTime}s work / ${restTime}s rest</span>
-          </div>
-        `;
-      },
-    };
+    this._registerController(controller);
+    return controller;
   }
 
   /**
    * Stop HIIT timer
    */
   stopHIITTimer() {
-    if (this.activeTimer && this.activeTimer.stop) {
-      this.activeTimer.stop();
+    const hiitControllers = [...this._controllers].filter((c) => c.type === 'hiit');
+    hiitControllers.forEach((controller) => controller.stop());
+    if (this.activeTimer && this.activeTimer.type === 'hiit') {
+      this.activeTimer = null;
     }
-    this.activeTimer = null;
   }
 
   /**
@@ -299,22 +430,32 @@ export class WorkoutTimerService {
   cleanup() {
     this.stopTimer();
     this.stopHIITTimer();
+    this._timeoutIds.forEach((id) => clearTimeout(id));
+    this._timeoutIds.clear();
+    // Defensive: stop anything left and reset controller state
+    [...this._controllers].forEach((controller) => {
+      try {
+        controller.stop();
+      } catch (error) {
+        console.error('Error stopping timer controller:', error);
+      }
+    });
+    this._controllers.clear();
+    this.activeTimer = null;
   }
 
   // Private helper methods
 
   /**
    * Render HTML for elapsed time timer with progress bar
-   * @param {number} duration - Target duration in seconds (for progress bar)
-   * @param {number} setTime - Exercise time in seconds (for HIIT mode)
    * @returns {string} HTML string
    */
-  _renderTimerHTML(duration, setTime = null) {
+  _renderTimerHTML() {
     return `
           <div class="rest-timer-container">
-            <h3>Rest Time</h3>
+            <h3>${t('workout.rest_time')}</h3>
             <div class="timer-display text-success">
-              <span id="timer-seconds">0</span>s
+              <span id="timer-seconds">0</span>${t('workout.seconds')}
               <div class="timer-progress-bar">
                 <div id="timer-progress" class="timer-progress-bar"></div>
               </div>

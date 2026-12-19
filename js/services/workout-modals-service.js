@@ -3,6 +3,8 @@ import { show as showToastShared } from './toast-service.js';
 import { exerciseSuggestionService } from './exercise-suggestion-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 
+let modalIdCounter = 0;
+
 /**
  * WorkoutModalsService - Handles all modal rendering and interactions for active workouts
  * Separated from view logic to improve code organization and maintainability
@@ -15,45 +17,135 @@ export class WorkoutModalsService {
    * @param {string} content - HTML content for modal body (trusted markup, escape interpolated values before passing)
    * @param {object} [options]
    * @param {Function} [options.onClose] - Called exactly once on any close path
-   *   (close button, background click, or controller.close()).
-   * @returns {object} Controller to close the modal manually if needed
+   *   (close button, background click, Escape, or controller.close()).
+   * @param {Function} [options.onConfirm] - Called when the explicit confirm
+   *   button is pressed. Return `false` to keep the modal open.
+   * @param {string} [options.confirmLabel] - Label for the confirm button.
+   * @returns {object} Controller to close or confirm the modal manually.
    */
   show(title, content, options = {}) {
     const modal = document.createElement('div');
     modal.className = 'modal';
+    const titleId = `modal-title-${++modalIdCounter}`;
     const escapedTitle = escapeHtml(title);
+    const hasConfirm = typeof options.onConfirm === 'function';
+    const confirmMarkup = hasConfirm
+      ? `<button class="btn btn-primary confirm-modal">${escapeHtml(
+        options.confirmLabel || t('common.confirm'),
+      )}</button>`
+      : '';
+
     modal.innerHTML = `
-      <div class="modal-content">
-        <h2>${escapedTitle}</h2>
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1">
+        <h2 id="${titleId}">${escapedTitle}</h2>
         <div class="modal-body">${content}</div>
-        <button class="btn btn-secondary close-modal">${t('common.close')}</button>
+        <div class="modal-actions">
+          <button class="btn btn-secondary close-modal">${escapeHtml(t('common.close'))}</button>
+          ${confirmMarkup}
+        </div>
       </div>
     `;
 
+    const previousFocus = document.activeElement;
+
     let closed = false;
-    const closeModal = () => {
+    const handleKeydown = (event) => {
+      if (closed) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeModal('escape');
+        return;
+      }
+      if (event.key === 'Tab') {
+        const focusables = Array.from(
+          modal.querySelectorAll(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => !el.hidden && el.getAttribute('aria-hidden') !== 'true');
+
+        if (focusables.length === 0) {
+          event.preventDefault();
+          modal.querySelector('.modal-content')?.focus();
+          return;
+        }
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey) {
+          if (active === first || !modal.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !modal.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    const closeModal = (reason = 'close') => {
       if (closed) return;
       closed = true;
-      if (typeof options.onClose === 'function') {
-        options.onClose();
-      }
+      document.removeEventListener('keydown', handleKeydown, true);
       modal.remove();
+      if (typeof options.onClose === 'function') {
+        options.onClose(reason);
+      }
+      if (
+        previousFocus &&
+        typeof previousFocus.focus === 'function' &&
+        document.contains(previousFocus)
+      ) {
+        previousFocus.focus();
+      }
+    };
+
+    const confirmModal = () => {
+      if (closed) return;
+      if (hasConfirm) {
+        const shouldClose = options.onConfirm();
+        if (shouldClose === false) return;
+      }
+      closeModal('confirm');
     };
 
     // Close button handler
-    modal.querySelector('.close-modal').addEventListener('click', closeModal);
+    const closeBtn = modal.querySelector('.close-modal');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => closeModal('close'));
+    }
 
-    // Close on background click (same apply path as close button)
+    // Confirm button handler (only explicit confirmation applies changes)
+    const confirmBtn = modal.querySelector('.confirm-modal');
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', confirmModal);
+    }
+
+    // Close on background click
     modal.addEventListener('click', (e) => {
       if (e.target === modal) {
-        closeModal();
+        closeModal('backdrop');
       }
     });
 
+    document.addEventListener('keydown', handleKeydown, true);
     document.body.appendChild(modal);
 
+    // Move focus into the modal (prefer explicitly marked/confirm/close control)
+    const initialFocus =
+      modal.querySelector('[data-autofocus]') ||
+      modal.querySelector('.confirm-modal') ||
+      modal.querySelector('.close-modal') ||
+      modal.querySelector('.modal-content');
+    if (initialFocus && typeof initialFocus.focus === 'function') {
+      initialFocus.focus();
+    }
+
     return {
-      close: closeModal,
+      close: () => closeModal('manual'),
+      confirm: confirmModal,
       element: modal,
     };
   }
@@ -64,16 +156,21 @@ export class WorkoutModalsService {
    * @param {object} exerciseData - Current exercise data (has sets property)
    * @param {object} activeWorkout - Current workout state
    * @param {object} routine - Routine object with exercises array
+   * @param {object} [options] - Optional modal options (e.g. onClose)
    */
-  showAdjustSetsModal(exerciseIndex, exerciseData, activeWorkout, routine) {
+  showAdjustSetsModal(exerciseIndex, exerciseData, activeWorkout, routine, options = {}) {
     const currentSets = exerciseData.sets;
 
     const content = `
       <label><strong>${t('workout_modal.current_sets', { count: currentSets })}</strong></label>
       <div class="flex-container margin-y-1">
-        <button id="decrease-sets-btn" class="btn btn-secondary">-</button>
-        <span id="current-sets-display">${currentSets}</span>
-        <button id="increase-sets-btn" class="btn flex-1">+</button>
+        <button id="decrease-sets-btn" class="btn btn-secondary" aria-label="${escapeHtml(
+    t('common.remove'),
+  )}">-</button>
+        <span id="current-sets-display" aria-live="polite">${currentSets}</span>
+        <button id="increase-sets-btn" class="btn flex-1" aria-label="${escapeHtml(
+    t('common.add'),
+  )}">+</button>
       </div>
       <p id="new-reps-target">${t('workout_modal.no_change_reps')}</p>
     `;
@@ -81,12 +178,14 @@ export class WorkoutModalsService {
     let setsCount = currentSets;
 
     const modalController = this.show(t('active_workout.adjust'), content, {
-      onClose: () => {
+      confirmLabel: t('common.save'),
+      onClose: options.onClose,
+      onConfirm: () => {
         // Update the routine with new set count for this exercise
         const updatedRoutine = {
           ...routine,
           exercises: routine.exercises.map((ex, idx) =>
-            idx === exerciseIndex ? { ...ex, sets: setsCount } : ex
+            idx === exerciseIndex ? { ...ex, sets: setsCount } : ex,
           ),
         };
 
@@ -98,14 +197,17 @@ export class WorkoutModalsService {
               newSetCount: setsCount,
               routine: updatedRoutine,
             },
-          })
+          }),
         );
+        return true;
       },
     });
 
-    const displayEl = document.getElementById('current-sets-display');
-    const decreaseBtn = document.getElementById('decrease-sets-btn');
-    const increaseBtn = document.getElementById('increase-sets-btn');
+    // Scope all lookups to this modal's root element (never global IDs)
+    const modalRoot = modalController.element;
+    const displayEl = modalRoot.querySelector('#current-sets-display');
+    const decreaseBtn = modalRoot.querySelector('#decrease-sets-btn');
+    const increaseBtn = modalRoot.querySelector('#increase-sets-btn');
 
     // Disable decrease button if at minimum (1 set)
     if (decreaseBtn && setsCount <= 1) {
@@ -117,7 +219,7 @@ export class WorkoutModalsService {
       decreaseBtn.addEventListener('click', () => {
         if (setsCount > 1) {
           setsCount--;
-          displayEl.textContent = setsCount;
+          if (displayEl) displayEl.textContent = setsCount;
           if (setsCount <= 1) decreaseBtn.disabled = true;
         }
       });
@@ -127,7 +229,7 @@ export class WorkoutModalsService {
     if (increaseBtn) {
       increaseBtn.addEventListener('click', () => {
         setsCount++;
-        displayEl.textContent = setsCount;
+        if (displayEl) displayEl.textContent = setsCount;
         if (decreaseBtn) decreaseBtn.disabled = setsCount <= 1;
         // Note: reps are not changed, only set count
         // The actual workout execution will use the new set count
@@ -144,6 +246,8 @@ export class WorkoutModalsService {
    * @param {object} activeWorkout - Current workout state
    * @param {object} routine - Routine object
    * @param {Array} exercises - Array of all available exercises
+   * @param {string|number|Array} currentDifficulty - Current exercise difficulty
+   * @param {object} [options] - Optional modal options (e.g. onClose)
    */
   showSwapExerciseModal(
     exerciseIndex,
@@ -151,13 +255,14 @@ export class WorkoutModalsService {
     activeWorkout,
     routine,
     exercises,
-    currentDifficulty
+    currentDifficulty,
+    options = {},
   ) {
     // Get suggested substitutions first
     const suggestions = exerciseSuggestionService.getSuggestedSubstitutions(
       originalExerciseId,
       exercises,
-      currentDifficulty || 'intermediate'
+      currentDifficulty || 'intermediate',
     );
 
     // Build exercise list with suggestions highlighted
@@ -180,13 +285,13 @@ export class WorkoutModalsService {
            <strong class="suggestion-box-title">${t('workout_modal.suggestions_title')}</strong>
            <ul class="suggestion-box-list">
              ${suggestions
-               .slice(0, 3)
-               .map(
-                 (s) => `
+    .slice(0, 3)
+    .map(
+      (s) => `
                 <li>${escapeHtml(s.name)} - ${escapeHtml(s.suggestionReason)}</li>
-              `
-               )
-               .join('')}
+              `,
+    )
+    .join('')}
            </ul>
          </div>
        `
@@ -205,19 +310,21 @@ export class WorkoutModalsService {
        `;
 
     const modalController = this.show(t('active_workout.swap_exercise'), content, {
-      onClose: () => {
-        const selectEl = document.getElementById('exercise-select');
-        if (!selectEl || selectEl.selectedIndex <= 0 || !selectEl.value) return;
+      confirmLabel: t('common.confirm'),
+      onClose: options.onClose,
+      onConfirm: () => {
+        const selectEl = modalController.element.querySelector('#exercise-select');
+        if (!selectEl || selectEl.selectedIndex <= 0 || !selectEl.value) return false;
 
         const newExerciseId = selectEl.value;
         const newExercise = exercises.find((e) => String(e.id) === String(newExerciseId));
-        if (!newExercise) return;
+        if (!newExercise) return false;
 
         // Create updated routine with swapped exercise
         const updatedRoutine = {
           ...routine,
           exercises: routine.exercises.map((ex, idx) =>
-            idx === exerciseIndex ? { ...ex, exerciseId: newExercise.id } : ex
+            idx === exerciseIndex ? { ...ex, exerciseId: newExercise.id } : ex,
           ),
         };
 
@@ -229,10 +336,25 @@ export class WorkoutModalsService {
               newExerciseId: newExercise.id,
               routine: updatedRoutine,
             },
-          })
+          }),
         );
+        return true;
       },
     });
+
+    // Update confirm button enabled state based on selection
+    const modalRoot = modalController.element;
+    const selectEl = modalRoot.querySelector('#exercise-select');
+    const confirmBtn = modalRoot.querySelector('.confirm-modal');
+    const updateConfirmState = () => {
+      if (confirmBtn) {
+        confirmBtn.disabled = !(selectEl && selectEl.value);
+      }
+    };
+    if (selectEl) {
+      selectEl.addEventListener('change', updateConfirmState);
+    }
+    updateConfirmState();
 
     return modalController;
   }

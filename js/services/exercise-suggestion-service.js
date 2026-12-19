@@ -2,6 +2,8 @@
  * ExerciseSuggestionService - Provides exercise substitution suggestions based on muscle group and difficulty
  */
 
+import { t } from '../i18n.js';
+
 const DIFFICULTY_LEVELS = ['beginner', 'intermediate', 'advanced'];
 const DIFFICULTY_BY_ID = { 1: 'beginner', 2: 'intermediate', 3: 'advanced' };
 const UNKNOWN_RANK = 999;
@@ -19,11 +21,17 @@ function normalizeDifficulty(difficulty) {
   if (typeof difficulty === 'number') {
     return DIFFICULTY_BY_ID[difficulty] || '';
   }
-  return String(difficulty || '');
+  const value = String(difficulty || '')
+    .trim()
+    .toLowerCase();
+  if (/^\d+$/.test(value)) {
+    return DIFFICULTY_BY_ID[Number(value)] || '';
+  }
+  return value;
 }
 
 /**
- * Rank a normalized level for sorting (unknown levels sort last).
+ * Rank a normalized level for sorting (lower rank = easier, unknown levels sort last).
  * @param {string} level - Normalized level name
  * @returns {number} Sort rank
  */
@@ -37,10 +45,12 @@ export class ExerciseSuggestionService {
    * Get suggested exercises to replace a given exercise
    * @param {number} originalExerciseId - ID of the exercise being replaced
    * @param {Array} exercises - All available exercises
-   * @param {number} currentDifficulty - Current exercise difficulty level
+   * @param {number|string|Array} currentDifficulty - Current exercise difficulty level
    * @returns {Array} Array of suggested exercises
    */
   getSuggestedSubstitutions(originalExerciseId, exercises, currentDifficulty) {
+    if (!Array.isArray(exercises)) return [];
+
     const originalExercise = exercises.find((e) => String(e.id) === String(originalExerciseId));
 
     if (!originalExercise) {
@@ -66,27 +76,30 @@ export class ExerciseSuggestionService {
       return targetsSameMuscles;
     });
 
-    // Sort by difficulty match first, then by popularity (you could add a popularity metric)
-    const currentLevel = normalizeDifficulty(currentDifficulty);
+    // Sort by difficulty closeness to the current/original difficulty first.
+    // Lower rank = easier; known difficulties always sort before unknown ones.
+    const originalLevel = normalizeDifficulty(originalExercise.difficulty);
+    const baseLevel = normalizeDifficulty(currentDifficulty) || originalLevel;
+    const baseRank = difficultyRank(baseLevel);
+
     matchingExercises.sort((a, b) => {
       const aLevel = normalizeDifficulty(a.difficulty);
       const bLevel = normalizeDifficulty(b.difficulty);
-      const aDiffOrder = difficultyRank(aLevel);
-      const bDiffOrder = difficultyRank(bLevel);
+      const aRank = difficultyRank(aLevel);
+      const bRank = difficultyRank(bLevel);
+      const aKnown = aRank !== UNKNOWN_RANK;
+      const bKnown = bRank !== UNKNOWN_RANK;
 
-      // Prioritize same difficulty
-      if (aLevel === bLevel) {
-        return 0;
+      if (aKnown !== bKnown) return aKnown ? -1 : 1;
+
+      if (baseRank !== UNKNOWN_RANK && aKnown && bKnown) {
+        const aDistance = Math.abs(aRank - baseRank);
+        const bDistance = Math.abs(bRank - baseRank);
+        if (aDistance !== bDistance) return aDistance - bDistance;
       }
 
-      // If current is intermediate, prefer beginner or advanced equally
-      if (currentLevel === 'intermediate') {
-        const aDistance = Math.abs(aDiffOrder - difficultyRank(currentLevel));
-        const bDistance = Math.abs(bDiffOrder - difficultyRank(currentLevel));
-        return aDistance - bDistance;
-      }
-
-      return aDiffOrder - bDiffOrder;
+      if (aRank !== bRank) return aRank - bRank;
+      return 0;
     });
 
     // Return top 5 suggestions
@@ -100,45 +113,49 @@ export class ExerciseSuggestionService {
    * Get the reason why an exercise is suggested
    * @param {object} originalExercise - Original exercise
    * @param {object} suggestion - Suggested exercise
-   * @param {string} currentDifficulty - Current difficulty level
+   * @param {string} currentDifficulty - Current difficulty level (fallback)
    * @returns {string} Reason text
    */
   getSuggestionReason(originalExercise, suggestion, currentDifficulty) {
-    const originalDiffIndex = DIFFICULTY_LEVELS.indexOf(
-      normalizeDifficulty(originalExercise.difficulty)
-    );
-    const suggestionDiffIndex = DIFFICULTY_LEVELS.indexOf(
-      normalizeDifficulty(suggestion.difficulty)
-    );
+    const originalLevel =
+      normalizeDifficulty(originalExercise?.difficulty) || normalizeDifficulty(currentDifficulty);
+    const suggestionLevel = normalizeDifficulty(suggestion?.difficulty);
+    const originalDiffIndex = DIFFICULTY_LEVELS.indexOf(originalLevel);
+    const suggestionDiffIndex = DIFFICULTY_LEVELS.indexOf(suggestionLevel);
 
-    let reason = '';
+    let reason;
 
     if (originalDiffIndex === -1 || suggestionDiffIndex === -1) {
-      reason = 'Alternative difficulty';
+      reason = t('suggestion.reason.alternative_difficulty');
     } else {
+      // Lower rank = easier. Compare suggestion against the original exercise.
       const diffDifference = suggestionDiffIndex - originalDiffIndex;
       if (diffDifference === 0) {
-        reason = 'Same difficulty level';
-      } else if (diffDifference === 1) {
-        reason = 'Slightly easier alternative';
+        reason = t('suggestion.reason.same_difficulty');
       } else if (diffDifference === -1) {
-        reason = 'Slightly harder alternative';
-      } else if (diffDifference > 1) {
-        reason = 'Much easier alternative';
+        reason = t('suggestion.reason.slightly_easier');
+      } else if (diffDifference === 1) {
+        reason = t('suggestion.reason.slightly_harder');
+      } else if (diffDifference < 0) {
+        reason = t('suggestion.reason.much_easier');
       } else {
-        reason = 'Much harder alternative';
+        reason = t('suggestion.reason.much_harder');
       }
     }
 
-    // Add muscle group info
-    const sharedMuscles = (suggestion.muscles || []).filter(
-      (m) =>
-        (originalExercise.muscles || []).includes(m) ||
-        (originalExercise.muscles_secondary || []).includes(m)
-    );
+    // Add muscle group info (primary + secondary on both sides)
+    const originalMuscles = new Set([
+      ...(originalExercise?.muscles || []),
+      ...(originalExercise?.muscles_secondary || []),
+    ]);
+    const suggestionMuscles = new Set([
+      ...(suggestion?.muscles || []),
+      ...(suggestion?.muscles_secondary || []),
+    ]);
+    const sharedCount = [...suggestionMuscles].filter((m) => originalMuscles.has(m)).length;
 
-    if (sharedMuscles.length > 0) {
-      reason += ` - targets ${sharedMuscles.length} same muscle group(s)`;
+    if (sharedCount > 0) {
+      reason += ` - ${t('suggestion.reason.muscles', { count: sharedCount })}`;
     }
 
     return reason;
@@ -148,18 +165,36 @@ export class ExerciseSuggestionService {
    * Filter suggestions by difficulty preference
    * @param {Array} suggestions - Array of suggested exercises
    * @param {string} difficultyPreference - 'easier', 'same', 'harder'
+   * @param {string|number|Array} [referenceDifficulty] - Baseline difficulty to compare against
    * @returns {Array} Filtered suggestions
    */
-  filterByDifficulty(suggestions, difficultyPreference) {
+  filterByDifficulty(suggestions, difficultyPreference, referenceDifficulty) {
+    if (!Array.isArray(suggestions)) return [];
+
+    const preference = String(difficultyPreference || '')
+      .trim()
+      .toLowerCase();
+    if (!['same', 'easier', 'harder'].includes(preference)) {
+      return suggestions.slice();
+    }
+
+    const referenceRank = difficultyRank(normalizeDifficulty(referenceDifficulty));
+
     return suggestions.filter((ex) => {
-      if (difficultyPreference === 'same') {
-        return ex.difficulty === 'same'; // This would need to be passed in
-      } else if (difficultyPreference === 'easier') {
-        return difficultyRank(normalizeDifficulty(ex.difficulty)) <= difficultyRank('intermediate');
-      } else if (difficultyPreference === 'harder') {
-        return difficultyRank(normalizeDifficulty(ex.difficulty)) >= difficultyRank('intermediate');
+      const rank = difficultyRank(normalizeDifficulty(ex?.difficulty));
+      if (rank === UNKNOWN_RANK) return false;
+
+      if (referenceRank === UNKNOWN_RANK) {
+        // Backwards-compatible fallback when no baseline is supplied: use the
+        // intermediate midpoint so two-argument callers still get useful lists.
+        if (preference === 'same') return false;
+        if (preference === 'easier') return rank <= difficultyRank('intermediate');
+        return rank >= difficultyRank('intermediate');
       }
-      return true;
+
+      if (preference === 'same') return rank === referenceRank;
+      if (preference === 'easier') return rank < referenceRank;
+      return rank > referenceRank;
     });
   }
 }

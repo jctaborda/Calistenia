@@ -124,6 +124,7 @@ const indexedDBMock = (() => {
    */
   function createTransaction(storeNames, mode, db) {
     const names = Array.isArray(storeNames) ? storeNames : [storeNames];
+    const listeners = { complete: [], error: [], abort: [] };
     const tx = {
       mode,
       db,
@@ -131,6 +132,23 @@ const indexedDBMock = (() => {
       oncomplete: null,
       onerror: null,
       onabort: null,
+      addEventListener(type, fn) {
+        if (listeners[type] && !listeners[type].includes(fn)) {
+          listeners[type].push(fn);
+        }
+      },
+      removeEventListener(type, fn) {
+        if (listeners[type]) {
+          listeners[type] = listeners[type].filter((listener) => listener !== fn);
+        }
+      },
+      _dispatch(type) {
+        const handler = tx[`on${type}`];
+        if (typeof handler === 'function') {
+          handler({ target: tx });
+        }
+        listeners[type].forEach((listener) => listener({ target: tx }));
+      },
       objectStore(name) {
         if (!db._stores[name]) {
           db._stores[name] = { data: new Map(), keyPath: null, autoIncrement: false };
@@ -145,7 +163,7 @@ const indexedDBMock = (() => {
     setTimeout(() => {
       // Give the caller another micro-task to set transaction.oncomplete
       setTimeout(() => {
-        if (tx.oncomplete) tx.oncomplete({ target: tx });
+        tx._dispatch('complete');
       }, 0);
     }, 0);
 

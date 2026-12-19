@@ -158,6 +158,15 @@ const translations = {
     'toast.work_time': 'Work time!',
     'toast.rest_time': 'Rest time!',
 
+    // Exercise suggestion reasons
+    'suggestion.reason.same_difficulty': 'Same difficulty level',
+    'suggestion.reason.slightly_easier': 'Slightly easier alternative',
+    'suggestion.reason.slightly_harder': 'Slightly harder alternative',
+    'suggestion.reason.much_easier': 'Much easier alternative',
+    'suggestion.reason.much_harder': 'Much harder alternative',
+    'suggestion.reason.alternative_difficulty': 'Alternative difficulty',
+    'suggestion.reason.muscles': 'targets {{count}} same muscle group(s)',
+
     // Workout Completion
     'completion.title': 'Workout Complete! 🎉',
     'completion.congrats': 'Great job, {{name}}!',
@@ -436,6 +445,12 @@ const translations = {
     'common.schedule': 'Schedule',
     'common.close': 'Close',
     'common.select_date': 'Please select a date',
+    'state.storage_full':
+      'Local storage is full. Your recent changes are saved in the app database; export a backup to free space.',
+    'database.update_blocked':
+      'Database update is blocked by another tab. Close other app tabs and try again.',
+    'database.version_changed':
+      'The app database was updated in another tab. Reload to continue.',
 
     // Workout workflow
     'workflow.confirm_finish': 'Are you sure you want to finish this workout?',
@@ -1034,6 +1049,7 @@ const translations = {
     // Workout Timer
     'workout.rest_time': 'Rest Time',
     'workout.seconds': 's',
+    'workout.interval_summary': '{{work}} work / {{rest}} rest',
 
     // Routines - Toast messages
     'routines.not_found': 'Routine not found.',
@@ -1232,6 +1248,15 @@ const translations = {
       '⭐ Los ejercicios marcados trabajan los mismos grupos musculares que tu ejercicio actual',
     'toast.work_time': '¡Tiempo de trabajo!',
     'toast.rest_time': '¡Descanso!',
+
+    // Exercise suggestion reasons
+    'suggestion.reason.same_difficulty': 'Mismo nivel de dificultad',
+    'suggestion.reason.slightly_easier': 'Alternativa ligeramente más fácil',
+    'suggestion.reason.slightly_harder': 'Alternativa ligeramente más difícil',
+    'suggestion.reason.much_easier': 'Alternativa mucho más fácil',
+    'suggestion.reason.much_harder': 'Alternativa mucho más difícil',
+    'suggestion.reason.alternative_difficulty': 'Dificultad alternativa',
+    'suggestion.reason.muscles': 'trabaja {{count}} grupo(s) muscular(es) igual(es)',
 
     // Workout Completion
     'completion.title': '¡Entrenamiento Completado! 🎉',
@@ -1474,6 +1499,12 @@ const translations = {
     'common.schedule': 'Programación',
     'common.close': 'Cerrar',
     'common.select_date': 'Por favor seleccione una fecha',
+    'state.storage_full':
+      'El almacenamiento local está lleno. Tus cambios recientes se guardaron en la base de datos de la app; exporta una copia de seguridad para liberar espacio.',
+    'database.update_blocked':
+      'La actualización de la base de datos está bloqueada por otra pestaña. Cierra las otras pestañas de la app e inténtalo de nuevo.',
+    'database.version_changed':
+      'La base de datos de la app se actualizó en otra pestaña. Recarga para continuar.',
 
     // Workout workflow
     'workflow.confirm_finish': '¿Estás seguro de que quieres terminar este entrenamiento?',
@@ -2129,6 +2160,7 @@ const translations = {
     // Workout Timer
     'workout.rest_time': 'Tiempo de Descanso',
     'workout.seconds': 's',
+    'workout.interval_summary': '{{work}} trabajo / {{rest}} descanso',
 
     // Routines - Toast messages
     'routines.not_found': 'Rutina no encontrada.',

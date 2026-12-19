@@ -123,7 +123,7 @@ describe('WorkoutTimerService', () => {
         onRestEnd: vi.fn(),
       });
 
-      expect(result).toBeUndefined();
+      expect(result).toBeNull();
     });
 
     it('should call onWorkStart when started', () => {

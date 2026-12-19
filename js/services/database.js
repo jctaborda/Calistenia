@@ -21,6 +21,7 @@ const DB_NAME = 'calisthenics-db';
  * - v9: Added ai_configs store for AI exercise form tracking configurations
  * - v10: Added shared_workouts store for shared workout snapshots
  * - v11: Fixed modules store keyPath issue (Firefox compatibility)
+ * - v12: Non-destructive modules store migration and safer lifecycle handling
  *
  * Migration Guide:
  * 1. Increment DB_VERSION at top of file
@@ -28,7 +29,7 @@ const DB_NAME = 'calisthenics-db';
  * 3. Test on fresh install and existing DB
  * 4. Update this changelog with new version details
  */
-export const DB_VERSION = 11;
+export const DB_VERSION = 12;
 export const STORES = {
   EXERCISES: 'exercises',
   WORKOUTS: 'workouts',
@@ -92,7 +93,10 @@ function showQuotaExceededMessage() {
  * and detects IndexedDB quota exceeded errors.
  */
 function attachTransactionError(transaction) {
-  transaction.onerror = () => {
+  let handled = false;
+  const handleError = () => {
+    if (handled) return;
+    handled = true;
     const err = transaction.error;
     if (isQuotaExceededError(err)) {
       console.error('IndexedDB quota exceeded:', err);
@@ -101,9 +105,111 @@ function attachTransactionError(transaction) {
       console.error('IndexedDB transaction error:', err);
     }
   };
-  transaction.onabort = () => {
+  const handleAbort = () => {
     console.error('IndexedDB transaction aborted:', transaction.error);
   };
+
+  // Use event listeners so later `transaction.onerror = ...` assignments
+  // (used for promise rejection) do not replace quota detection/toasts.
+  if (typeof transaction.addEventListener === 'function') {
+    transaction.addEventListener('error', handleError);
+    transaction.addEventListener('abort', handleAbort);
+  } else {
+    transaction.onerror = handleError;
+    transaction.onabort = handleAbort;
+  }
+}
+
+/**
+ * Show a localized database lifecycle notice without creating a static
+ * dependency cycle with the toast/i18n modules.
+ */
+function showDatabaseNotice(key, fallback) {
+  Promise.all([import('../i18n.js'), import('./toast-service.js')])
+    .then(([{ t }, { show }]) => {
+      const message = typeof t === 'function' ? t(key) || fallback : fallback;
+      show(message, 'error');
+    })
+    .catch((error) => {
+      console.warn(fallback, error);
+    });
+}
+
+function extractModulesList(value) {
+  if (Array.isArray(value)) return value;
+  if (value && Array.isArray(value.modules)) return value.modules;
+  return [];
+}
+
+/**
+ * Normalize legacy/modern modules payloads into { en: [], es: [] }.
+ * Accepts:
+ * - { en: [...], es: [...] }
+ * - { en: { modules: [...] }, es: { modules: [...] } }
+ * - { modules: [...], es: {...} } (legacy asymmetric shape)
+ * - a flat array (treated as English modules)
+ */
+function normalizeModulesPayload(modulesData) {
+  if (Array.isArray(modulesData)) {
+    return { en: [...modulesData], es: [] };
+  }
+  if (!modulesData || typeof modulesData !== 'object') {
+    return { en: [], es: [] };
+  }
+  const enSource =
+    modulesData.en !== undefined
+      ? modulesData.en
+      : modulesData.modules !== undefined
+        ? modulesData.modules
+        : [];
+  return {
+    en: [...extractModulesList(enSource)],
+    es: [...extractModulesList(modulesData.es)],
+  };
+}
+
+/**
+ * Normalize records loaded from the modules store (including legacy stores
+ * without a keyPath) into the canonical { en: [], es: [] } shape.
+ */
+function normalizeModulesRecords(records) {
+  const result = { en: [], es: [] };
+  if (!Array.isArray(records)) return result;
+
+  records.forEach((record) => {
+    if (!record) return;
+    if (Array.isArray(record)) {
+      result.en.push(...record);
+      return;
+    }
+    if (typeof record !== 'object') return;
+
+    if (record.en !== undefined || record.es !== undefined) {
+      result.en.push(...extractModulesList(record.en));
+      result.es.push(...extractModulesList(record.es));
+      if (Array.isArray(record.modules)) {
+        result.en.push(...record.modules);
+      }
+      return;
+    }
+
+    if (record.lang === 'en' || record.lang === 'es') {
+      result[record.lang].push(...extractModulesList(record));
+      return;
+    }
+
+    if (Array.isArray(record.modules)) {
+      result.en.push(...record.modules);
+      return;
+    }
+
+    // Legacy individual module records (pre-bilingual store keyed by id)
+    if (record.id !== undefined) {
+      result.en.push(record);
+    }
+  });
+
+  return result;
 }
 
 export function openDatabase() {
@@ -115,6 +221,14 @@ export function openDatabase() {
 
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
+    request.onblocked = () => {
+      console.warn('Database upgrade blocked by another open connection');
+      showDatabaseNotice(
+        'database.update_blocked',
+        'Database update is blocked by another tab. Close other app tabs and try again.',
+      );
+    };
+
     request.onerror = () => {
       console.error('Failed to open database:', request.error);
       reject(request.error);
@@ -122,11 +236,31 @@ export function openDatabase() {
 
     request.onsuccess = () => {
       db = request.result;
+      if (db) {
+        // Close stale connections when another tab upgrades the database so
+        // its versionchange transaction is not blocked.
+        db.onversionchange = () => {
+          try {
+            db.close();
+          } catch (error) {
+            console.warn('Error closing outdated database connection:', error);
+          }
+          db = null;
+          showDatabaseNotice(
+            'database.version_changed',
+            'The app database was updated in another tab. Reload to continue.',
+          );
+        };
+        db.onclose = () => {
+          db = null;
+        };
+      }
       resolve(db);
     };
 
     request.onupgradeneeded = (event) => {
       const database = event.target.result;
+      let modulesMigrationPending = false;
 
       // Create object store for exercises
       if (!database.objectStoreNames.contains(STORES.EXERCISES)) {
@@ -149,20 +283,51 @@ export function openDatabase() {
         database.createObjectStore(STORES.STATE, { keyPath: 'key' });
       }
 
-      // Migrate: if modules store exists without keyPath, recreate it with keyPath
-      // Note: This migration is synchronous - we delete and recreate the store
-      // Existing data will be lost, but that's acceptable for this fix
+      // Migrate: if modules store exists without keyPath, read existing
+      // records, recreate the store with keyPath 'lang', and rewrite them so
+      // saved custom modules are preserved instead of silently discarded.
       if (database.objectStoreNames.contains(STORES.MODULES)) {
         const upgradeTx = event.target.transaction;
         const oldStore = upgradeTx?.objectStore?.(STORES.MODULES);
         if (oldStore && !oldStore.keyPath) {
-          // Store exists but lacks keyPath - delete and recreate
-          database.deleteObjectStore(STORES.MODULES);
+          modulesMigrationPending = true;
+          const migrateRecords = (records) => {
+            const migrated = normalizeModulesRecords(records || []);
+            database.deleteObjectStore(STORES.MODULES);
+            const moduleStore = database.createObjectStore(STORES.MODULES, {
+              keyPath: 'lang',
+            });
+            moduleStore.createIndex('lang', 'lang', { unique: true });
+            moduleStore.put({ lang: 'en', modules: migrated.en });
+            moduleStore.put({ lang: 'es', modules: migrated.es });
+          };
+
+          try {
+            const readRequest = oldStore.getAll();
+            readRequest.onsuccess = () => {
+              try {
+                migrateRecords(readRequest.result || []);
+              } catch (error) {
+                console.error('Error migrating legacy modules store:', error);
+              }
+            };
+            readRequest.onerror = () => {
+              console.error('Error reading legacy modules store:', readRequest.error);
+              try {
+                migrateRecords([]);
+              } catch (error) {
+                console.error('Error recreating modules store:', error);
+              }
+            };
+          } catch (error) {
+            console.error('Could not inspect legacy modules store:', error);
+            modulesMigrationPending = false;
+          }
         }
       }
 
       // Create object store for skill modules (bilingual: 'en' and 'es' entries)
-      if (!database.objectStoreNames.contains(STORES.MODULES)) {
+      if (!database.objectStoreNames.contains(STORES.MODULES) && !modulesMigrationPending) {
         const moduleStore = database.createObjectStore(STORES.MODULES, { keyPath: 'lang' });
         moduleStore.createIndex('lang', 'lang', { unique: true });
       }
@@ -507,16 +672,16 @@ export async function storeWorkout(workout) {
   const store = transaction.objectStore(STORES.WORKOUTS);
 
   const putRequest = store.put(workout);
-  putRequest.onerror = () => {
-    if (isQuotaExceededError(putRequest.error)) {
-      showQuotaExceededMessage();
-    }
-    console.error('Error storing workout:', putRequest.error);
-  };
 
   return new Promise((resolve, reject) => {
     putRequest.onsuccess = () => resolve({ success: true });
-    putRequest.onerror = () => reject(putRequest.error);
+    putRequest.onerror = () => {
+      if (isQuotaExceededError(putRequest.error)) {
+        showQuotaExceededMessage();
+      }
+      console.error('Error storing workout:', putRequest.error);
+      reject(putRequest.error);
+    };
   });
 }
 
@@ -594,6 +759,7 @@ export async function getDatabaseSize() {
   const storeNames = [...database.objectStoreNames];
 
   const counts = {};
+  const stores = {};
   const promises = storeNames.map((storeName) => {
     return new Promise((resolve, reject) => {
       const transaction = database.transaction([storeName], 'readonly');
@@ -610,6 +776,10 @@ export async function getDatabaseSize() {
 
   results.forEach((r) => {
     counts[r.name] = r.count;
+    // Normalized per-store shape: { count, size }. `size` mirrors the record
+    // count (IndexedDB does not expose byte sizes per store) so existing
+    // callers checking `.size` take the numeric path instead of undefined.
+    stores[r.name] = { count: r.count, size: r.count };
   });
 
   // Also get storage estimate if available
@@ -623,18 +793,19 @@ export async function getDatabaseSize() {
   }
 
   return {
-    stores: counts,
+    stores,
+    counts,
     storeCount: storeNames.length,
     totalItems: Object.values(counts).reduce((sum, c) => sum + c, 0),
     storageEstimate: storageEstimate
       ? {
-          quota: storageEstimate.quota,
-          usage: storageEstimate.usage,
-          usagePercent:
+        quota: storageEstimate.quota,
+        usage: storageEstimate.usage,
+        usagePercent:
             storageEstimate.quota > 0
               ? Math.round((storageEstimate.usage / storageEstimate.quota) * 100)
               : 0,
-        }
+      }
       : null,
   };
 }
@@ -645,23 +816,14 @@ export async function storeModules(modulesData) {
   const transaction = database.transaction([STORES.MODULES], 'readwrite');
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.MODULES);
+  const normalized = normalizeModulesPayload(modulesData);
 
   const clearRequest = store.clear();
   clearRequest.onerror = () => console.error('Error clearing modules store:', clearRequest.error);
 
-  // modulesData is { en: { modules: [...] }, es: { modules: [...] } }
-  // Store as indexed entries with lang property (keyPath: 'lang')
-  const enWithLang = { ...modulesData.en, lang: 'en' };
-  const esWithLang = { ...modulesData.es, lang: 'es' };
-
-  // Validate data before storing
-  if (!enWithLang.lang || !esWithLang.lang) {
-    throw new Error('Invalid modules data: missing lang property');
-  }
-
-  // Use put without explicit key - store has keyPath: 'lang', so IndexedDB extracts key from lang property
-  const putEn = store.put(enWithLang);
-  const putEs = store.put(esWithLang);
+  // Store as language-keyed entries (keyPath: 'lang')
+  const putEn = store.put({ lang: 'en', modules: normalized.en });
+  const putEs = store.put({ lang: 'es', modules: normalized.es });
   putEn.onerror = () => console.error('Error storing en modules:', putEn.error);
   putEs.onerror = () => console.error('Error storing es modules:', putEs.error);
 
@@ -679,50 +841,44 @@ export async function modulesLoad() {
   const store = transaction.objectStore(STORES.MODULES);
 
   return new Promise((resolve, reject) => {
-    const getRequest = store.get('en');
-    getRequest.onsuccess = () => {
-      const enData = getRequest.result;
-      const esReq = store.get('es');
-      esReq.onsuccess = () => {
-        if (enData) {
-          // Strip lang property from both
-          const { lang: enLang, ...enClean } = enData;
-          const esResult = esReq.result;
-          let esClean = {};
-          if (esResult) {
-            const { lang: esLang, ...esCleanObj } = esResult;
-            esClean = esCleanObj;
-          }
-          enClean.es = esClean;
-          resolve(enClean);
-        } else {
-          // Always return consistent shape: { modules: [], es: {} }
-          resolve({ modules: [], es: {} });
-        }
-      };
-      esReq.onerror = () => {
-        const { lang: enLang, ...enClean } = enData || {};
-        resolve({ ...enClean, es: {} });
-      };
+    const request = store.getAll();
+    request.onsuccess = () => {
+      resolve(normalizeModulesRecords(request.result || []));
     };
-    getRequest.onerror = () => {
-      console.error('Error loading modules from IndexedDB:', getRequest.error);
-      reject(getRequest.error);
+    request.onerror = () => {
+      console.error('Error loading modules from IndexedDB:', request.error);
+      reject(request.error);
     };
   });
 }
 
-export async function deleteModule(id) {
+export async function deleteModule(moduleId) {
   const database = await openDatabase();
   const transaction = database.transaction([STORES.MODULES], 'readwrite');
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.MODULES);
-
-  const deleteRequest = store.delete(id);
+  const targetId = String(moduleId);
 
   return new Promise((resolve, reject) => {
-    deleteRequest.onsuccess = () => resolve({ success: true });
-    deleteRequest.onerror = () => reject(deleteRequest.error);
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const records = request.result || [];
+      records.forEach((record) => {
+        if (!record || typeof record !== 'object' || !Array.isArray(record.modules)) return;
+        const filtered = record.modules.filter((module) => String(module?.id) !== targetId);
+        if (filtered.length !== record.modules.length) {
+          store.put({ ...record, lang: record.lang || 'en', modules: filtered });
+        }
+      });
+    };
+    request.onerror = () => {
+      console.error('Error reading modules for deletion:', request.error);
+      reject(request.error);
+    };
+
+    transaction.oncomplete = () => resolve({ success: true });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -884,16 +1040,16 @@ export async function storeSharedComments(workoutId, commentsArray) {
   const store = transaction.objectStore(STORES.SHARED_COMMENTS);
 
   const putRequest = store.put({ workoutId, comments: sanitizedComments });
-  putRequest.onerror = () => {
-    if (isQuotaExceededError(putRequest.error)) {
-      showQuotaExceededMessage();
-    }
-    console.error('Error storing shared comments:', putRequest.error);
-  };
 
   return new Promise((resolve, reject) => {
     putRequest.onsuccess = () => resolve({ success: true });
-    putRequest.onerror = () => reject(putRequest.error);
+    putRequest.onerror = () => {
+      if (isQuotaExceededError(putRequest.error)) {
+        showQuotaExceededMessage();
+      }
+      console.error('Error storing shared comments:', putRequest.error);
+      reject(putRequest.error);
+    };
   });
 }
 

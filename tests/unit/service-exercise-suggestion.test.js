@@ -227,25 +227,39 @@ describe('ExerciseSuggestionService', () => {
       expect(reason).toContain('Same difficulty level');
     });
 
-    it('should indicate easier alternative', () => {
-      const original = { difficulty: 'beginner' };
-      const suggestion = { difficulty: 'intermediate' };
+    it('should indicate easier alternative when suggestion has lower difficulty', () => {
+      const original = { difficulty: 'intermediate' };
+      const suggestion = { difficulty: 'beginner' };
 
-      const reason = service.getSuggestionReason(original, suggestion, 'beginner');
+      const reason = service.getSuggestionReason(original, suggestion, 'intermediate');
 
       expect(reason).toContain('easier');
+      expect(reason).not.toContain('harder');
     });
 
-    it('should indicate harder alternative', () => {
-      // Note: Service implementation has diffDifference calculation backwards
-      // diffDifference === -1 means suggestion index is lower (beginner vs intermediate)
-      // which the service calls "harder" even though it's easier
-      const original = { difficulty: 'advanced' };
-      const suggestion = { difficulty: 'intermediate' };
+    it('should indicate harder alternative when suggestion has higher difficulty', () => {
+      const original = { difficulty: 'intermediate' };
+      const suggestion = { difficulty: 'advanced' };
 
-      const reason = service.getSuggestionReason(original, suggestion, 'advanced');
+      const reason = service.getSuggestionReason(original, suggestion, 'intermediate');
 
       expect(reason).toContain('harder');
+      expect(reason).not.toContain('easier');
+    });
+
+    it('should distinguish slightly easier/harder from much easier/harder', () => {
+      expect(
+        service.getSuggestionReason({ difficulty: 'advanced' }, { difficulty: 'intermediate' })
+      ).toContain('Slightly easier');
+      expect(
+        service.getSuggestionReason({ difficulty: 'advanced' }, { difficulty: 'beginner' })
+      ).toContain('Much easier');
+      expect(
+        service.getSuggestionReason({ difficulty: 'beginner' }, { difficulty: 'intermediate' })
+      ).toContain('Slightly harder');
+      expect(
+        service.getSuggestionReason({ difficulty: 'beginner' }, { difficulty: 'advanced' })
+      ).toContain('Much harder');
     });
 
     it('should include muscle group information', () => {
@@ -289,34 +303,56 @@ describe('ExerciseSuggestionService', () => {
       expect(result.length).toBe(3);
     });
 
-    it('should filter for easier exercises', () => {
+    it('should filter for easier exercises relative to a reference difficulty', () => {
       const suggestions = [
         { id: 1, difficulty: 'beginner' },
         { id: 2, difficulty: 'intermediate' },
         { id: 3, difficulty: 'advanced' },
       ];
 
-      const result = service.filterByDifficulty(suggestions, 'easier');
+      const result = service.filterByDifficulty(suggestions, 'easier', 'advanced');
 
-      expect(result.length).toBeGreaterThan(0);
-      result.forEach((ex) => {
-        expect(ex.difficulty).not.toBe('advanced');
-      });
+      expect(result.map((ex) => ex.id)).toEqual([1, 2]);
     });
 
-    it('should filter for harder exercises', () => {
+    it('should filter for harder exercises relative to a reference difficulty', () => {
       const suggestions = [
         { id: 1, difficulty: 'beginner' },
         { id: 2, difficulty: 'intermediate' },
         { id: 3, difficulty: 'advanced' },
       ];
 
-      const result = service.filterByDifficulty(suggestions, 'harder');
+      const result = service.filterByDifficulty(suggestions, 'harder', 'beginner');
 
-      expect(result.length).toBeGreaterThan(0);
-      result.forEach((ex) => {
-        expect(ex.difficulty).not.toBe('beginner');
-      });
+      expect(result.map((ex) => ex.id)).toEqual([2, 3]);
+    });
+
+    it('should filter for same difficulty relative to a reference difficulty', () => {
+      const suggestions = [
+        { id: 1, difficulty: 'beginner' },
+        { id: 2, difficulty: 'intermediate' },
+        { id: 3, difficulty: 'advanced' },
+      ];
+
+      const result = service.filterByDifficulty(suggestions, 'same', 'intermediate');
+
+      expect(result.map((ex) => ex.id)).toEqual([2]);
+    });
+
+    it('should filter easier/harder using numeric difficulty ids too', () => {
+      const suggestions = [
+        { id: 1, difficulty: [1] },
+        { id: 2, difficulty: [2] },
+        { id: 3, difficulty: [3] },
+      ];
+
+      expect(service.filterByDifficulty(suggestions, 'easier', [3]).map((e) => e.id)).toEqual([
+        1, 2,
+      ]);
+      expect(service.filterByDifficulty(suggestions, 'harder', [1]).map((e) => e.id)).toEqual([
+        2, 3,
+      ]);
+      expect(service.filterByDifficulty(suggestions, 'same', [2]).map((e) => e.id)).toEqual([2]);
     });
 
     it('should handle empty suggestions array', () => {
@@ -404,6 +440,18 @@ describe('ExerciseSuggestionService', () => {
       suggestions.forEach((s) => {
         expect(s.suggestionReason).toBeDefined();
       });
+    });
+
+    it('should prefer suggestions closest to the requested difficulty', () => {
+      const exercises = [
+        { id: 1, name: 'Archer Push-up', muscles: [1], difficulty: 'advanced' },
+        { id: 2, name: 'Decline Push-up', muscles: [1], difficulty: 'intermediate' },
+        { id: 3, name: 'Incline Push-up', muscles: [1], difficulty: 'beginner' },
+      ];
+
+      const result = service.getSuggestedSubstitutions(1, exercises, 'advanced');
+
+      expect(result.map((s) => s.id)).toEqual([2, 3]);
     });
 
     it('should handle workout scenario: user wants easier alternative', () => {

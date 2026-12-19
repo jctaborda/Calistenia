@@ -4431,3 +4431,10 @@ html.dark .install-banner a {
   align-items: center;
   text-align: center;
 }
+
+.modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}

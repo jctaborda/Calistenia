@@ -271,7 +271,7 @@ function handleExerciseClick(e) {
 function handleToggleFavorite(exerciseId) {
   const state = getState();
   const user = state.user || {};
-  let favoriteExerciseIds = user.favoriteExerciseIds || [];
+  let favoriteExerciseIds = [...(user.favoriteExerciseIds || [])];
 
   // Normalize exerciseId to string for consistent comparison
   const normalizedId = String(exerciseId);
@@ -399,7 +399,7 @@ async function handleDeleteRoutines(type, id) {
     const routine = state.routines?.find((p) => String(p.id) === String(id));
     if (routine) {
       const confirmed = await showConfirmationModal(
-        `Are you sure you want to delete "${routine.name}"? This action cannot be undone.`
+        `Are you sure you want to delete "${routine.name}"? This action cannot be undone.`,
       );
       if (confirmed) {
         try {
@@ -425,15 +425,15 @@ function handleDeleteMetric(index) {
 
     const state = getState();
     const user = { ...(state.user || {}) };
-    user.bodyMetrics = user.bodyMetrics || [];
+    const bodyMetrics = [...(user.bodyMetrics || [])];
 
-    const metricToDelete = user.bodyMetrics[index];
+    const metricToDelete = bodyMetrics[index];
     if (metricToDelete) {
       saveForUndo('body-metric', metricToDelete, index);
     }
 
-    user.bodyMetrics.splice(index, 1);
-    user.bodyMetrics = user.bodyMetrics.map((metric, i) => ({
+    bodyMetrics.splice(index, 1);
+    user.bodyMetrics = bodyMetrics.map((metric, i) => ({
       ...metric,
       index: i,
     }));
@@ -548,14 +548,15 @@ function handleBodyMetricsSubmit(form) {
 
   const state = getState();
   const user = { ...(state.user || {}) };
-  user.bodyMetrics = user.bodyMetrics || [];
+  const bodyMetrics = [...(user.bodyMetrics || [])];
 
-  user.bodyMetrics.push({
+  bodyMetrics.push({
     date: new Date().toISOString(),
     weight,
     bodyFat,
-    index: user.bodyMetrics.length,
+    index: bodyMetrics.length,
   });
+  user.bodyMetrics = bodyMetrics;
 
   updateState({ user });
 

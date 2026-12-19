@@ -210,8 +210,8 @@ function renderActiveWorkoutTemplate({
       ${isHiitWorkout ? workoutTimerService.renderHiitSection(hiitInterval) : ''}
       
       ${
-        canUseAI
-          ? `
+    canUseAI
+      ? `
       <div id="ai-workout-container" class="ai-workout-video-container">
         <div id="ai-permission-prompt" class="ai-permission-prompt">
           <p>📷 ${t('ai_permission_explainer')}</p>
@@ -242,8 +242,8 @@ function renderActiveWorkoutTemplate({
         <span id="ai-status-text">${t('ai_waiting')}</span>
       </div>
       `
-          : ''
-      }
+      : ''
+    }
       
       <div id="set-timer-display" class="card margin-bottom-1">
         <h3>⏱ ${t('active_workout.timer')}</h3>
@@ -253,13 +253,13 @@ function renderActiveWorkoutTemplate({
       <div class="card card-muted current-exercise-card">
         <h2>${escapeHtml(exercise.name)}</h2>
         ${
-          !isHiitWorkout
-            ? `
+    !isHiitWorkout
+      ? `
           <p><strong>${t('routine_details.sets')} ${currentSetIndex + 1} ${t('active_workout.of')} ${currentExerciseData.sets}</strong></p>
           <p><strong>${t('routine_details.reps')}:</strong> ${currentExerciseData.reps}</p>
         `
-            : ''
-        }
+      : ''
+    }
       </div>
       
       <div id="rest-timer"></div>
@@ -269,10 +269,10 @@ function renderActiveWorkoutTemplate({
         <button id="adjust-btn" class="btn flex-1">⚙ ${t('active_workout.adjust')}</button>
         <button id="swap-btn" class="btn flex-1">🔄 ${t('active_workout.swap_exercise')}</button>
         ${
-          canUseAI
-            ? `<button id="ai-toggle-btn" class="btn btn-secondary flex-1">${aiEnabledState ? '⏹ ' + t('ai_stop_tracking') : '📷 ' + t('ai_start_tracking')}</button>`
-            : ''
-        }
+    canUseAI
+      ? `<button id="ai-toggle-btn" class="btn btn-secondary flex-1">${aiEnabledState ? '⏹ ' + t('ai_stop_tracking') : '📷 ' + t('ai_start_tracking')}</button>`
+      : ''
+    }
       </div>
     </div>
   `
@@ -311,7 +311,7 @@ function wireUpEventHandlers({
         exerciseData: currentExerciseData,
         activeWorkout,
         routine,
-      })
+      }),
     );
   }
 
@@ -326,7 +326,7 @@ function wireUpEventHandlers({
         routine,
         exercises,
         currentDifficulty: exercise.difficulty,
-      })
+      }),
     );
   }
 
@@ -336,7 +336,7 @@ function wireUpEventHandlers({
     if (aiToggleBtn) {
       aiToggleBtn.addEventListener('click', async () => {
         const exercise = exercises.find(
-          (e) => String(e.id) === String(currentExerciseData.exerciseId)
+          (e) => String(e.id) === String(currentExerciseData.exerciseId),
         );
         if (aiEnabled) {
           stopAITracking();
@@ -357,7 +357,7 @@ function wireUpEventHandlers({
     if (startCameraBtn) {
       startCameraBtn.addEventListener('click', async () => {
         const exercise = exercises.find(
-          (e) => String(e.id) === String(currentExerciseData.exerciseId)
+          (e) => String(e.id) === String(currentExerciseData.exerciseId),
         );
         if (exerciseAIConfig && exercise) {
           startCameraBtn.disabled = true;
@@ -408,24 +408,26 @@ function handleNextSetClick() {
       ? Math.floor((Date.now() - currentRestStartTime) / 1000)
       : 0;
 
-    if (!activeWorkout.setHistory) {
-      activeWorkout.setHistory = [];
-    }
-
     const setDuration = currentSetStartTime
       ? Math.floor((Date.now() - currentSetStartTime) / 1000)
       : 0;
 
-    activeWorkout.setHistory.push({
-      exerciseIndex: currentExerciseIndex,
-      setIndex: currentSetIndex,
-      completedAt: Date.now(),
-      duration: setDuration,
-      restTime: currentExerciseData.restTime || 60,
-      actualRestTime: actualRestTime,
-    });
+    const updatedActiveWorkout = {
+      ...activeWorkout,
+      setHistory: [
+        ...(activeWorkout.setHistory || []),
+        {
+          exerciseIndex: currentExerciseIndex,
+          setIndex: currentSetIndex,
+          completedAt: Date.now(),
+          duration: setDuration,
+          restTime: currentExerciseData.restTime || 60,
+          actualRestTime: actualRestTime,
+        },
+      ],
+    };
 
-    updateState({ activeWorkout }, { silent: true });
+    updateState({ activeWorkout: updatedActiveWorkout }, { silent: true });
     currentRestStartTime = null;
     isShowingRestTimer = false;
 
@@ -442,20 +444,22 @@ function handleNextSetClick() {
         ? Math.floor((Date.now() - currentSetStartTime) / 1000)
         : 0;
 
-      if (!activeWorkout.setHistory) {
-        activeWorkout.setHistory = [];
-      }
+      const updatedActiveWorkout = {
+        ...activeWorkout,
+        setHistory: [
+          ...(activeWorkout.setHistory || []),
+          {
+            exerciseIndex: currentExerciseIndex,
+            setIndex: currentSetIndex,
+            completedAt: Date.now(),
+            duration: setDuration,
+            restTime: 0,
+            actualRestTime: 0,
+          },
+        ],
+      };
 
-      activeWorkout.setHistory.push({
-        exerciseIndex: currentExerciseIndex,
-        setIndex: currentSetIndex,
-        completedAt: Date.now(),
-        duration: setDuration,
-        restTime: 0,
-        actualRestTime: 0,
-      });
-
-      updateState({ activeWorkout }, { silent: true });
+      updateState({ activeWorkout: updatedActiveWorkout }, { silent: true });
       cleanupAI();
       window.location.hash = '#workout-completion';
     } else {
@@ -486,9 +490,20 @@ function handleNextSetClick() {
         });
       }
 
-      updateState({ activeWorkout }, { silent: true });
     }
   }
+}
+
+/**
+ * Return a new setHistory array with the last entry's actualRestTime updated.
+ */
+function withActualRestTime(activeWorkout, actualRestTime) {
+  const setHistory = [...(activeWorkout.setHistory || [])];
+  if (setHistory.length > 0) {
+    const lastIndex = setHistory.length - 1;
+    setHistory[lastIndex] = { ...setHistory[lastIndex], actualRestTime };
+  }
+  return setHistory;
 }
 
 /**
@@ -501,49 +516,39 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
     currentExerciseIndex,
     currentSetIndex,
     workoutWorkflowService.getExerciseData(currentExerciseIndex, routine),
-    routine
+    routine,
   );
 
+  const { activeWorkout } = getState();
+  const actualRestTime = currentRestStartTime
+    ? Math.floor((Date.now() - currentRestStartTime) / 1000)
+    : 0;
+  const updatedHistory = withActualRestTime(activeWorkout, actualRestTime);
+
   if (result.action === 'complete_workout') {
-    const { activeWorkout } = getState();
-    const actualRestTime = currentRestStartTime
-      ? Math.floor((Date.now() - currentRestStartTime) / 1000)
-      : 0;
-
-    if (activeWorkout.setHistory && activeWorkout.setHistory.length > 0) {
-      const lastEntry = activeWorkout.setHistory[activeWorkout.setHistory.length - 1];
-      lastEntry.actualRestTime = actualRestTime;
-    }
-
-    updateState({ activeWorkout }, { silent: true });
+    updateState(
+      { activeWorkout: { ...activeWorkout, setHistory: updatedHistory } },
+      { silent: true },
+    );
     currentRestStartTime = null;
     isShowingRestTimer = false;
     cleanupAI();
     window.location.hash = '#workout-completion';
   } else if (result.action === 'next_exercise') {
-    const { activeWorkout } = getState();
-    const actualRestTime = currentRestStartTime
-      ? Math.floor((Date.now() - currentRestStartTime) / 1000)
-      : 0;
-
-    if (activeWorkout.setHistory && activeWorkout.setHistory.length > 0) {
-      const lastEntry = activeWorkout.setHistory[activeWorkout.setHistory.length - 1];
-      lastEntry.actualRestTime = actualRestTime;
-    }
-
-    updateState({ activeWorkout }, { silent: true });
+    updateState(
+      { activeWorkout: { ...result.newState, setHistory: updatedHistory } },
+      { silent: true },
+    );
     currentRestStartTime = null;
     isShowingRestTimer = false;
 
-    updateState({ activeWorkout: result.newState }, { silent: true });
-
     const nextExerciseData = workoutWorkflowService.getExerciseData(
       result.newState.currentExerciseIndex,
-      routine
+      routine,
     );
     if (nextExerciseData) {
       const nextExercise = exercises.find(
-        (e) => String(e.id) === String(nextExerciseData.exerciseId)
+        (e) => String(e.id) === String(nextExerciseData.exerciseId),
       );
       if (nextExercise && voiceCuesService.isEnabled()) {
         voiceCuesService.announceNextExercise(nextExercise.name);
@@ -553,21 +558,13 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
     // Re-render the workout UI (state was already updated silently above)
     document.dispatchEvent(new CustomEvent('stateChange'));
   } else {
-    const { activeWorkout } = getState();
-    const actualRestTime = currentRestStartTime
-      ? Math.floor((Date.now() - currentRestStartTime) / 1000)
-      : 0;
-
-    if (activeWorkout.setHistory && activeWorkout.setHistory.length > 0) {
-      const lastEntry = activeWorkout.setHistory[activeWorkout.setHistory.length - 1];
-      lastEntry.actualRestTime = actualRestTime;
-    }
-
-    updateState({ activeWorkout }, { silent: true });
+    updateState(
+      { activeWorkout: { ...result.newState, setHistory: updatedHistory } },
+      { silent: true },
+    );
     currentRestStartTime = null;
     isShowingRestTimer = false;
 
-    updateState({ activeWorkout: result.newState }, { silent: true });
     // Re-render the workout UI (state was already updated silently above)
     document.dispatchEvent(new CustomEvent('stateChange'));
   }
@@ -577,21 +574,21 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
  * Event handlers
  */
 function handleAdjustSets({ exerciseIndex, exerciseData, activeWorkout, routine }) {
-  workoutModalsService.showAdjustSetsModal(exerciseIndex, exerciseData, activeWorkout, routine);
-
   const handler = (e) => {
-    const { exerciseIndex: idx, newSetCount, routine: updatedRoutine } = e.detail;
+    const { exerciseIndex: idx, routine: updatedRoutine } = e.detail;
 
     if (idx === exerciseIndex) {
       updateState({
-        activeWorkout: { ...activeWorkout, routine: updatedRoutine },
+        activeWorkout: { ...getState().activeWorkout, routine: updatedRoutine },
       });
     }
-
-    document.removeEventListener('workoutSetsAdjusted', handler);
   };
+  const cleanup = () => document.removeEventListener('workoutSetsAdjusted', handler);
 
   document.addEventListener('workoutSetsAdjusted', handler);
+  workoutModalsService.showAdjustSetsModal(exerciseIndex, exerciseData, activeWorkout, routine, {
+    onClose: cleanup,
+  });
 }
 
 function handleSwapExercise({
@@ -602,28 +599,27 @@ function handleSwapExercise({
   exercises,
   currentDifficulty,
 }) {
+  const handler = (e) => {
+    const { exerciseIndex: idx, routine: updatedRoutine } = e.detail;
+
+    if (idx === currentExerciseIndex) {
+      updateState({
+        activeWorkout: { ...getState().activeWorkout, routine: updatedRoutine },
+      });
+    }
+  };
+  const cleanup = () => document.removeEventListener('workoutExerciseSwapped', handler);
+
+  document.addEventListener('workoutExerciseSwapped', handler);
   workoutModalsService.showSwapExerciseModal(
     currentExerciseIndex,
     exerciseId,
     activeWorkout,
     routine,
     exercises,
-    currentDifficulty
+    currentDifficulty,
+    { onClose: cleanup },
   );
-
-  const handler = (e) => {
-    const { exerciseIndex: idx, newExerciseId, routine: updatedRoutine } = e.detail;
-
-    if (idx === currentExerciseIndex) {
-      updateState({
-        activeWorkout: { ...activeWorkout, routine: updatedRoutine },
-      });
-    }
-
-    document.removeEventListener('workoutExerciseSwapped', handler);
-  };
-
-  document.addEventListener('workoutExerciseSwapped', handler);
 }
 
 function handleHIITTimer({ hiitInterval, currentExerciseIndex, currentExerciseData, routine }) {

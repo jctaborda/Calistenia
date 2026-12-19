@@ -50,8 +50,8 @@ export async function renderProfileView() {
   </form>
   
   ${
-    bodyMetrics.length > 0
-      ? `
+  bodyMetrics.length > 0
+    ? `
   <table class="metrics-table">
   <thead>
   <tr>
@@ -71,34 +71,34 @@ export async function renderProfileView() {
   <td>${metric.bodyFat || '-'}</td>
   <td><button class="btn btn-danger btn-sm" data-delete-metric data-index="${metric.index}" aria-label="Delete metric">${t('profile.metrics_delete')}</button></td>
   </tr>
-  `
+  `,
     )
     .join('')}
   </tbody>
   </table>
   `
-      : `<p class="metrics-empty">${t('profile.no_metrics')}</p>`
-  }
+    : `<p class="metrics-empty">${t('profile.no_metrics')}</p>`
+}
   
   ${
-    bodyMetrics.length > 0 && history.length > 0
-      ? `
+  bodyMetrics.length > 0 && history.length > 0
+    ? `
   <div class="weight-performance-chart">
     <h3>${t('profile.weight_performance_correlation')}</h3>
     <div id="weight-performance-chart-container"></div>
     <p class="chart-description">${t('profile.weight_performance_desc')}</p>
   </div>
   `
-      : ''
-  }
+    : ''
+}
   </div>
   
   <!-- Achievements Section -->
   <div class="profile-section">
   <h2>${t('profile.achievements')}</h2>
   ${
-    achievementStatus.some((a) => a.unlocked)
-      ? `
+  achievementStatus.some((a) => a.unlocked)
+    ? `
   <div class="achievements-section">
   ${achievementStatus
     .filter((a) => a.unlocked)
@@ -111,13 +111,13 @@ export async function renderProfileView() {
   <p>${ach.description}</p>
   </div>
   </div>
-  `
+  `,
     )
     .join('')}
   </div>
   `
-      : `<p class="achievements-empty">${t('profile.no_achievements')}</p>`
-  }
+    : `<p class="achievements-empty">${t('profile.no_achievements')}</p>`
+}
   
   <div class="potential-achievements">
   <h3>${t('profile.potential_achievements')}</h3>
@@ -132,7 +132,7 @@ export async function renderProfileView() {
   <p>${ach.description}</p>
   </div>
   </div>
-  `
+  `,
     )
     .join('')}
   </div>
@@ -141,13 +141,13 @@ export async function renderProfileView() {
   <div class="profile-section">
    <h2>${t('profile.workout_history')}</h2>
    ${
-     history.length === 0
-       ? `<p>${t('profile.no_workouts')}</p>`
-       : `
+  history.length === 0
+    ? `<p>${t('profile.no_workouts')}</p>`
+    : `
            <ul class="workout-history-list">
              ${history
-               .map(
-                 (w, index) => `
+    .map(
+      (w, index) => `
                 <li class="workout-item" data-workout-item data-index="${index}">
                  <div class="workout-info">
                    <span class="workout-routine">${w.routine?.name || t('summary.custom_workout')}</span>
@@ -156,12 +156,12 @@ export async function renderProfileView() {
                  ${w.completedExercises ? `<span class="workout-count">${t('profile.exercises_count', { count: w.completedExercises.length })}</span>` : ''}
                   <button class="btn btn-danger btn-sm" data-delete-workout data-index="${index}" aria-label="${t('profile.delete_workout_aria')}">✕</button>
                </li>
-             `
-               )
-               .join('')}
+             `,
+    )
+    .join('')}
            </ul>
          `
-   }
+}
    </div>
   
   <!-- Export/Import Section -->
@@ -228,7 +228,7 @@ async function initProfileStorageStats() {
   // Clear data button handler
   const handleClearData = async () => {
     const confirmed = await import('../services/confirmation-modal.js').then((m) =>
-      m.showConfirmation(t('profile.clear_confirm'))
+      m.showConfirmation(t('profile.clear_confirm')),
     );
 
     if (!confirmed) return;
@@ -267,11 +267,11 @@ async function loadStorageStats() {
       let quotaBar = '';
       // Use CSS variables instead of hardcoded colors
       if (usagePercent >= 90) {
-        quotaBar = `<div class="quota-bar quota-bar-danger">`;
+        quotaBar = '<div class="quota-bar quota-bar-danger">';
       } else if (usagePercent >= 70) {
-        quotaBar = `<div class="quota-bar quota-bar-warning">`;
+        quotaBar = '<div class="quota-bar quota-bar-warning">';
       } else {
-        quotaBar = `<div class="quota-bar quota-bar-success">`;
+        quotaBar = '<div class="quota-bar quota-bar-success">';
       }
       quotaBar += `<div class="quota-bar-fill" style="width: ${Math.min(usagePercent, 100)}%;"></div></div>`;
 
@@ -328,7 +328,7 @@ function initBodyMetricsForm() {
 
     // All validations passed - save the metric
     const user = getState()?.user || {};
-    const bodyMetrics = user.bodyMetrics || [];
+    const bodyMetrics = [...(user.bodyMetrics || [])];
     const newMetric = {
       index: bodyMetrics.length,
       date: new Date().toISOString().split('T')[0],
@@ -379,9 +379,9 @@ function renderWeightPerformanceChart(bodyMetrics, history, container) {
       workoutCount: closestWorkout ? 1 : 0,
       totalReps: closestWorkout
         ? closestWorkout.completedExercises?.reduce(
-            (sum, ex) => sum + (ex.actualReps?.reduce((s, r) => s + r, 0) || 0),
-            0
-          ) || 0
+          (sum, ex) => sum + (ex.actualReps?.reduce((s, r) => s + r, 0) || 0),
+          0,
+        ) || 0
         : 0,
     };
   });
@@ -432,7 +432,7 @@ function renderWeightPerformanceChart(bodyMetrics, history, container) {
   svgContent += `<text x="${padding}" y="${padding - 5}" font-size="10" fill="var(--gray-600)">${t('profile.chart_weight')}</text>`;
   svgContent += `<text x="${width - padding}" y="${height - padding + 15}" font-size="10" fill="var(--gray-600)">${t('profile.chart_reps')}</text>`;
 
-  svgContent += `</svg>`;
+  svgContent += '</svg>';
 
   container.innerHTML = svgContent;
 }

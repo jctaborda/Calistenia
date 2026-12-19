@@ -132,12 +132,13 @@ describe('Database Service', () => {
       const loaded = await modulesLoad();
 
       expect(loaded).toBeDefined();
-      expect(loaded.modules).toBeDefined();
+      expect(loaded.en).toEqual(modulesData.en.modules);
+      expect(loaded.es).toEqual(modulesData.es.modules);
     });
 
     it('should return empty modules when nothing stored', async () => {
       const loaded = await modulesLoad();
-      expect(loaded).toEqual({ modules: [], es: {} });
+      expect(loaded).toEqual({ en: [], es: [] });
     });
   });
 

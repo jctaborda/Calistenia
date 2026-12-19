@@ -39,10 +39,12 @@ function normalizeLocale(locale) {
  */
 function getLocaleModules(cached, locale) {
   if (!cached) return [];
-  if (locale === 'es') {
-    return Array.isArray(cached.es?.modules) ? cached.es.modules : [];
-  }
-  return Array.isArray(cached.modules) ? cached.modules : [];
+  const value = locale === 'es' ? cached.es : cached.en;
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.modules)) return value.modules;
+  // Backwards compatibility with the legacy asymmetric shape
+  if (locale === 'en' && Array.isArray(cached.modules)) return cached.modules;
+  return [];
 }
 
 async function fetchLocaleModules(locale) {

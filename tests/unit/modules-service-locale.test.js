@@ -94,8 +94,8 @@ describe('Modules Service - Locale-Aware Loading', () => {
 
       // Should have stored both locales in IndexedDB
       const cached = await modulesLoad();
-      expect(cached.modules).toEqual(enData.modules);
-      expect(cached.es.modules).toEqual(esData.modules);
+      expect(cached.en).toEqual(enData.modules);
+      expect(cached.es).toEqual(esData.modules);
     });
 
     it('should not loop on first run in Spanish (EN data exists after first load)', async () => {
@@ -160,8 +160,8 @@ describe('Modules Service - Locale-Aware Loading', () => {
 
       // Should have both locales stored now
       const cached = await modulesLoad();
-      expect(cached.modules).toEqual(enData.modules);
-      expect(cached.es.modules).toEqual(esData.modules);
+      expect(cached.en).toEqual(enData.modules);
+      expect(cached.es).toEqual(esData.modules);
     });
 
     it('should handle corrupted data (ES exists, EN missing)', async () => {
@@ -197,8 +197,8 @@ describe('Modules Service - Locale-Aware Loading', () => {
 
       // Should have both locales stored now
       const cached = await modulesLoad();
-      expect(cached.modules).toEqual(enData.modules);
-      expect(cached.es.modules).toEqual(esData.modules);
+      expect(cached.en).toEqual(enData.modules);
+      expect(cached.es).toEqual(esData.modules);
     });
   });
 
@@ -224,10 +224,10 @@ describe('Modules Service - Locale-Aware Loading', () => {
       const cached = await modulesLoad();
 
       // EN should be updated
-      expect(cached.modules).toEqual(updatedEn);
+      expect(cached.en).toEqual(updatedEn);
 
       // ES should be preserved
-      expect(cached.es.modules).toEqual(initialEs);
+      expect(cached.es).toEqual(initialEs);
     });
 
     it('should preserve both locales when saving ES modules', async () => {
@@ -251,10 +251,10 @@ describe('Modules Service - Locale-Aware Loading', () => {
       const cached = await modulesLoad();
 
       // ES should be updated
-      expect(cached.es.modules).toEqual(updatedEs);
+      expect(cached.es).toEqual(updatedEs);
 
       // EN should be preserved
-      expect(cached.modules).toEqual(initialEn);
+      expect(cached.en).toEqual(initialEn);
     });
 
     it('should allow explicit locale parameter', async () => {
@@ -276,10 +276,10 @@ describe('Modules Service - Locale-Aware Loading', () => {
       const cached = await modulesLoad();
 
       // ES should be updated
-      expect(cached.es.modules).toEqual(updatedEs);
+      expect(cached.es).toEqual(updatedEs);
 
       // EN should be preserved
-      expect(cached.modules).toEqual(initialEn);
+      expect(cached.en).toEqual(initialEn);
     });
   });
 
@@ -316,11 +316,11 @@ describe('Modules Service - Locale-Aware Loading', () => {
       const cached = await modulesLoad();
 
       // Should have added to ES
-      expect(cached.es.modules).toHaveLength(2);
-      expect(cached.es.modules[1].name).toBe('Nueva Módulo');
+      expect(cached.es).toHaveLength(2);
+      expect(cached.es[1].name).toBe('Nueva Módulo');
 
       // EN should still be empty
-      expect(cached.modules).toHaveLength(0);
+      expect(cached.en).toHaveLength(0);
     });
 
     it('should update module in correct locale', async () => {
@@ -340,10 +340,10 @@ describe('Modules Service - Locale-Aware Loading', () => {
       const cached = await modulesLoad();
 
       // EN should be updated
-      expect(cached.modules[0].name).toBe('Push-Up Progression Updated');
+      expect(cached.en[0].name).toBe('Push-Up Progression Updated');
 
       // ES should be unchanged
-      expect(cached.es.modules[0].name).toBe('Progresión de Flexiones');
+      expect(cached.es[0].name).toBe('Progresión de Flexiones');
     });
 
     it('should delete module from correct locale', async () => {
@@ -364,8 +364,8 @@ describe('Modules Service - Locale-Aware Loading', () => {
       const cached = await modulesLoad();
 
       // ES should have one module left
-      expect(cached.es.modules).toHaveLength(1);
-      expect(cached.es.modules[0].id).toBe(2);
+      expect(cached.es).toHaveLength(1);
+      expect(cached.es[0].id).toBe(2);
     });
 
     it('should delete module from both locales so it does not reappear', async () => {
@@ -388,8 +388,8 @@ describe('Modules Service - Locale-Aware Loading', () => {
       await deleteModule(1);
 
       const cached = await modulesLoad();
-      expect(cached.modules.map((m) => m.id)).toEqual([2]);
-      expect(cached.es.modules.map((m) => m.id)).toEqual([2]);
+      expect(cached.en.map((m) => m.id)).toEqual([2]);
+      expect(cached.es.map((m) => m.id)).toEqual([2]);
 
       // Switching locale should not bring the module back.
       getLocale.mockReturnValue('es');
