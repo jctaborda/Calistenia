@@ -3,77 +3,130 @@
 // Loads the language-appropriate JSON file on first run, then all operations
 // happen in IndexedDB only. admin.html writes JSON files directly.
 
-import { 
-  storeModules, 
-  modulesLoad
-} from './database.js';
+import { storeModules, modulesLoad } from './database.js';
 import { show } from './toast-service.js';
-import { getState } from './state.js';
 import { getLocale } from '../i18n.js';
-import { generateNextId } from '../utils/array.js';
 
 let modulesCache = null;
 
 const LANG_MAP = { es: 'skill-modules-es.json', en: 'skill-modules.json' };
 
 /**
- * Load all skill modules from IndexedDB or the language-appropriate JSON file.
- * Returns the modules array (en modules regardless of locale for the PWA).
+ * Generate a globally unique custom module id (M-26).
+ * Uses crypto.randomUUID when available, otherwise a timestamp + random suffix,
+ * so ids cannot collide across locales or reinstalls.
  */
-export async function loadModules() {
+function generateCustomModuleId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `module-${crypto.randomUUID()}`;
+  }
+  return `module-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * Normalize a locale string to one of the supported locales.
+ */
+function normalizeLocale(locale) {
+  return String(locale || 'en')
+    .toLowerCase()
+    .startsWith('es')
+    ? 'es'
+    : 'en';
+}
+
+/**
+ * Extract the modules array from a modulesLoad() result for a locale.
+ */
+function getLocaleModules(cached, locale) {
+  if (!cached) return [];
+  if (locale === 'es') {
+    return Array.isArray(cached.es?.modules) ? cached.es.modules : [];
+  }
+  return Array.isArray(cached.modules) ? cached.modules : [];
+}
+
+async function fetchLocaleModules(locale) {
+  const file = LANG_MAP[locale] || LANG_MAP.en;
+  const response = await fetch(`data/${file}`);
+  if (!response?.ok) throw new Error(`Failed to load ${file}`);
+  const data = await response.json();
+  return Array.isArray(data?.modules) ? data.modules : [];
+}
+
+/**
+ * Load all skill modules from IndexedDB or the language-appropriate JSON file.
+ * Returns the modules array for the current locale, while storing both
+ * locales in IndexedDB so switching language never loses content.
+ */
+export async function loadModules(localeArg) {
+  const locale = normalizeLocale(localeArg ?? getLocale());
+
   // Try IndexedDB first
   try {
     const cached = await modulesLoad();
-    if (cached?.modules && cached.modules.length > 0) {
-      modulesCache = cached.modules;
-      return cached.modules;
+    const current = getLocaleModules(cached, locale);
+    const enModules = getLocaleModules(cached, 'en');
+    const esModules = getLocaleModules(cached, 'es');
+
+    // If both locales are populated (or at least the current one), use the
+    // cached data without hitting the network.
+    if (current.length > 0 || (enModules.length === 0 && esModules.length === 0)) {
+      if (enModules.length > 0 || esModules.length > 0) {
+        modulesCache = current;
+        return current;
+      }
     }
   } catch (error) {
     console.error('Error loading modules from IndexedDB:', error);
   }
-  
-  // Fall back to the language-appropriate JSON file, store in IndexedDB
+
+  // Empty or incomplete cache: fetch BOTH locale files and store them.
   try {
-    const locale = getLocale().toLowerCase();
-    const file = LANG_MAP[locale] || 'skill-modules.json';
-    const response = await fetch(`data/${file}`);
-    if (!response.ok) throw new Error('Failed to load skill modules');
-    
-    const data = await response.json();
-    const modules = data.modules || [];
-    
-    // Store in IndexedDB for offline access with correct locale key
-    // Preserve existing data for the other locale
-    // storeModules expects { en: { modules }, es: { modules } } wrappers
-    const existingData = await modulesLoad();
-    const enData = locale === 'es' ? { modules: existingData?.modules || [] } : { modules };
-    const esData = locale === 'es' ? { modules } : (existingData?.es || { modules: [] });
-    await storeModules({ en: enData, es: esData });
-    modulesCache = modules;
-    
-    return modules;
+    const [enModules, esModules] = await Promise.all([
+      fetchLocaleModules('en'),
+      fetchLocaleModules('es'),
+    ]);
+    await storeModules({
+      en: { modules: enModules },
+      es: { modules: esModules },
+    });
+    modulesCache = locale === 'es' ? esModules : enModules;
+    return modulesCache;
   } catch (error) {
     console.error('Error loading skill modules:', error);
     show('Failed to load skill modules. Using default modules.', 'warning');
-    return [];
+
+    // Fallback to whichever locale is available in IndexedDB
+    try {
+      const cached = await modulesLoad();
+      return getLocaleModules(cached, locale);
+    } catch {
+      return [];
+    }
   }
 }
 
 /**
- * Save modules to IndexedDB only (not to JSON files).
+ * Save modules for a locale to IndexedDB only (not to JSON files).
+ * Preserves the other locale's stored modules.
  */
-export async function saveModules(modules) {
+export async function saveModules(modules, localeArg) {
+  const locale = normalizeLocale(localeArg ?? getLocale());
   try {
-    // Load existing ES data from cache or IndexedDB to preserve it
-    let esData = { modules: [] };
+    let enModules = [];
+    let esModules = [];
     try {
       const cached = await modulesLoad();
-      if (cached && cached.es) {
-        esData = cached.es;
-      }
-    } catch (e) { /* ignore */ }
-    
-    const data = { en: { modules }, es: esData };
+      enModules = getLocaleModules(cached, 'en');
+      esModules = getLocaleModules(cached, 'es');
+    } catch {
+      // ignore and start from empty
+    }
+
+    const data =
+      locale === 'es'
+        ? { en: { modules: enModules }, es: { modules } }
+        : { en: { modules }, es: { modules: esModules } };
     await storeModules(data);
     modulesCache = modules;
     return { success: true, message: 'Saved to IndexedDB' };
@@ -84,25 +137,25 @@ export async function saveModules(modules) {
 }
 
 /**
- * Get a single module by ID
+ * Get a single module by ID (locale-aware)
  */
 export async function getModuleById(id) {
   const modules = await loadModules();
-  return modules.find(m => String(m.id) === String(id));
+  return modules.find((m) => String(m.id) === String(id));
 }
 
 /**
- * Add a new skill module
+ * Add a new skill module to the current locale
  */
 export async function addModule(module) {
   try {
     const modules = await loadModules();
-    
-    // Generate new ID using utility function
-    module.id = generateNextId(modules);
+
+    // M-26: generate a unique custom id (not a per-locale numeric id)
+    module.id = module.id || generateCustomModuleId();
     modules.push(module);
     await saveModules(modules);
-    
+
     return { success: true, module };
   } catch (error) {
     console.error('Error adding module:', error);
@@ -111,20 +164,24 @@ export async function addModule(module) {
 }
 
 /**
- * Update an existing skill module
+ * Update an existing skill module in the current locale
  */
 export async function updateModule(module) {
   try {
     const modules = await loadModules();
-    const index = modules.findIndex(m => String(m.id) === String(module.id));
-    
+    const index = modules.findIndex((m) => String(m.id) === String(module.id));
+
     if (index === -1) {
       throw new Error('Module not found');
     }
-    
+
+    // Preserve custom flag/metadata unless the update explicitly changes it.
+    if (module.isCustom === undefined && modules[index].isCustom !== undefined) {
+      module = { ...module, isCustom: modules[index].isCustom };
+    }
     modules[index] = module;
     await saveModules(modules);
-    
+
     return { success: true };
   } catch (error) {
     console.error('Error updating module:', error);
@@ -133,18 +190,26 @@ export async function updateModule(module) {
 }
 
 /**
- * Delete a skill module
+ * Delete a skill module. Removes the module from both locale documents so it
+ * cannot reappear after switching languages (M-18/C-05).
  */
 export async function deleteModule(id) {
   try {
-    const modules = await loadModules();
-    const filtered = modules.filter(m => String(m.id) !== String(id));
-    
-    if (filtered.length === modules.length) {
+    const cached = await modulesLoad();
+    const enModules = getLocaleModules(cached, 'en');
+    const esModules = getLocaleModules(cached, 'es');
+    const target = String(id);
+    const enFiltered = enModules.filter((m) => String(m.id) !== target);
+    const esFiltered = esModules.filter((m) => String(m.id) !== target);
+
+    if (enFiltered.length === enModules.length && esFiltered.length === esModules.length) {
       throw new Error('Module not found');
     }
-    
-    await saveModules(filtered);
+
+    await storeModules({
+      en: { modules: enFiltered },
+      es: { modules: esFiltered },
+    });
     return { success: true };
   } catch (error) {
     console.error('Error deleting module:', error);
@@ -157,20 +222,20 @@ export const ModuleStore = {
   async getAll() {
     return loadModules();
   },
-  
+
   async getById(id) {
     return getModuleById(id);
   },
-  
+
   async add(module) {
     return addModule(module);
   },
-  
+
   async update(module) {
     return updateModule(module);
   },
-  
+
   async delete(id) {
     return deleteModule(id);
-  }
+  },
 };

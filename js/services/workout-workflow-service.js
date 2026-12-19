@@ -10,7 +10,7 @@ export class WorkoutWorkflowService {
    * Get warmup length from routine (cached per call)
    */
   _getWarmupLength(routine) {
-    return (routine.warmup && routine.warmup.length) ? routine.warmup.length : 0;
+    return routine.warmup && routine.warmup.length ? routine.warmup.length : 0;
   }
 
   /**
@@ -27,8 +27,10 @@ export class WorkoutWorkflowService {
 
     // Determine workout phases
     const warmupLength = this._getWarmupLength(routine);
-    const mainExercisesLength = (routine.exercises && routine.exercises.length) ? routine.exercises.length : 0;
-    const cooldownLength = (routine.cooldown && routine.cooldown.length) ? routine.cooldown.length : 0;
+    const mainExercisesLength =
+      routine.exercises && routine.exercises.length ? routine.exercises.length : 0;
+    const cooldownLength =
+      routine.cooldown && routine.cooldown.length ? routine.cooldown.length : 0;
     const totalExercises = warmupLength + mainExercisesLength + cooldownLength;
 
     let nextState = { ...activeWorkout };
@@ -61,7 +63,7 @@ export class WorkoutWorkflowService {
       totalExercises,
       warmupLength,
       mainExercisesLength,
-      cooldownLength
+      cooldownLength,
     };
   }
 
@@ -73,7 +75,8 @@ export class WorkoutWorkflowService {
    */
   getCurrentPhase(exerciseIndex, routine) {
     const warmupLength = this._getWarmupLength(routine);
-    const mainExercisesLength = (routine.exercises && routine.exercises.length) ? routine.exercises.length : 0;
+    const mainExercisesLength =
+      routine.exercises && routine.exercises.length ? routine.exercises.length : 0;
 
     if (exerciseIndex < warmupLength) {
       return 'warmup';
@@ -92,19 +95,20 @@ export class WorkoutWorkflowService {
    */
   getPhaseInfo(globalExerciseIndex, routine) {
     const warmupLength = this._getWarmupLength(routine);
-    const mainExercisesLength = (routine.exercises && routine.exercises.length) ? routine.exercises.length : 0;
+    const mainExercisesLength =
+      routine.exercises && routine.exercises.length ? routine.exercises.length : 0;
 
     if (globalExerciseIndex < warmupLength) {
       return { phase: 'warmup', localIndex: globalExerciseIndex };
     } else if (globalExerciseIndex >= warmupLength + mainExercisesLength) {
-      return { 
-        phase: 'cooldown', 
-        localIndex: globalExerciseIndex - warmupLength - mainExercisesLength 
+      return {
+        phase: 'cooldown',
+        localIndex: globalExerciseIndex - warmupLength - mainExercisesLength,
       };
     } else {
       return {
         phase: 'main',
-        localIndex: globalExerciseIndex - warmupLength
+        localIndex: globalExerciseIndex - warmupLength,
       };
     }
   }
@@ -150,11 +154,11 @@ export class WorkoutWorkflowService {
 
     let totalInPhase;
     if (phase === 'warmup') {
-      totalInPhase = (routine.warmup && routine.warmup.length) ? routine.warmup.length : 0;
+      totalInPhase = routine.warmup && routine.warmup.length ? routine.warmup.length : 0;
     } else if (phase === 'cooldown') {
-      totalInPhase = (routine.cooldown && routine.cooldown.length) ? routine.cooldown.length : 0;
+      totalInPhase = routine.cooldown && routine.cooldown.length ? routine.cooldown.length : 0;
     } else {
-      totalInPhase = (routine.exercises && routine.exercises.length) ? routine.exercises.length : 0;
+      totalInPhase = routine.exercises && routine.exercises.length ? routine.exercises.length : 0;
     }
 
     return localIndex >= totalInPhase - 1;

@@ -14,7 +14,7 @@ export async function renderBuilderView() {
   const exercises = state.exercises || [];
   const categories = state.categories || [];
   const difficulties = state.difficulties || [];
-  
+
   let editingRoutine = state.editingRoutine;
   const editingModule = state.editingModule;
 
@@ -39,34 +39,38 @@ export async function renderBuilderView() {
     isEditingRoutine = true;
     editingType = editingRoutine.type || 'routine';
     editingId = editingRoutine.id;
-    
+
     let loadedExercises = editingRoutine.routine.exercises || [];
-    selectedExercises = loadedExercises.map(ex => {
-      const exercise = exercises.find(e => String(e.id) === String(ex.exerciseId));
+    selectedExercises = loadedExercises.map((ex) => {
+      const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
       return {
         ...ex,
-        name: exercise ? exercise.name : t('builder.unknown_exercise')
+        name: exercise ? exercise.name : t('builder.unknown_exercise'),
       };
     });
 
     const loadedWarmup = editingRoutine.routine.warmup || [];
-    selectedWarmup = loadedWarmup.map(ex => {
-      const exercise = exercises.find(e => String(e.id) === String(ex.exerciseId));
+    selectedWarmup = loadedWarmup.map((ex) => {
+      const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
       return {
         ...ex,
-        name: exercise ? exercise.name : t('builder.unknown_exercise')
+        name: exercise ? exercise.name : t('builder.unknown_exercise'),
       };
     });
 
     const loadedCooldown = editingRoutine.routine.cooldown || [];
-    selectedCooldown = loadedCooldown.map(ex => {
-      const exercise = exercises.find(e => String(e.id) === String(ex.exerciseId));
+    selectedCooldown = loadedCooldown.map((ex) => {
+      const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
       return {
         ...ex,
-        name: exercise ? exercise.name : t('builder.unknown_exercise')
+        name: exercise ? exercise.name : t('builder.unknown_exercise'),
       };
     });
-  } else if (editingModule && editingModule.module && Array.isArray(editingModule.module.exercises)) {
+  } else if (
+    editingModule &&
+    editingModule.module &&
+    Array.isArray(editingModule.module.exercises)
+  ) {
     console.warn('[BuilderView] Module editing is deprecated. Redirecting to module admin view.');
     window.location.hash = `#module-admin/${editingModule.id}`;
     return;
@@ -79,7 +83,7 @@ export async function renderBuilderView() {
   }
 
   function isExerciseInActiveList(exerciseId) {
-    return getActiveList().some(ex => ex.exerciseId === exerciseId);
+    return getActiveList().some((ex) => ex.exerciseId === exerciseId);
   }
 
   function renderSectionExerciseList(exerciseList, sectionKey) {
@@ -87,16 +91,17 @@ export async function renderBuilderView() {
       return `<p class="section-empty-msg">${t('builder.no_exercises_selected_yet')}</p>`;
     }
 
-    return exerciseList.map((ex, index) => {
-      let exerciseName = ex.name;
-      if (!exerciseName) {
-        const exercise = exercises.find(e => String(e.id) === String(ex.exerciseId));
-        exerciseName = exercise ? exercise.name : t('builder.unknown_exercise');
-      }
+    return exerciseList
+      .map((ex, index) => {
+        let exerciseName = ex.name;
+        if (!exerciseName) {
+          const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
+          exerciseName = exercise ? exercise.name : t('builder.unknown_exercise');
+        }
 
-      const weightValue = ex.weight || 0;
+        const weightValue = ex.weight || 0;
 
-      return `
+        return `
         <div class="card margin-bottom-1 draggable-item" draggable="true" data-section="${sectionKey}" data-index="${index}">
           <div class="drag-handle">
             <span>⋮⋮</span>
@@ -111,10 +116,13 @@ export async function renderBuilderView() {
           </div>
         </div>
       `;
-    }).join('');
+      })
+      .join('');
   }
 
-  main.innerHTML = renderHeader() + `
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
       <div class="flex-between mb-1rem">
         <button class="btn btn-secondary" data-nav="${createNewRoutine || isEditingRoutine ? '#routines' : '#skill-modules'}">
@@ -135,7 +143,9 @@ export async function renderBuilderView() {
           >
         </div>
         
-        ${createNewRoutine || isEditingRoutine ? `
+        ${
+          createNewRoutine || isEditingRoutine
+            ? `
         <div class="card margin-bottom-1 mt-2rem">
           <h3>${t('builder.routine_details')}</h3>
           
@@ -155,11 +165,15 @@ export async function renderBuilderView() {
             <label for="routine-category">${t('builder.category')}</label>
             <select id="routine-category" name="category" class="input-accent">
               <option value="">${t('builder.select_category')}</option>
-              ${categories.map(cat => `
+              ${categories
+                .map(
+                  (cat) => `
                 <option value="${cat.id}" ${isEditingRoutine && String(editingRoutine.routine?.category) === String(cat.id) ? 'selected' : ''}>
                   ${cat.name}
                 </option>
-              `).join('')}
+              `
+                )
+                .join('')}
             </select>
           </div>
           
@@ -167,11 +181,15 @@ export async function renderBuilderView() {
             <label for="routine-difficulty">${t('builder.difficulty')}</label>
             <select id="routine-difficulty" name="difficulty" class="input-accent">
               <option value="">${t('builder.select_difficulty')}</option>
-              ${difficulties.map(diff => `
+              ${difficulties
+                .map(
+                  (diff) => `
                 <option value="${diff.label}" ${isEditingRoutine && String(editingRoutine.routine?.difficulty).toLowerCase() === String(diff.label).toLowerCase() ? 'selected' : ''}>
                   ${diff.label}
                 </option>
-              `).join('')}
+              `
+                )
+                .join('')}
             </select>
           </div>
           
@@ -189,7 +207,8 @@ export async function renderBuilderView() {
             >
           </div>
         </div>
-        ` : `
+        `
+            : `
         <div class="card margin-bottom-1 mt-2rem">
           <h3>${t('builder.module_details')}</h3>
           
@@ -209,11 +228,15 @@ export async function renderBuilderView() {
             <label for="routine-category">${t('builder.category')}</label>
             <select id="routine-category" name="category" class="input-accent">
               <option value="">${t('builder.select_category')}</option>
-              ${categories.map(cat => `
-                <option value="${cat.id}" ${(!isEditingRoutine && !createNewRoutine && String(editingModule?.module?.category) === String(cat.id)) ? 'selected' : ''}>
+              ${categories
+                .map(
+                  (cat) => `
+                <option value="${cat.id}" ${!isEditingRoutine && !createNewRoutine && String(editingModule?.module?.category) === String(cat.id) ? 'selected' : ''}>
                   ${cat.name}
                 </option>
-              `).join('')}
+              `
+                )
+                .join('')}
             </select>
           </div>
           
@@ -221,17 +244,24 @@ export async function renderBuilderView() {
             <label for="routine-difficulty">${t('builder.difficulty')}</label>
             <select id="routine-difficulty" name="difficulty" class="input-accent">
               <option value="">${t('builder.select_difficulty')}</option>
-              ${difficulties.map(diff => `
-                <option value="${diff.label}" ${(!isEditingRoutine && !createNewRoutine && editingModule?.module?.difficulty === diff.label.toLowerCase()) ? 'selected' : ''}>
+              ${difficulties
+                .map(
+                  (diff) => `
+                <option value="${diff.label}" ${!isEditingRoutine && !createNewRoutine && editingModule?.module?.difficulty === diff.label.toLowerCase() ? 'selected' : ''}>
                   ${diff.label}
                 </option>
-              `).join('')}
+              `
+                )
+                .join('')}
             </select>
           </div>
         </div>
-        `}
+        `
+        }
 
-        ${createNewRoutine || isEditingRoutine ? `
+        ${
+          createNewRoutine || isEditingRoutine
+            ? `
         <div class="builder-sections">
           <div class="builder-section-nav">
             <button type="button" class="btn section-tab ${activeSection === 'warmup' ? 'active' : ''}" data-section="warmup">
@@ -244,7 +274,9 @@ export async function renderBuilderView() {
               ❄️ ${t('active_workout.cooldown')} (${selectedCooldown.length})
             </button>
           </div>
-        ` : ''}
+        `
+            : ''
+        }
 
         <div id="section-warmup" class="builder-section ${activeSection !== 'warmup' ? 'hidden' : ''}">
           <div class="section-header">
@@ -285,9 +317,12 @@ export async function renderBuilderView() {
             autocomplete="off"
           >
           <ul id="available-exercises-list" class="checkbox-list">
-            ${exercises.length > 0 ? exercises.map(e => {
-              const isSelected = isExerciseInActiveList(e.id);
-              return `
+            ${
+              exercises.length > 0
+                ? exercises
+                    .map((e) => {
+                      const isSelected = isExerciseInActiveList(e.id);
+                      return `
                 <li data-exercise-name="${escapeHtml(e.name.toLowerCase())}">
                   <label>
                     <input type="checkbox" data-exercise-id="${e.id}" data-exercise-name="${escapeHtml(e.name)}" ${isSelected ? 'checked' : ''}>
@@ -295,7 +330,10 @@ export async function renderBuilderView() {
                   </label>
                 </li>
               `;
-            }).join('') : '<p>' + t('builder.no_exercises_available') + '</p>'}
+                    })
+                    .join('')
+                : '<p>' + t('builder.no_exercises_available') + '</p>'
+            }
           </ul>
         </div>
         <button class="btn margin-top-1 form-submit-btn" type="submit">${createNewRoutine ? t('builder.create_routine_btn') : isEditingRoutine ? t('builder.update_routine_btn') : t('builder.save_module_btn')}</button>
@@ -324,7 +362,7 @@ export async function renderBuilderView() {
 
   function updateCheckboxStates() {
     const checkboxes = main.querySelectorAll('input[type="checkbox"][data-exercise-id]');
-    checkboxes.forEach(checkbox => {
+    checkboxes.forEach((checkbox) => {
       const exerciseId = parseInt(checkbox.dataset.exerciseId);
       checkbox.checked = isExerciseInActiveList(exerciseId);
     });
@@ -332,14 +370,18 @@ export async function renderBuilderView() {
 
   function updateSectionTabCounts() {
     const tabs = main.querySelectorAll('.section-tab');
-    tabs.forEach(tab => {
+    tabs.forEach((tab) => {
       const section = tab.dataset.section;
       let count = 0;
       if (section === 'warmup') count = selectedWarmup.length;
       else if (section === 'cooldown') count = selectedCooldown.length;
       else count = selectedExercises.length;
-      const sectionLabel = section === 'exercises' ? t('builder.selected_exercises').split('(')[0].trim() :
-        section === 'warmup' ? t('active_workout.warmup') : t('active_workout.cooldown');
+      const sectionLabel =
+        section === 'exercises'
+          ? t('builder.selected_exercises').split('(')[0].trim()
+          : section === 'warmup'
+            ? t('active_workout.warmup')
+            : t('active_workout.cooldown');
       const icon = section === 'warmup' ? '🔥 ' : section === 'cooldown' ? '❄️ ' : '💪 ';
       tab.textContent = `${icon}${sectionLabel} (${count})`;
     });
@@ -347,14 +389,18 @@ export async function renderBuilderView() {
 
   function attachListEventListeners() {
     const allLists = main.querySelectorAll('.draggable-list');
-    allLists.forEach(list => {
-      list.querySelectorAll('input[data-index]').forEach(input => {
-        input.addEventListener('input', e => {
+    allLists.forEach((list) => {
+      list.querySelectorAll('input[data-index]').forEach((input) => {
+        input.addEventListener('input', (e) => {
           const section = e.target.dataset.section;
           const index = parseInt(e.target.dataset.index);
           const field = e.target.dataset.field;
-          const targetList = section === 'warmup' ? selectedWarmup :
-            section === 'cooldown' ? selectedCooldown : selectedExercises;
+          const targetList =
+            section === 'warmup'
+              ? selectedWarmup
+              : section === 'cooldown'
+                ? selectedCooldown
+                : selectedExercises;
           if (field === 'weight') {
             targetList[index][field] = parseFloat(e.target.value) || 0;
           } else {
@@ -363,15 +409,20 @@ export async function renderBuilderView() {
         });
       });
 
-      list.querySelectorAll('button[data-remove]').forEach(btn => {
-        btn.addEventListener('click', async e => {
+      list.querySelectorAll('button[data-remove]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
           e.stopPropagation();
           const section = e.target.dataset.section;
           const index = parseInt(e.target.dataset.remove);
-          const targetList = section === 'warmup' ? selectedWarmup :
-            section === 'cooldown' ? selectedCooldown : selectedExercises;
+          const targetList =
+            section === 'warmup'
+              ? selectedWarmup
+              : section === 'cooldown'
+                ? selectedCooldown
+                : selectedExercises;
           const exerciseId = targetList[index].exerciseId;
-          const exerciseName = targetList[index].name || t('builder.exercise_fallback', { number: index + 1 });
+          const exerciseName =
+            targetList[index].name || t('builder.exercise_fallback', { number: index + 1 });
 
           const modal = document.createElement('div');
           modal.className = 'modal';
@@ -396,7 +447,9 @@ export async function renderBuilderView() {
             updateAllExerciseLists();
           };
 
-          removeCancel.addEventListener('click', () => { modal.remove(); });
+          removeCancel.addEventListener('click', () => {
+            modal.remove();
+          });
           removeOk.addEventListener('click', () => {
             modal.remove();
             doRemove();
@@ -412,7 +465,7 @@ export async function renderBuilderView() {
       let draggedIndex = null;
       let draggedSection = null;
 
-      list.querySelectorAll('.draggable-item').forEach(item => {
+      list.querySelectorAll('.draggable-item').forEach((item) => {
         item.addEventListener('dragstart', (e) => {
           draggedIndex = parseInt(item.dataset.index);
           draggedSection = item.dataset.section;
@@ -436,9 +489,17 @@ export async function renderBuilderView() {
           const dropIndex = parseInt(item.dataset.index);
           const dropSection = item.dataset.section;
 
-          if (draggedIndex !== null && draggedSection === dropSection && draggedIndex !== dropIndex) {
-            const targetList = dropSection === 'warmup' ? selectedWarmup :
-              dropSection === 'cooldown' ? selectedCooldown : selectedExercises;
+          if (
+            draggedIndex !== null &&
+            draggedSection === dropSection &&
+            draggedIndex !== dropIndex
+          ) {
+            const targetList =
+              dropSection === 'warmup'
+                ? selectedWarmup
+                : dropSection === 'cooldown'
+                  ? selectedCooldown
+                  : selectedExercises;
             const draggedItem = targetList[draggedIndex];
             targetList.splice(draggedIndex, 1);
             targetList.splice(dropIndex, 0, draggedItem);
@@ -450,13 +511,13 @@ export async function renderBuilderView() {
   }
 
   const sectionTabs = main.querySelectorAll('.section-tab');
-  sectionTabs.forEach(tab => {
+  sectionTabs.forEach((tab) => {
     tab.addEventListener('click', () => {
       activeSection = tab.dataset.section;
-      sectionTabs.forEach(t => t.classList.remove('active'));
+      sectionTabs.forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
 
-      main.querySelectorAll('.builder-section').forEach(s => s.classList.add('hidden'));
+      main.querySelectorAll('.builder-section').forEach((s) => s.classList.add('hidden'));
       main.querySelector(`#section-${activeSection}`).classList.remove('hidden');
 
       updateCheckboxStates();
@@ -469,7 +530,7 @@ export async function renderBuilderView() {
       const searchText = e.target.value.toLowerCase().trim();
       const checkboxes = main.querySelectorAll('input[type="checkbox"][data-exercise-id]');
 
-      checkboxes.forEach(checkbox => {
+      checkboxes.forEach((checkbox) => {
         const exerciseName = checkbox.dataset.exerciseName.toLowerCase();
         const li = checkbox.parentElement.parentElement;
         if (exerciseName.includes(searchText)) {
@@ -489,14 +550,14 @@ export async function renderBuilderView() {
     const targetList = getActiveList();
 
     if (e.target.checked) {
-      if (!targetList.some(ex => ex.exerciseId === exerciseId)) {
+      if (!targetList.some((ex) => ex.exerciseId === exerciseId)) {
         targetList.push({
           exerciseId,
           name: exerciseName,
           sets: activeSection === 'warmup' || activeSection === 'cooldown' ? 2 : 3,
           reps: activeSection === 'warmup' || activeSection === 'cooldown' ? 12 : 8,
           restTime: activeSection === 'warmup' || activeSection === 'cooldown' ? 30 : 60,
-          weight: 0
+          weight: 0,
         });
         updateAllExerciseLists();
         updateSectionTabCounts();
@@ -505,7 +566,7 @@ export async function renderBuilderView() {
         e.target.checked = false;
       }
     } else {
-      const index = targetList.findIndex(ex => ex.exerciseId === exerciseId);
+      const index = targetList.findIndex((ex) => ex.exerciseId === exerciseId);
       if (index !== -1) {
         targetList.splice(index, 1);
         updateAllExerciseLists();
@@ -515,7 +576,7 @@ export async function renderBuilderView() {
   };
   main._handleBuilderCheckboxChange = handleBuilderCheckboxChange;
 
-  main.querySelectorAll('input[type="checkbox"][data-exercise-id]').forEach(checkbox => {
+  main.querySelectorAll('input[type="checkbox"][data-exercise-id]').forEach((checkbox) => {
     checkbox.addEventListener('change', handleBuilderCheckboxChange);
   });
 
@@ -524,7 +585,7 @@ export async function renderBuilderView() {
 
   const form = main.querySelector('#builder-form');
   if (form) {
-    const handleBuilderSubmit = async e => {
+    const handleBuilderSubmit = async (e) => {
       e.preventDefault();
 
       const nameInput = main.querySelector('#routine-name');
@@ -540,28 +601,28 @@ export async function renderBuilderView() {
         show(t('builder.select_exercise_error'), 'error');
         return;
       }
-      
+
       if (selectedExercises.length === 1) {
         show(t('builder.tip_more_exercises'), 'warning');
       }
-      
+
       let routineDetails = {};
       if (createNewRoutine || isEditingRoutine) {
         const description = main.querySelector('#routine-description')?.value.trim() || '';
         const category = main.querySelector('#routine-category')?.value;
         const difficulty = main.querySelector('#routine-difficulty')?.value;
         const duration = main.querySelector('#routine-duration')?.value || '30';
-        
+
         if (!description) {
           show(t('builder.enter_description_error'), 'error');
           return;
         }
-        
+
         routineDetails = {
           description,
           category,
           difficulty,
-          duration: parseInt(duration) || 30
+          duration: parseInt(duration) || 30,
         };
       }
 
@@ -578,42 +639,42 @@ export async function renderBuilderView() {
           const moduleDescription = main.querySelector('#routine-description')?.value.trim() || '';
           const moduleCategory = main.querySelector('#routine-category')?.value;
           const moduleDifficulty = main.querySelector('#routine-difficulty')?.value;
-          
+
           if (editingModule) {
             const updatedModule = {
               id: editingId,
               name,
-              exercises: selectedExercises.map(ex => ex.exerciseId),
+              exercises: selectedExercises.map((ex) => ex.exerciseId),
               description: moduleDescription,
               difficulty: moduleDifficulty?.toLowerCase() || 'beginner',
-              category: moduleCategory || ''
+              category: moduleCategory || '',
             };
 
             await ModuleStore.update(updatedModule);
-            
-            updateState({ 
+
+            updateState({
               editingModule: null,
-              editingRoutine: null
+              editingRoutine: null,
             });
-            
+
             show(t('builder.module_updated'), 'success');
             window.location.hash = '#skill-modules';
           } else {
             const newModule = {
               name,
-              exercises: selectedExercises.map(ex => ex.exerciseId),
+              exercises: selectedExercises.map((ex) => ex.exerciseId),
               description: moduleDescription,
               difficulty: moduleDifficulty?.toLowerCase() || 'beginner',
-              category: moduleCategory || ''
+              category: moduleCategory || '',
             };
 
             await ModuleStore.add(newModule);
-            
-            updateState({ 
+
+            updateState({
               editingRoutine: null,
-              editingModule: null
+              editingModule: null,
             });
-            
+
             show(t('builder.module_created'), 'success');
             window.location.hash = '#skill-modules';
           }
@@ -621,12 +682,12 @@ export async function renderBuilderView() {
           const routineId = isEditingRoutine ? parseInt(editingId, 10) : Date.now();
 
           function mapExerciseList(list) {
-            return list.map(ex => {
+            return list.map((ex) => {
               const entry = {
                 exerciseId: ex.exerciseId,
                 sets: ex.sets,
                 reps: ex.reps,
-                restTime: ex.restTime
+                restTime: ex.restTime,
               };
               if (ex.weight && ex.weight > 0) {
                 entry.weight = ex.weight;
@@ -639,7 +700,7 @@ export async function renderBuilderView() {
             id: routineId,
             name,
             ...routineDetails,
-            exercises: mapExerciseList(selectedExercises)
+            exercises: mapExerciseList(selectedExercises),
           };
 
           if (selectedWarmup.length > 0) {
@@ -652,27 +713,27 @@ export async function renderBuilderView() {
           const database = await openDatabase();
           const transaction = database.transaction([STORES.ROUTINES], 'readwrite');
           const store = transaction.objectStore(STORES.ROUTINES);
-          
+
           const putRequest = store.put(routineData);
-          
+
           await new Promise((resolve, reject) => {
             putRequest.onsuccess = () => resolve();
             putRequest.onerror = () => reject(putRequest.error);
           });
-          
+
           const { fetchRoutines } = await import('../services/api.js');
           const refreshedRoutines = await fetchRoutines();
-          updateState({ 
+          updateState({
             routines: refreshedRoutines,
-            editingRoutine: null
+            editingRoutine: null,
           });
-          
+
           if (isEditingRoutine) {
             show(t('builder.routine_updated'), 'success');
           } else {
             show(t('builder.routine_created'), 'success');
           }
-          
+
           window.location.hash = '#routines';
         }
       } catch (error) {

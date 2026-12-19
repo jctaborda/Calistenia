@@ -6,7 +6,9 @@ import { show } from '../services/toast-service.js';
 
 export function renderOnboardingView() {
   const main = document.getElementById('app');
-  main.innerHTML = renderHeader() + `
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
       <h1>${t('onboarding.welcome')}</h1>
       <form id="onboarding-form" class="onboarding-form">
@@ -31,7 +33,7 @@ export function renderOnboardingView() {
     const handleOnboardingSubmit = (e) => {
       e.preventDefault();
       const formData = new FormData(form);
-      
+
       // Validate name input
       const rawName = formData.get('name');
       const nameValidation = ValidationService.validateExerciseName(rawName);
@@ -39,10 +41,10 @@ export function renderOnboardingView() {
         show(nameValidation.error, 'error');
         return;
       }
-      
+
       // Sanitize name to prevent XSS
       const name = ValidationService.sanitizeText(rawName);
-      
+
       const user = {
         name: name,
         level: formData.get('level'),
@@ -58,8 +60,7 @@ export function renderOnboardingView() {
       delete main._handleOnboardingSubmit;
     };
   }
-} 
-
+}
 
 // Named + default export for maximum flexibility (Pattern 3)
 export default { render: renderOnboardingView };

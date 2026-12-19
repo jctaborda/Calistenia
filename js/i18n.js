@@ -15,6 +15,12 @@ const translations = {
     'nav.back': 'Back',
     'nav.create': 'Create',
 
+    // Header ARIA labels (M-21 FIX)
+    'header.logo': 'logo',
+    'header.toggle_dark_mode': 'Toggle dark mode',
+    'header.toggle_language': 'Toggle language',
+    'header.main_navigation': 'Main navigation',
+
     // Theme
     'theme.light': '☀️ Light',
     'theme.dark': '🌙 Dark',
@@ -140,6 +146,15 @@ const translations = {
     'active_workout.no_active_workout': 'No active workout.',
     'active_workout.exercise_data_not_found': 'Exercise data not found.',
     'active_workout.exercise_not_found': 'Exercise not found.',
+
+    // Workout Modals
+    'workout_modal.current_sets': 'Current Sets: {{count}}',
+    'workout_modal.no_change_reps': '(No change to reps)',
+    'workout_modal.select_replacement': 'Select a replacement exercise:',
+    'workout_modal.select_exercise': '-- Select Exercise --',
+    'workout_modal.suggestions_title': '⭐ Suggestions based on same muscle groups:',
+    'workout_modal.suggestions_hint':
+      '⭐ Marked exercises target the same muscle groups as your current exercise',
     'toast.work_time': 'Work time!',
     'toast.rest_time': 'Rest time!',
 
@@ -221,6 +236,22 @@ const translations = {
     'progress.max_duration': 'Longest Workout',
     'progress.min_duration': 'Shortest Workout',
 
+    // Progress chart labels (M-06 FIX)
+    'progress.chart.weekly_volume.title': 'Weekly Volume',
+    'progress.chart.weekly_volume.label': 'Week of {{week}}',
+    'progress.chart.weekly_volume.dataset': 'Total Volume (kg)',
+    'progress.chart.exercise_pr.title': 'Top Exercise PRs (1RM)',
+    'progress.chart.exercise_pr.dataset': 'Estimated 1RM (kg)',
+    'progress.chart.muscle_balance.title': 'Muscle Group Balance',
+    'progress.chart.duration_trends.title': 'Workout Duration Trends',
+    'progress.chart.duration_trends.dataset': 'Duration (minutes)',
+    'progress.chart.exercise_progression.title': 'Progression: {{name}}',
+    'progress.chart.exercise_progression.error': 'exerciseId required for exercise progression',
+    'progress.chart.exercise_progression.weight': 'Weight (kg)',
+    'progress.chart.exercise_progression.volume': 'Volume (kg)',
+    'progress.chart.unknown_type': 'Unknown chart type',
+    'progress.unknown_exercise': 'Unknown Exercise',
+
     // Settings
     'settings.title': 'Settings',
     'settings.units': 'Units',
@@ -235,7 +266,8 @@ const translations = {
     'settings.voice_cues': 'Voice Cues',
     'settings.enable_voice_cues': 'Enable Voice Cues',
     'settings.timer_feedback': 'Timer Feedback',
-    'settings.timer_feedback_desc': 'Controls all timer feedback modalities (sound, vibration, visual)',
+    'settings.timer_feedback_desc':
+      'Controls all timer feedback modalities (sound, vibration, visual)',
     'settings.enable_timer_feedback': 'Enable All Timer Feedback',
     'settings.timer_sound': 'Rest Timer Sound',
     'settings.timer_vibration': 'Rest Timer Vibration',
@@ -375,6 +407,7 @@ const translations = {
     'toast.undo': 'Undo',
     'toast.set_completed': 'Set completed!',
     'toast.workout_saved': 'Workout saved!',
+    'toast.workout_save_error': 'Failed to save workout. Your data may not be backed up.',
     'toast.module_saved': 'Module saved!',
     'toast.module_deleted': 'Module deleted.',
     'toast.exercise_favorite': 'Exercise toggled favorite',
@@ -401,6 +434,8 @@ const translations = {
     'common.back': 'Back',
     'common.select_routine': 'Select Routine',
     'common.schedule': 'Schedule',
+    'common.close': 'Close',
+    'common.select_date': 'Please select a date',
 
     // Workout workflow
     'workflow.confirm_finish': 'Are you sure you want to finish this workout?',
@@ -453,6 +488,11 @@ const translations = {
     'shared_workout.post_comment': 'Post Comment',
     'shared_workout.not_logged': 'Not logged',
     'shared_workout.enter_name_comment': 'Please enter both a name and comment.',
+    'shared_workout.comment_save_error': 'Failed to save comment.',
+    'shared_workout.target': 'Target:',
+    'shared_workout.completed': 'Completed:',
+    'shared_workout.sets_reps': '{{sets}} sets ✕ {{reps}} reps',
+    'shared_workout.reps_per_set': '{{reps}} reps per set',
 
     // Routine Details
     'routine_details.edit': 'Edit Routine',
@@ -559,6 +599,7 @@ const translations = {
 
     // Skill Modules
     'skill_modules.uncategorized': 'Uncategorized',
+    'skill_modules.load_error': 'Error loading modules.',
 
     // Onboarding
     'onboarding.name_validation': 'Please enter your name.',
@@ -600,7 +641,8 @@ const translations = {
     'install_banner.later': 'Later',
     // Update Banner
     'update_banner.title': 'Update Available',
-    'update_banner.description': 'A new version is ready. Reload to get the latest features and improvements.',
+    'update_banner.description':
+      'A new version is ready. Reload to get the latest features and improvements.',
     'update_banner.reload': 'Reload',
     'update_banner.later': 'Later',
 
@@ -608,6 +650,16 @@ const translations = {
     'voice_cue.rest_complete': 'Rest complete. Ready for next set?',
     'voice_cue.next_exercise': 'Next exercise: {{name}}',
     'voice_cue.workout_start': 'Starting workout: {{name}}. Good luck!',
+    'voice_cue.rep': 'Rep {{count}}',
+    'workout.hiit_mode': 'HIIT/Tabata Mode',
+    'workout.work_time': 'Work Time',
+    'workout.start_interval': 'Start Interval',
+    'workout.running': 'Running...',
+    'workout.phase_work': 'WORK',
+    'workout.phase_rest': 'REST',
+    'workout.phase_complete': 'COMPLETE',
+    'workout.phase_ready': 'READY',
+    'workout.round': 'Round {{current}}/{{total}}',
     'voice_cue.workout_complete': 'Workout complete: {{name}}. Great job!',
     'voice_cue.set_reminder': 'Set {{current}} of {{total}}',
     'voice_cue.hiit_work': 'Work phase: {{seconds}} seconds',
@@ -616,39 +668,66 @@ const translations = {
     'voice_cue.cooldown_start': 'Starting cooldown. Keep moving!',
     'voice_cue.achievement_unlocked': 'Achievement unlocked: {{name}}. {{description}}',
 
+    // Achievements (M-03 FIX)
+    'achievement.first_workout.name': 'First Blood',
+    'achievement.first_workout.description': 'Complete your first workout',
+    'achievement.week_consistent.name': 'Consistent Week',
+    'achievement.week_consistent.description': 'Work out 3 times in one week',
+    'achievement.five_workouts.name': 'Five Star',
+    'achievement.five_workouts.description': 'Complete 5 workouts total',
+    'achievement.ten_workouts.name': 'Ten Strong',
+    'achievement.ten_workouts.description': 'Complete 10 workouts total',
+    'achievement.pushup_master.name': 'Push-Up Master',
+    'achievement.pushup_master.description': 'Complete 1000 total push-ups',
+    'achievement.easy_breezy.name': 'Easy Breezy',
+    'achievement.easy_breezy.description': 'Rate a workout as "Too Easy"',
+    'achievement.challenge_accepted.name': 'Challenge Accepted',
+    'achievement.challenge_accepted.description': 'Rate a workout as "Too Hard"',
+    'achievement.twenty_workouts.name': 'Beast Mode',
+    'achievement.twenty_workouts.description': 'Complete 20 workouts total',
+    'achievement.fifty_workouts.name': 'Legend',
+    'achievement.fifty_workouts.description': 'Complete 50 workouts total',
+    'achievement.unlocked': 'Achievement Unlocked: {{name}}! {{description}}',
+
     // AI Workout
-    'ai_not_supported': 'Camera access is not supported in this browser.',
-    'ai_form_tracking': 'AI Form Tracking',
-    'ai_stop': 'Stop',
-    'ai_select_exercise': 'Select Exercise',
-    'ai_select_exercise_prompt': 'Choose an exercise to track...',
-    'ai_initializing': 'Initializing camera and pose detection...',
-    'ai_reps': 'Reps',
-    'ai_form_score': 'Form Score',
-    'ai_target_reps': 'Target Reps',
-    'ai_waiting': 'Waiting for camera...',
-    'ai_auto_advance_enabled': 'Auto-advance when target reps reached',
-    'ai_info': 'Tips for best results:',
-    'ai_info_lighting': 'Ensure good lighting on your body',
-    'ai_info_full_body': 'Keep your full body visible in the camera frame',
-    'ai_info_contrast': 'Wear contrasting clothing against your background',
-    'ai_camera_error': 'Failed to access camera. Please allow camera permissions.',
-    'ai_camera_not_allowed': 'Camera permission was denied. Please allow camera access in your browser settings and try again.',
-    'ai_camera_not_found': 'No camera found on this device.',
-    'ai_camera_in_use': 'Camera is in use by another app. Close other camera apps and try again.',
-    'ai_model_load_error': 'AI model failed to load. Check your connection and try again.',
-    'ai_start_camera': 'Allow Camera Access',
-    'ai_permission_explainer': 'AI form tracking needs camera access to analyze your form in real time.',
-    'ai_try_again': 'Try Again',
-    'ai_retry': 'Retry',
-    'ai_tracking_active': 'Tracking active',
-    'ai_tracking_lost': 'Tracking lost - reposition yourself',
-    'ai_confidence': 'Confidence',
-    'ai_mode': 'AI Mode',
-    'ai_start_tracking': 'Start Tracking',
-    'ai_stop_tracking': 'Stop Tracking',
-    'ai_rep_count': 'Rep {{count}}',
-    'ai_target_reached': 'Target reps reached: {{count}}!',
+    ai_not_supported: 'Camera access is not supported in this browser.',
+    ai_config_unavailable:
+      'AI form tracking is not available for this exercise yet. Choose another exercise.',
+    ai_config_load_error: 'Failed to load AI exercise configurations.',
+    ai_form_tracking: 'AI Form Tracking',
+    ai_stop: 'Stop',
+    ai_select_exercise: 'Select Exercise',
+    ai_select_exercise_prompt: 'Choose an exercise to track...',
+    ai_initializing: 'Initializing camera and pose detection...',
+    ai_reps: 'Reps',
+    ai_form_score: 'Form Score',
+    ai_target_reps: 'Target Reps',
+    ai_waiting: 'Waiting for camera...',
+    ai_auto_advance_enabled: 'Auto-advance when target reps reached',
+    ai_info: 'Tips for best results:',
+    ai_info_lighting: 'Ensure good lighting on your body',
+    ai_info_full_body: 'Keep your full body visible in the camera frame',
+    ai_info_contrast: 'Wear contrasting clothing against your background',
+    ai_camera_error: 'Failed to access camera. Please allow camera permissions.',
+    ai_camera_not_allowed:
+      'Camera permission was denied. Please allow camera access in your browser settings and try again.',
+    ai_camera_not_found: 'No camera found on this device.',
+    ai_camera_in_use: 'Camera is in use by another app. Close other camera apps and try again.',
+    ai_model_load_error: 'AI model failed to load. Check your connection and try again.',
+    ai_start_camera: 'Allow Camera Access',
+    ai_permission_explainer:
+      'AI form tracking needs camera access to analyze your form in real time.',
+    ai_try_again: 'Try Again',
+    ai_retry: 'Retry',
+    ai_tracking_active: 'Tracking active',
+    ai_tracking_lost: 'Tracking lost - reposition yourself',
+    ai_confidence: 'Confidence',
+    ai_mode: 'AI Mode',
+    ai_start_tracking: 'Start Tracking',
+    ai_stop_tracking: 'Stop Tracking',
+    ai_rep_count: 'Rep {{count}}',
+    ai_target_reached: 'Target reps reached: {{count}}!',
+    ai_overlay_init_failed: 'Failed to initialize overlay: {{error}}',
     'toast.ai_reps_completed': 'Target reps reached: {{count}}!',
 
     // Summary View
@@ -656,7 +735,7 @@ const translations = {
     'summary.completed_exercises': 'You completed {{count}} exercises today! Great work!',
     'summary.total_volume': 'Total Volume:',
     'summary.recent_achievements': '🎉 Recent Achievements',
-    'summary.feedback_heading': 'How was today\'s workout?',
+    'summary.feedback_heading': "How was today's workout?",
     'summary.feedback_instruction': 'Rate the difficulty to help us improve your future workouts:',
     'summary.rating_easy': 'Too Easy',
     'summary.rating_right': 'Just Right',
@@ -671,7 +750,8 @@ const translations = {
     'summary.suggestion_easy_3': 'Progressing to a harder variation of exercises',
     'summary.suggestion_easy_4': 'Moving to an intermediate routine next time',
     'summary.suggestion_right_title': '👍 Perfect! Keep This Up!',
-    'summary.suggestion_right_desc': 'Your current routine seems well-suited to your fitness level. Continue with it for the next 2-3 weeks, then consider progressing to a slightly harder routine or adding volume.',
+    'summary.suggestion_right_desc':
+      'Your current routine seems well-suited to your fitness level. Continue with it for the next 2-3 weeks, then consider progressing to a slightly harder routine or adding volume.',
     'summary.suggestion_hard_title': '💪 Good Job! Try These Adjustments:',
     'summary.suggestion_hard_intro': 'If today felt too hard, consider:',
     'summary.suggestion_hard_1': 'Reducing the number of sets (e.g., from 3 to 2)',
@@ -686,7 +766,8 @@ const translations = {
     'completion.total_duration': 'Total Duration:',
     'completion.total_sets': 'Total Sets Completed:',
     'completion.avg_rest': 'Avg Rest Time:',
-    'completion.log_reps_prompt': 'Great job! Now let\'s log the reps you actually completed for each set.',
+    'completion.log_reps_prompt':
+      "Great job! Now let's log the reps you actually completed for each set.",
     'completion.achievements_unlocked': '🎉 Achievements Unlocked!',
     'completion.target': 'Target: {{sets}} sets ✕ {{reps}} reps',
     'completion.set_reps': 'Set {{number}} - Reps completed:',
@@ -741,14 +822,17 @@ const translations = {
 
     // Profile
     'profile.exercises_count': '{{count}} exercises',
-    'profile.backup_restore_desc': 'Backup & Restore: Export your workout history and routines, or restore from a backup file.',
+    'profile.backup_restore_desc':
+      'Backup & Restore: Export your workout history and routines, or restore from a backup file.',
     'profile.storage_loading': 'Loading storage stats...',
-    'profile.clear_confirm': 'This will delete ALL your data including workouts, routines, and custom exercises. This cannot be undone!',
+    'profile.clear_confirm':
+      'This will delete ALL your data including workouts, routines, and custom exercises. This cannot be undone!',
     'profile.clear_success': 'All data cleared ({{count}} items). Please reload the page.',
     'profile.clear_failed': 'Failed to clear data. Please try again.',
     'profile.storage_used': 'Storage Used:',
     'profile.data_items': 'Data Items: {{count}} items across {{stores}} stores',
-    'profile.storage_nearly_full': '⚠️ Storage nearly full! Consider clearing old data or exporting a backup.',
+    'profile.storage_nearly_full':
+      '⚠️ Storage nearly full! Consider clearing old data or exporting a backup.',
     'profile.storage_getting_full': '⚠️ Storage getting full. Consider periodic cleanup.',
     'profile.storage_load_error': 'Could not load storage stats.',
     'profile.chart_weight': 'Weight (kg/lbs)',
@@ -760,12 +844,15 @@ const translations = {
     'routine_details.muscle_alt': 'Muscle {{id}}',
     'routine_details.muscle_front': 'Muscular System Front',
     'routine_details.muscle_back': 'Muscular System Back',
-    'routine_details.copy_exercise_line': '- {{name}}: {{sets}} sets ✕ {{reps}} reps (Rest: {{rest}}s)',
+    'routine_details.copy_exercise_line':
+      '- {{name}}: {{sets}} sets ✕ {{reps}} reps (Rest: {{rest}}s)',
     'routine_details.copy_weight_append': ', Weight: {{weight}}kg',
-    'routine_details.warmup_failed': 'Could not generate a warm-up. Try adding exercises that target specific muscle groups.',
-    'routine_details.warmup_confirm': 'Generate a custom warm-up targeting the muscles in this routine? This will replace the current warm-up.',
+    'routine_details.warmup_failed':
+      'Could not generate a warm-up. Try adding exercises that target specific muscle groups.',
+    'routine_details.warmup_confirm':
+      'Generate a custom warm-up targeting the muscles in this routine? This will replace the current warm-up.',
     'routine_details.warmup_confirm_duration': 'Estimated duration: {{duration}} minutes',
-    'routine_details.warmup_confirm_exercises': 'Exercises: {{names}}',
+    'routine_details.warmup_confirm_exercises': 'Exercise list: {{names}}',
     'routine_details.warmup_success': 'Warm-up generated successfully! {{duration}} minutes.',
     'routine_details.warmup_error': 'Failed to generate warm-up. Please try again.',
 
@@ -782,14 +869,18 @@ const translations = {
     'skill_module_detail.difficulty_fallback': 'Difficulty {{id}}',
     'skill_module_detail.view_details': 'View Details →',
     'skill_module_detail.congrats': '🎉 Congratulations!',
-    'skill_module_detail.congrats_desc': 'You\'ve completed all exercises in the {{name}} progression. Great work on your dedication and progress!',
+    'skill_module_detail.congrats_desc':
+      "You've completed all exercises in the {{name}} progression. Great work on your dedication and progress!",
 
     // Skills Tree
     'skills_tree.basic_skills': 'Basic Skills',
     'skills_tree.progress_label': '{{percent}}% Complete ({{completed}}/{{total}} exercises)',
-    'skills_tree.desc_1': 'Visual progression path organized by prerequisite chains (left to right).',
-    'skills_tree.desc_2': 'Green = Completed, Orange = Ready to unlock (→ = next exercise), Gray = Prerequisites required, Blue = Available.',
-    'skills_tree.desc_3': 'Purple dashed lines = Module dependencies (color intensity = prerequisite module completion).',
+    'skills_tree.desc_1':
+      'Visual progression path organized by prerequisite chains (left to right).',
+    'skills_tree.desc_2':
+      'Green = Completed, Orange = Ready to unlock (→ = next exercise), Gray = Prerequisites required, Blue = Available.',
+    'skills_tree.desc_3':
+      'Purple dashed lines = Module dependencies (color intensity = prerequisite module completion).',
     'skills_tree.legend': 'Legend',
     'skills_tree.legend_completed': 'Completed',
     'skills_tree.legend_unlockable': 'Ready to Unlock',
@@ -810,12 +901,48 @@ const translations = {
     'exercise_form.video_url': 'Video URL (optional)',
     'exercise_form.video_url_title': 'Enter video path or URL',
     'exercise_form.select_prereq': '-- Select Prerequisites --',
-    'exercise_form.prereq_hint': 'Hold Ctrl/Cmd to select multiple exercises that are prerequisites for this exercise.',
+    'exercise_form.prereq_hint':
+      'Hold Ctrl/Cmd to select multiple exercises that are prerequisites for this exercise.',
     'exercise_form.select_progressions': '-- Select Progressions --',
-    'exercise_form.progression_hint': 'Hold Ctrl/Cmd to select multiple exercises that are progressions from this one.',
+    'exercise_form.progression_hint':
+      'Hold Ctrl/Cmd to select multiple exercises that are progressions from this one.',
     'exercise_form.form_cue_placeholder': 'e.g., Keep your core tight',
-    'exercise_form.mistake_placeholder': 'e.g., Don\'t let hips sag',
+    'exercise_form.mistake_placeholder': "e.g., Don't let hips sag",
     'exercise_form.remove': 'Remove',
+
+    // Exercise Form - Toast messages (M-09 FIX)
+    'exercise_form.error_loading_reference_data': 'Error loading reference data',
+    'exercise_form.error_loading_exercise': 'Error loading exercise',
+    'exercise_form.validation_unavailable':
+      'Validation service unavailable. Please refresh and try again.',
+    'exercise_form.exercise_updated': 'Exercise updated successfully!',
+    'exercise_form.error_updating': 'Error updating exercise',
+    'exercise_form.exercise_added': 'Exercise added successfully! (ID: {{id}})',
+    'exercise_form.error_adding': 'Error adding exercise',
+    'exercise_form.no_exercise_selected': 'No exercise selected for deletion',
+    'exercise_form.exercise_deleted': 'Exercise deleted successfully!',
+    'exercise_form.error_deleting': 'Error deleting exercise',
+    'exercise_form.exercise_not_found': 'Exercise not found',
+    'exercise_form.exercise_not_found_id': 'Exercise not found with ID: {{id}}',
+    'exercise_form.delete_confirm': 'Delete "{{name}}"? This cannot be undone.',
+    'exercise_form.with_details': '{{message}}: {{details}}',
+    'exercise_form.item_placeholder': 'Enter item...',
+
+    // Data Cache
+    'data_cache.init_failed':
+      'Failed to initialize data cache. Some features may not work correctly.',
+    'data_cache.sync_failed': 'Failed to sync data cache. Please try again.',
+    'data_cache.clear_failed': 'Failed to clear data cache.',
+    'data_cache.reload_failed': 'Failed to reload data cache for locale. Please try again.',
+    'toast.dismiss': 'Dismiss',
+
+    // Image Service (M-10 FIX)
+    'image_service.image_not_available': 'Image not available',
+    'image_service.muscle_diagrams_not_available': 'Muscle diagrams not available',
+    'image_service.diagram_not_available': 'Diagram not available',
+    'image_service.video_not_supported': 'Your browser does not support the video tag.',
+    'image_service.no_image': 'No Image',
+    'image_service.muscle_alt': 'Muscle {{id}}',
 
     // Builder
     'builder.unknown_exercise': 'Unknown Exercise',
@@ -823,7 +950,8 @@ const translations = {
     'builder.exercises_count': '{{count}} exercises',
     'builder.exercise_fallback': 'Exercise {{number}}',
     'builder.remove_exercise_title': 'Remove Exercise',
-    'builder.remove_confirm_text': 'Are you sure you want to remove "{{name}}" from this routine? This will not delete the exercise itself.',
+    'builder.remove_confirm_text':
+      'Are you sure you want to remove "{{name}}" from this routine? This will not delete the exercise itself.',
     'builder.already_in_section': '"{{name}}" is already in this section.',
     'builder.tip_more_exercises': 'Tip: Routines with at least 3 exercises are more effective.',
 
@@ -870,22 +998,25 @@ const translations = {
     'export_import.clear_user_data': 'Clear User Data',
     'export_import.select_file': '📁 Select Backup File',
     'export_import.note': 'Note:',
-    'export_import.merge_desc': 'Imported data will be merged with existing data. Duplicate workouts (same ID) will be skipped.',
+    'export_import.merge_desc':
+      'Imported data will be merged with existing data. Duplicate workouts (same ID) will be skipped.',
     'export_import.clear_my_data_btn': '🗑 Clear All My Data',
     'export_import.generating': 'Generating...',
-    'export_import.export_counts': '{{workouts}} workouts, {{routines}} routines, {{modules}} modules',
+    'export_import.export_counts':
+      '{{workouts}} workouts, {{routines}} routines, {{modules}} modules',
     'export_import.backup_downloaded': '✅ Backup Downloaded',
     'export_import.download_another': '⬇ Download Another Backup',
     'export_import.error_label': 'Error: ',
     'export_import.importing': 'Importing...',
     'export_import.import_complete': '✅ Import Complete!',
     'export_import.stats_workouts': 'Workouts: {{imported}} imported, {{skipped}} skipped',
-    'export_import.stats_routines': 'Routines: {{imported}} imported, {{skipped}} skipped',
-    'export_import.stats_modules': 'Skill Modules: {{imported}} imported, {{skipped}} skipped',
+    'export_import.stats_routines': 'Routines imported: {{imported}}, skipped: {{skipped}}',
+    'export_import.stats_modules': 'Skill Modules imported: {{imported}}, skipped: {{skipped}}',
     'export_import.errors': 'Errors:',
     'export_import.import_failed': '❌ Import Failed:',
     'export_import.validation_errors': 'Validation Errors:',
-    'export_import.clear_confirm_long': 'Are you sure you want to delete ALL your workout history, custom routines, and skill modules? This cannot be undone.',
+    'export_import.clear_confirm_long':
+      'Are you sure you want to delete ALL your workout history, custom routines, and skill modules? This cannot be undone.',
     'export_import.clearing': 'Clearing...',
     'export_import.data_cleared': '✅ Data Cleared!',
     'export_import.deleted_workouts': '{{count}} workouts deleted',
@@ -899,6 +1030,51 @@ const translations = {
     'notification.time_for': 'Time for: {{name}}',
     'notification.next_exercise': 'Next exercise',
     'notification.scheduled_workout': 'Your scheduled workout',
+
+    // Workout Timer
+    'workout.rest_time': 'Rest Time',
+    'workout.seconds': 's',
+
+    // Routines - Toast messages
+    'routines.not_found': 'Routine not found.',
+    'routines.copy_success': 'Routine copied to clipboard!',
+    'routines.copy_failed': 'Failed to copy routine to clipboard.',
+    'routines.delete_confirm':
+      'Are you sure you want to delete "{{name}}"? This action cannot be undone.',
+    'routines.delete_success': 'Routine deleted successfully!',
+    'routines.delete_failed': 'Failed to delete routine. Please try again.',
+
+    // Profile - Delete confirmations
+    'profile.delete_metric_confirm': 'Delete this metric?',
+    'profile.delete_workout_confirm': 'Delete this workout from history?',
+
+    // Module Admin - Delete confirmations
+    'module_admin.delete_confirm': 'Are you sure you want to delete this module?',
+    'module_admin.delete_success': 'Module deleted successfully!',
+    'module_admin.delete_failed': 'Error deleting module: ',
+
+    // Summary - Share messages
+    'summary.no_workout_to_share': 'No workout to share.',
+    'summary.copy_success': 'Workout summary copied to clipboard!',
+    'summary.copy_fallback': 'Copy the workout summary below:',
+
+    // Skill Modules - Load error
+    'skill_modules.load_failed': 'Failed to load skill modules. Using default modules.',
+
+    // Error Boundary
+    'error_boundary.workout_error': 'Workout Error',
+    'error_boundary.exercise_error': 'Exercise Error',
+    'error_boundary.program_error': 'Program Error',
+    'error_boundary.application_error': 'Application Error',
+    'error_boundary.try_again': 'Try Again',
+    'error_boundary.refresh_message': 'Please refresh the page to recover.',
+    'error_boundary.context': 'Context',
+    'error_boundary.technical_details': 'Show technical details',
+    'error_boundary.go_home': 'Go Home',
+    'error_boundary.refresh_page': 'Refresh Page',
+    'error_boundary.no_stack_trace': 'No stack trace',
+    'error_boundary.unknown_error': 'Unknown error',
+    'error_boundary.indexeddb_failed': 'IndexedDB operation failed',
   },
   es: {
     // Header & Navigation
@@ -908,10 +1084,16 @@ const translations = {
     'nav.exercises': 'Ejercicios',
     'nav.skills': 'Habilidades',
     'nav.progress': 'Progreso',
-    'nav.settings': 'Configuración',
     'nav.profile': 'Perfil',
+    'nav.settings': 'Configuración',
     'nav.back': 'Atrás',
     'nav.create': 'Crear',
+
+    // Header ARIA labels (M-21 FIX)
+    'header.logo': 'logotipo',
+    'header.toggle_dark_mode': 'Cambiar modo oscuro',
+    'header.toggle_language': 'Cambiar idioma',
+    'header.main_navigation': 'Navegación principal',
 
     // Theme
     'theme.light': '☀️ Claro',
@@ -1039,6 +1221,15 @@ const translations = {
     'active_workout.no_active_workout': 'Sin entrenamiento activo.',
     'active_workout.exercise_data_not_found': 'Datos de ejercicio no encontrados.',
     'active_workout.exercise_not_found': 'Ejercicio no encontrado.',
+
+    // Modales de Entrenamiento
+    'workout_modal.current_sets': 'Series actuales: {{count}}',
+    'workout_modal.no_change_reps': '(Sin cambios en las repeticiones)',
+    'workout_modal.select_replacement': 'Selecciona un ejercicio de reemplazo:',
+    'workout_modal.select_exercise': '-- Seleccionar Ejercicio --',
+    'workout_modal.suggestions_title': '⭐ Sugerencias basadas en los mismos grupos musculares:',
+    'workout_modal.suggestions_hint':
+      '⭐ Los ejercicios marcados trabajan los mismos grupos musculares que tu ejercicio actual',
     'toast.work_time': '¡Tiempo de trabajo!',
     'toast.rest_time': '¡Descanso!',
 
@@ -1117,6 +1308,23 @@ const translations = {
     'progress.avg_duration': 'Duración Promedio',
     'progress.max_duration': 'Entrenamiento Más Largo',
     'progress.min_duration': 'Entrenamiento Más Corto',
+
+    // Progress chart labels (M-06 FIX)
+    'progress.chart.weekly_volume.title': 'Volumen Semanal',
+    'progress.chart.weekly_volume.label': 'Semana del {{week}}',
+    'progress.chart.weekly_volume.dataset': 'Volumen Total (kg)',
+    'progress.chart.exercise_pr.title': 'Récords de Ejercicios (1RM)',
+    'progress.chart.exercise_pr.dataset': '1RM Estimado (kg)',
+    'progress.chart.muscle_balance.title': 'Equilibrio de Grupos Musculares',
+    'progress.chart.duration_trends.title': 'Tendencias de Duración de Entrenamiento',
+    'progress.chart.duration_trends.dataset': 'Duración (minutos)',
+    'progress.chart.exercise_progression.title': 'Progresión: {{name}}',
+    'progress.chart.exercise_progression.error':
+      'Se requiere exerciseId para la progresión de ejercicios',
+    'progress.chart.exercise_progression.weight': 'Peso (kg)',
+    'progress.chart.exercise_progression.volume': 'Volumen (kg)',
+    'progress.chart.unknown_type': 'Tipo de gráfico desconocido',
+    'progress.unknown_exercise': 'Ejercicio Desconocido',
 
     // Profile
     'profile.title': 'Perfil',
@@ -1236,6 +1444,8 @@ const translations = {
     'toast.undo': 'Deshacer',
     'toast.set_completed': '¡Serie completada!',
     'toast.workout_saved': '¡Entrenamiento guardado!',
+    'toast.workout_save_error':
+      'Error al guardar el entrenamiento. Tus datos pueden no estar respaldados.',
     'toast.module_saved': '¡Módulo guardado!',
     'toast.module_deleted': 'Módulo eliminado.',
     'toast.exercise_favorite': 'Favorito alternado',
@@ -1262,6 +1472,8 @@ const translations = {
     'common.back': 'Atrás',
     'common.select_routine': 'Seleccionar Rutina',
     'common.schedule': 'Programación',
+    'common.close': 'Cerrar',
+    'common.select_date': 'Por favor seleccione una fecha',
 
     // Workout workflow
     'workflow.confirm_finish': '¿Estás seguro de que quieres terminar este entrenamiento?',
@@ -1314,6 +1526,11 @@ const translations = {
     'shared_workout.post_comment': 'Publicar Comentario',
     'shared_workout.not_logged': 'No registrado',
     'shared_workout.enter_name_comment': 'Por favor ingresa un nombre y comentario.',
+    'shared_workout.comment_save_error': 'Error al guardar el comentario.',
+    'shared_workout.target': 'Objetivo:',
+    'shared_workout.completed': 'Completado:',
+    'shared_workout.sets_reps': '{{sets}} series ✕ {{reps}} repeticiones',
+    'shared_workout.reps_per_set': '{{reps}} repeticiones por serie',
 
     // Routine Details
     'routine_details.edit': 'Editar Rutina',
@@ -1420,6 +1637,7 @@ const translations = {
 
     // Skill Modules
     'skill_modules.uncategorized': 'Sin Categoría',
+    'skill_modules.load_error': 'Error al cargar los módulos.',
 
     // Onboarding
     'onboarding.name_validation': 'Por favor ingresa tu nombre.',
@@ -1443,7 +1661,8 @@ const translations = {
     'install_banner.later': 'Más tarde',
     // Update Banner
     'update_banner.title': 'Actualización Disponible',
-    'update_banner.description': 'Una nueva versión está lista. Recarga para obtener las últimas características y mejoras.',
+    'update_banner.description':
+      'Una nueva versión está lista. Recarga para obtener las últimas características y mejoras.',
     'update_banner.reload': 'Recargar',
     'update_banner.later': 'Más tarde',
 
@@ -1480,7 +1699,8 @@ const translations = {
     'settings.voice_cues': 'Indicadores de Voz',
     'settings.enable_voice_cues': 'Habilitar Indicadores de Voz',
     'settings.timer_feedback': 'Retroalimentación del Temporizador',
-    'settings.timer_feedback_desc': 'Controla todas las modalidades de retroalimentación del temporizador (sonido, vibración, visual)',
+    'settings.timer_feedback_desc':
+      'Controla todas las modalidades de retroalimentación del temporizador (sonido, vibración, visual)',
     'settings.enable_timer_feedback': 'Habilitar Toda la Retroalimentación del Temporizador',
     'settings.timer_sound': 'Sonido del Temporizador de Descanso',
     'settings.timer_vibration': 'Vibración del Temporizador de Descanso',
@@ -1513,6 +1733,16 @@ const translations = {
     'voice_cue.rest_complete': 'Descanso completo. ¿Listo para la siguiente serie?',
     'voice_cue.next_exercise': 'Siguiente ejercicio: {{name}}',
     'voice_cue.workout_start': 'Iniciando entrenamiento: {{name}}. ¡Buena suerte!',
+    'voice_cue.rep': 'Rep {{count}}',
+    'workout.hiit_mode': 'Modo HIIT/Tabata',
+    'workout.work_time': 'Tiempo de Trabajo',
+    'workout.start_interval': 'Iniciar Intervalo',
+    'workout.running': 'En marcha...',
+    'workout.phase_work': 'TRABAJO',
+    'workout.phase_rest': 'DESCANSO',
+    'workout.phase_complete': 'COMPLETO',
+    'workout.phase_ready': 'LISTO',
+    'workout.round': 'Ronda {{current}}/{{total}}',
     'voice_cue.workout_complete': 'Entrenamiento completado: {{name}}. ¡Excelente trabajo!',
     'voice_cue.set_reminder': 'Serie {{current}} de {{total}}',
     'voice_cue.hiit_work': 'Fase de trabajo: {{seconds}} segundos',
@@ -1521,39 +1751,68 @@ const translations = {
     'voice_cue.cooldown_start': 'Iniciando vuelta a la calma. ¡Sigue moviéndote!',
     'voice_cue.achievement_unlocked': 'Logro desbloqueado: {{name}}. {{description}}',
 
+    // Achievements (M-03 FIX)
+    'achievement.first_workout.name': 'Primera Sangre',
+    'achievement.first_workout.description': 'Completa tu primer entrenamiento',
+    'achievement.week_consistent.name': 'Semana Constante',
+    'achievement.week_consistent.description': 'Entrena 3 veces en una semana',
+    'achievement.five_workouts.name': 'Cinco Estrellas',
+    'achievement.five_workouts.description': 'Completa 5 entrenamientos en total',
+    'achievement.ten_workouts.name': 'Diez Fuertes',
+    'achievement.ten_workouts.description': 'Completa 10 entrenamientos en total',
+    'achievement.pushup_master.name': 'Maestro de Flexiones',
+    'achievement.pushup_master.description': 'Completa 1000 flexiones en total',
+    'achievement.easy_breezy.name': 'Fácil como el Agua',
+    'achievement.easy_breezy.description': 'Califica un entrenamiento como "Muy Fácil"',
+    'achievement.challenge_accepted.name': 'Desafío Aceptado',
+    'achievement.challenge_accepted.description': 'Califica un entrenamiento como "Muy Difícil"',
+    'achievement.twenty_workouts.name': 'Modo Bestia',
+    'achievement.twenty_workouts.description': 'Completa 20 entrenamientos en total',
+    'achievement.fifty_workouts.name': 'Leyenda',
+    'achievement.fifty_workouts.description': 'Completa 50 entrenamientos en total',
+    'achievement.unlocked': 'Logro Desbloqueado: {{name}}! {{description}}',
+
     // AI Workout
-    'ai_not_supported': 'El acceso a la cámara no es compatible con este navegador.',
-    'ai_form_tracking': 'Seguimiento de Forma con IA',
-    'ai_stop': 'Detener',
-    'ai_select_exercise': 'Seleccionar Ejercicio',
-    'ai_select_exercise_prompt': 'Elige un ejercicio para rastrear...',
-    'ai_initializing': 'Inicializando cámara y detección de postura...',
-    'ai_reps': 'Repeticiones',
-    'ai_form_score': 'Puntuación de Forma',
-    'ai_target_reps': 'Repeticiones Objetivo',
-    'ai_waiting': 'Esperando cámara...',
-    'ai_auto_advance_enabled': 'Avanzar automáticamente al alcanzar las repeticiones objetivo',
-    'ai_info': 'Consejos para mejores resultados:',
-    'ai_info_lighting': 'Asegúrate de tener buena iluminación en tu cuerpo',
-    'ai_info_full_body': 'Mantén tu cuerpo completo visible en el encuadre de la cámara',
-    'ai_info_contrast': 'Usa ropa de alto contraste con tu fondo',
-    'ai_camera_error': 'Error al acceder a la cámara. Por favor permite los permisos de cámara.',
-    'ai_camera_not_allowed': 'El permiso de cámara fue denegado. Por favor permite el acceso a la cámara en la configuración de tu navegador e intenta de nuevo.',
-    'ai_camera_not_found': 'No se encontró una cámara en este dispositivo.',
-    'ai_camera_in_use': 'La cámara está en uso por otra app. Cierra otras aplicaciones de cámara e intenta de nuevo.',
-    'ai_model_load_error': 'El modelo de IA no se pudo cargar. Verifica tu conexión e intenta de nuevo.',
-    'ai_start_camera': 'Permitir Acceso a Cámara',
-    'ai_permission_explainer': 'El seguimiento de forma con IA necesita acceso a la cámara para analizar tu forma en tiempo real.',
-    'ai_try_again': 'Intentar de Nuevo',
-    'ai_retry': 'Reintentar',
-    'ai_tracking_active': 'Seguimiento activo',
-    'ai_tracking_lost': 'Seguimiento perdido - reubícate',
-    'ai_confidence': 'Confianza',
-    'ai_mode': 'Modo IA',
-    'ai_start_tracking': 'Iniciar Seguimiento',
-    'ai_stop_tracking': 'Detener Seguimiento',
-    'ai_rep_count': 'Rep {{count}}',
-    'ai_target_reached': '¡Repeticiones objetivo alcanzadas: {{count}}!',
+    ai_not_supported: 'El acceso a la cámara no es compatible con este navegador.',
+    ai_config_unavailable:
+      'El seguimiento de forma con IA aún no está disponible para este ejercicio. Elige otro ejercicio.',
+    ai_config_load_error: 'No se pudieron cargar las configuraciones de ejercicios con IA.',
+    ai_form_tracking: 'Seguimiento de Forma con IA',
+    ai_stop: 'Detener',
+    ai_select_exercise: 'Seleccionar Ejercicio',
+    ai_select_exercise_prompt: 'Elige un ejercicio para rastrear...',
+    ai_initializing: 'Inicializando cámara y detección de postura...',
+    ai_reps: 'Repeticiones',
+    ai_form_score: 'Puntuación de Forma',
+    ai_target_reps: 'Repeticiones Objetivo',
+    ai_waiting: 'Esperando cámara...',
+    ai_auto_advance_enabled: 'Avanzar automáticamente al alcanzar las repeticiones objetivo',
+    ai_info: 'Consejos para mejores resultados:',
+    ai_info_lighting: 'Asegúrate de tener buena iluminación en tu cuerpo',
+    ai_info_full_body: 'Mantén tu cuerpo completo visible en el encuadre de la cámara',
+    ai_info_contrast: 'Usa ropa de alto contraste con tu fondo',
+    ai_camera_error: 'Error al acceder a la cámara. Por favor permite los permisos de cámara.',
+    ai_camera_not_allowed:
+      'El permiso de cámara fue denegado. Por favor permite el acceso a la cámara en la configuración de tu navegador e intenta de nuevo.',
+    ai_camera_not_found: 'No se encontró una cámara en este dispositivo.',
+    ai_camera_in_use:
+      'La cámara está en uso por otra app. Cierra otras aplicaciones de cámara e intenta de nuevo.',
+    ai_model_load_error:
+      'El modelo de IA no se pudo cargar. Verifica tu conexión e intenta de nuevo.',
+    ai_start_camera: 'Permitir Acceso a Cámara',
+    ai_permission_explainer:
+      'El seguimiento de forma con IA necesita acceso a la cámara para analizar tu forma en tiempo real.',
+    ai_try_again: 'Intentar de Nuevo',
+    ai_retry: 'Reintentar',
+    ai_tracking_active: 'Seguimiento activo',
+    ai_tracking_lost: 'Seguimiento perdido - reubícate',
+    ai_confidence: 'Confianza',
+    ai_mode: 'Modo IA',
+    ai_start_tracking: 'Iniciar Seguimiento',
+    ai_stop_tracking: 'Detener Seguimiento',
+    ai_rep_count: 'Rep {{count}}',
+    ai_target_reached: '¡Repeticiones objetivo alcanzadas: {{count}}!',
+    ai_overlay_init_failed: 'Error al inicializar la superposición: {{error}}',
     'toast.ai_reps_completed': '¡Repeticiones objetivo alcanzadas: {{count}}!',
 
     // Vista Resumen
@@ -1562,7 +1821,8 @@ const translations = {
     'summary.total_volume': 'Volumen Total:',
     'summary.recent_achievements': '🎉 Logros Recientes',
     'summary.feedback_heading': '¿Cómo estuvo tu entrenamiento?',
-    'summary.feedback_instruction': 'Califica la dificultad para ayudarnos a mejorar tus futuros entrenamientos:',
+    'summary.feedback_instruction':
+      'Califica la dificultad para ayudarnos a mejorar tus futuros entrenamientos:',
     'summary.rating_easy': 'Muy Fácil',
     'summary.rating_right': 'Justo a mi Nivel',
     'summary.rating_hard': 'Muy Difícil',
@@ -1576,7 +1836,8 @@ const translations = {
     'summary.suggestion_easy_3': 'Progresar a una variante más difícil de los ejercicios',
     'summary.suggestion_easy_4': 'Pasar a una rutina intermedia la próxima vez',
     'summary.suggestion_right_title': '👍 ¡Perfecto! ¡Sigue Así!',
-    'summary.suggestion_right_desc': 'Tu rutina actual parece adaptarse bien a tu nivel de condición física. Continúa con ella durante las próximas 2-3 semanas y luego considera progresar a una rutina un poco más difícil o añadir volumen.',
+    'summary.suggestion_right_desc':
+      'Tu rutina actual parece adaptarse bien a tu nivel de condición física. Continúa con ella durante las próximas 2-3 semanas y luego considera progresar a una rutina un poco más difícil o añadir volumen.',
     'summary.suggestion_hard_title': '💪 ¡Buen Trabajo! Prueba Estos Ajustes:',
     'summary.suggestion_hard_intro': 'Si hoy se sintió muy difícil, considera:',
     'summary.suggestion_hard_1': 'Reducir el número de series (p. ej., de 3 a 2)',
@@ -1591,7 +1852,8 @@ const translations = {
     'completion.total_duration': 'Duración Total:',
     'completion.total_sets': 'Series Completadas:',
     'completion.avg_rest': 'Descanso Promedio:',
-    'completion.log_reps_prompt': '¡Gran trabajo! Ahora registremos las repeticiones que completaste en cada serie.',
+    'completion.log_reps_prompt':
+      '¡Gran trabajo! Ahora registremos las repeticiones que completaste en cada serie.',
     'completion.achievements_unlocked': '🎉 ¡Logros Desbloqueados!',
     'completion.target': 'Objetivo: {{sets}} series ✕ {{reps}} repeticiones',
     'completion.set_reps': 'Serie {{number}} - Repeticiones completadas:',
@@ -1628,7 +1890,8 @@ const translations = {
     'workout_detail.copy_sets_label': 'Series:',
     'workout_detail.copy_set_line': '- Serie {{number}}: {{reps}} repeticiones',
     'workout_detail.copy_rest': ' | Descanso: {{duration}}',
-    'workout_detail.copy_success': '¡Entrenamiento copiado al portapapeles! Puedes pegarlo donde quieras.',
+    'workout_detail.copy_success':
+      '¡Entrenamiento copiado al portapapeles! Puedes pegarlo donde quieras.',
     'workout_detail.copy_failed': 'No se pudo copiar el entrenamiento. Inténtalo de nuevo.',
     'workout_detail.share_copied': '¡Entrenamiento copiado! Compártelo con tu entrenador o amigos.',
 
@@ -1646,15 +1909,19 @@ const translations = {
 
     // Perfil
     'profile.exercises_count': '{{count}} ejercicios',
-    'profile.backup_restore_desc': 'Copia de Seguridad y Restauración: Exporta tu historial de entrenamientos y rutinas, o restaura desde un archivo de respaldo.',
+    'profile.backup_restore_desc':
+      'Copia de Seguridad y Restauración: Exporta tu historial de entrenamientos y rutinas, o restaura desde un archivo de respaldo.',
     'profile.storage_loading': 'Cargando estadísticas de almacenamiento...',
-    'profile.clear_confirm': 'Esto eliminará TODOS tus datos, incluidos entrenamientos, rutinas y ejercicios personalizados. ¡No se puede deshacer!',
+    'profile.clear_confirm':
+      'Esto eliminará TODOS tus datos, incluidos entrenamientos, rutinas y ejercicios personalizados. ¡No se puede deshacer!',
     'profile.clear_success': 'Todos los datos eliminados ({{count}} elementos). Recarga la página.',
     'profile.clear_failed': 'No se pudieron eliminar los datos. Inténtalo de nuevo.',
     'profile.storage_used': 'Almacenamiento Usado:',
     'profile.data_items': 'Elementos de Datos: {{count}} elementos en {{stores}} almacenes',
-    'profile.storage_nearly_full': '⚠️ ¡Almacenamiento casi lleno! Considera eliminar datos antiguos o exportar una copia de seguridad.',
-    'profile.storage_getting_full': '⚠️ El almacenamiento se está llenando. Considera una limpieza periódica.',
+    'profile.storage_nearly_full':
+      '⚠️ ¡Almacenamiento casi lleno! Considera eliminar datos antiguos o exportar una copia de seguridad.',
+    'profile.storage_getting_full':
+      '⚠️ El almacenamiento se está llenando. Considera una limpieza periódica.',
     'profile.storage_load_error': 'No se pudieron cargar las estadísticas de almacenamiento.',
     'profile.chart_weight': 'Peso (kg/lb)',
     'profile.chart_reps': 'Repeticiones por entrenamiento',
@@ -1665,36 +1932,45 @@ const translations = {
     'routine_details.muscle_alt': 'Músculo {{id}}',
     'routine_details.muscle_front': 'Sistema Muscular Frontal',
     'routine_details.muscle_back': 'Sistema Muscular Posterior',
-    'routine_details.copy_exercise_line': '- {{name}}: {{sets}} series ✕ {{reps}} repeticiones (Descanso: {{rest}}s)',
+    'routine_details.copy_exercise_line':
+      '- {{name}}: {{sets}} series ✕ {{reps}} repeticiones (Descanso: {{rest}}s)',
     'routine_details.copy_weight_append': ', Peso: {{weight}}kg',
-    'routine_details.warmup_failed': 'No se pudo generar un calentamiento. Intenta añadir ejercicios que trabajen grupos musculares específicos.',
-    'routine_details.warmup_confirm': '¿Generar un calentamiento personalizado dirigido a los músculos de esta rutina? Esto reemplazará el calentamiento actual.',
+    'routine_details.warmup_failed':
+      'No se pudo generar un calentamiento. Intenta añadir ejercicios que trabajen grupos musculares específicos.',
+    'routine_details.warmup_confirm':
+      '¿Generar un calentamiento personalizado dirigido a los músculos de esta rutina? Esto reemplazará el calentamiento actual.',
     'routine_details.warmup_confirm_duration': 'Duración estimada: {{duration}} minutos',
-    'routine_details.warmup_confirm_exercises': 'Ejercicios: {{names}}',
+    'routine_details.warmup_confirm_exercises': 'Lista de ejercicios: {{names}}',
     'routine_details.warmup_success': '¡Calentamiento generado con éxito! {{duration}} minutos.',
     'routine_details.warmup_error': 'No se pudo generar el calentamiento. Inténtalo de nuevo.',
 
     // Detalle del Módulo de Habilidades
     'skill_module_detail.title': 'Módulo de Habilidades',
-    'skill_module_detail.load_error': 'No se pudo cargar el módulo de habilidades. Inténtalo de nuevo más tarde.',
+    'skill_module_detail.load_error':
+      'No se pudo cargar el módulo de habilidades. Inténtalo de nuevo más tarde.',
     'skill_module_detail.back_modules': '← Volver a Módulos',
     'skill_module_detail.total_exercises': 'Ejercicios Totales:',
     'skill_module_detail.progression': 'Ruta de Progresión',
-    'skill_module_detail.progression_desc': 'Completa estos ejercicios en orden para dominar {{name}}',
+    'skill_module_detail.progression_desc':
+      'Completa estos ejercicios en orden para dominar {{name}}',
     'skill_module_detail.exercise_fallback': 'Ejercicio {{id}}',
     'skill_module_detail.completed': '✅ Completado',
     'skill_module_detail.equipment_fallback': 'Equipo {{id}}',
     'skill_module_detail.difficulty_fallback': 'Dificultad {{id}}',
     'skill_module_detail.view_details': 'Ver Detalles →',
     'skill_module_detail.congrats': '🎉 ¡Felicidades!',
-    'skill_module_detail.congrats_desc': 'Has completado todos los ejercicios de la progresión {{name}}. ¡Gran trabajo por tu dedicación y progreso!',
+    'skill_module_detail.congrats_desc':
+      'Has completado todos los ejercicios de la progresión {{name}}. ¡Gran trabajo por tu dedicación y progreso!',
 
     // Árbol de Habilidades
     'skills_tree.basic_skills': 'Habilidades Básicas',
     'skills_tree.progress_label': '{{percent}}% Completado ({{completed}}/{{total}} ejercicios)',
-    'skills_tree.desc_1': 'Ruta de progresión visual organizada por cadenas de requisitos previos (de izquierda a derecha).',
-    'skills_tree.desc_2': 'Verde = Completado, Naranja = Listo para desbloquear (→ = siguiente ejercicio), Gris = Requiere requisitos previos, Azul = Disponible.',
-    'skills_tree.desc_3': 'Líneas discontinuas moradas = Dependencias de módulos (intensidad del color = finalización del módulo de requisitos).',
+    'skills_tree.desc_1':
+      'Ruta de progresión visual organizada por cadenas de requisitos previos (de izquierda a derecha).',
+    'skills_tree.desc_2':
+      'Verde = Completado, Naranja = Listo para desbloquear (→ = siguiente ejercicio), Gris = Requiere requisitos previos, Azul = Disponible.',
+    'skills_tree.desc_3':
+      'Líneas discontinuas moradas = Dependencias de módulos (intensidad del color = finalización del módulo de requisitos).',
     'skills_tree.legend': 'Leyenda',
     'skills_tree.legend_completed': 'Completado',
     'skills_tree.legend_unlockable': 'Listo para Desbloquear',
@@ -1715,12 +1991,49 @@ const translations = {
     'exercise_form.video_url': 'URL del Video (opcional)',
     'exercise_form.video_url_title': 'Ingresa la ruta o URL del video',
     'exercise_form.select_prereq': '-- Seleccionar Requisitos Previos --',
-    'exercise_form.prereq_hint': 'Mantén presionada Ctrl/Cmd para seleccionar varios ejercicios que sean requisitos previos para este ejercicio.',
+    'exercise_form.prereq_hint':
+      'Mantén presionada Ctrl/Cmd para seleccionar varios ejercicios que sean requisitos previos para este ejercicio.',
     'exercise_form.select_progressions': '-- Seleccionar Progresiones --',
-    'exercise_form.progression_hint': 'Mantén presionada Ctrl/Cmd para seleccionar varios ejercicios que sean progresiones de este.',
+    'exercise_form.progression_hint':
+      'Mantén presionada Ctrl/Cmd para seleccionar varios ejercicios que sean progresiones de este.',
     'exercise_form.form_cue_placeholder': 'p. ej., Mantén tu core firme',
     'exercise_form.mistake_placeholder': 'p. ej., No dejes caer las caderas',
     'exercise_form.remove': 'Eliminar',
+
+    // Exercise Form - Toast messages (M-09 FIX)
+    'exercise_form.error_loading_reference_data': 'Error al cargar los datos de referencia',
+    'exercise_form.error_loading_exercise': 'Error al cargar el ejercicio',
+    'exercise_form.validation_unavailable':
+      'Servicio de validación no disponible. Actualiza e inténtalo de nuevo.',
+    'exercise_form.exercise_updated': '¡Ejercicio actualizado correctamente!',
+    'exercise_form.error_updating': 'Error al actualizar el ejercicio',
+    'exercise_form.exercise_added': '¡Ejercicio añadido correctamente! (ID: {{id}})',
+    'exercise_form.error_adding': 'Error al añadir el ejercicio',
+    'exercise_form.no_exercise_selected': 'No hay ejercicio seleccionado para eliminar',
+    'exercise_form.exercise_deleted': '¡Ejercicio eliminado correctamente!',
+    'exercise_form.error_deleting': 'Error al eliminar el ejercicio',
+    'exercise_form.exercise_not_found': 'Ejercicio no encontrado',
+    'exercise_form.exercise_not_found_id': 'Ejercicio no encontrado con ID: {{id}}',
+    'exercise_form.delete_confirm': '¿Eliminar "{{name}}"? Esta acción no se puede deshacer.',
+    'exercise_form.with_details': '{{message}}: {{details}}',
+    'exercise_form.item_placeholder': 'Ingresa un elemento...',
+
+    // Caché de Datos
+    'data_cache.init_failed':
+      'Error al inicializar la caché de datos. Algunas funciones pueden no funcionar correctamente.',
+    'data_cache.sync_failed': 'Error al sincronizar la caché de datos. Inténtalo de nuevo.',
+    'data_cache.clear_failed': 'Error al limpiar la caché de datos.',
+    'data_cache.reload_failed':
+      'Error al recargar la caché de datos para el idioma. Inténtalo de nuevo.',
+    'toast.dismiss': 'Descartar',
+
+    // Image Service (M-10 FIX)
+    'image_service.image_not_available': 'Imagen no disponible',
+    'image_service.muscle_diagrams_not_available': 'Diagramas musculares no disponibles',
+    'image_service.diagram_not_available': 'Diagrama no disponible',
+    'image_service.video_not_supported': 'Tu navegador no soporta la etiqueta de video.',
+    'image_service.no_image': 'Sin Imagen',
+    'image_service.muscle_alt': 'Músculo {{id}}',
 
     // Constructor
     'builder.unknown_exercise': 'Ejercicio Desconocido',
@@ -1728,9 +2041,11 @@ const translations = {
     'builder.exercises_count': '{{count}} ejercicios',
     'builder.exercise_fallback': 'Ejercicio {{number}}',
     'builder.remove_exercise_title': 'Eliminar Ejercicio',
-    'builder.remove_confirm_text': '¿Estás seguro de que quieres eliminar "{{name}}" de esta rutina? Esto no eliminará el ejercicio en sí.',
+    'builder.remove_confirm_text':
+      '¿Estás seguro de que quieres eliminar "{{name}}" de esta rutina? Esto no eliminará el ejercicio en sí.',
     'builder.already_in_section': '"{{name}}" ya está en esta sección.',
-    'builder.tip_more_exercises': 'Consejo: las rutinas con al menos 3 ejercicios son más efectivas.',
+    'builder.tip_more_exercises':
+      'Consejo: las rutinas con al menos 3 ejercicios son más efectivas.',
 
     // Administración de Módulos
     'module_admin.exercise_fallback': 'Ejercicio {{id}}',
@@ -1767,18 +2082,22 @@ const translations = {
 
     // Exportar/Importar
     'export_import.download_btn': '⬇ Descargar Copia de Seguridad',
-    'export_import.no_data': '¡Aún no hay datos para exportar. Completa algunos entrenamientos primero!',
+    'export_import.no_data':
+      '¡Aún no hay datos para exportar. Completa algunos entrenamientos primero!',
     'export_import.backup_created': 'Copia de seguridad creada:',
     'export_import.includes': 'Incluye:',
-    'export_import.backup_hint': 'Este archivo puede usarse para restaurar tus datos en otro dispositivo.',
+    'export_import.backup_hint':
+      'Este archivo puede usarse para restaurar tus datos en otro dispositivo.',
     'export_import.import_title': 'Importar Datos',
     'export_import.clear_user_data': 'Borrar Datos del Usuario',
     'export_import.select_file': '📁 Seleccionar Archivo de Respaldo',
     'export_import.note': 'Nota:',
-    'export_import.merge_desc': 'Los datos importados se fusionarán con los datos existentes. Los entrenamientos duplicados (mismo ID) se omitirán.',
+    'export_import.merge_desc':
+      'Los datos importados se fusionarán con los datos existentes. Los entrenamientos duplicados (mismo ID) se omitirán.',
     'export_import.clear_my_data_btn': '🗑 Borrar Todos Mis Datos',
     'export_import.generating': 'Generando...',
-    'export_import.export_counts': '{{workouts}} entrenamientos, {{routines}} rutinas, {{modules}} módulos',
+    'export_import.export_counts':
+      '{{workouts}} entrenamientos, {{routines}} rutinas, {{modules}} módulos',
     'export_import.backup_downloaded': '✅ Copia de Seguridad Descargada',
     'export_import.download_another': '⬇ Descargar Otra Copia de Seguridad',
     'export_import.error_label': 'Error: ',
@@ -1786,11 +2105,13 @@ const translations = {
     'export_import.import_complete': '✅ ¡Importación Completada!',
     'export_import.stats_workouts': 'Entrenamientos: {{imported}} importados, {{skipped}} omitidos',
     'export_import.stats_routines': 'Rutinas: {{imported}} importadas, {{skipped}} omitidas',
-    'export_import.stats_modules': 'Módulos de Habilidades: {{imported}} importados, {{skipped}} omitidos',
+    'export_import.stats_modules':
+      'Módulos de Habilidades: {{imported}} importados, {{skipped}} omitidos',
     'export_import.errors': 'Errores:',
     'export_import.import_failed': '❌ Importación Fallida:',
     'export_import.validation_errors': 'Errores de Validación:',
-    'export_import.clear_confirm_long': '¿Estás seguro de que quieres eliminar TODO tu historial de entrenamientos, rutinas personalizadas y módulos de habilidades? Esto no se puede deshacer.',
+    'export_import.clear_confirm_long':
+      '¿Estás seguro de que quieres eliminar TODO tu historial de entrenamientos, rutinas personalizadas y módulos de habilidades? Esto no se puede deshacer.',
     'export_import.clearing': 'Borrando...',
     'export_import.data_cleared': '✅ ¡Datos Borrados!',
     'export_import.deleted_workouts': '{{count}} entrenamientos eliminados',
@@ -1804,6 +2125,52 @@ const translations = {
     'notification.time_for': '¡Hora de: {{name}}!',
     'notification.next_exercise': 'Siguiente ejercicio',
     'notification.scheduled_workout': 'Tu entrenamiento programado',
+
+    // Workout Timer
+    'workout.rest_time': 'Tiempo de Descanso',
+    'workout.seconds': 's',
+
+    // Routines - Toast messages
+    'routines.not_found': 'Rutina no encontrada.',
+    'routines.copy_success': '¡Rutina copiada al portapapeles!',
+    'routines.copy_failed': 'Error al copiar la rutina al portapapeles.',
+    'routines.delete_confirm':
+      '¿Estás seguro de que quieres eliminar "{{name}}"? Esta acción no se puede deshacer.',
+    'routines.delete_success': '¡Rutina eliminada exitosamente!',
+    'routines.delete_failed': 'Error al eliminar la rutina. Por favor, intenta de nuevo.',
+
+    // Profile - Delete confirmations
+    'profile.delete_metric_confirm': '¿Eliminar esta métrica?',
+    'profile.delete_workout_confirm': '¿Eliminar este entrenamiento del historial?',
+
+    // Module Admin - Delete confirmations
+    'module_admin.delete_confirm': '¿Estás seguro de que quieres eliminar este módulo?',
+    'module_admin.delete_success': '¡Módulo eliminado exitosamente!',
+    'module_admin.delete_failed': 'Error al eliminar módulo: ',
+
+    // Summary - Share messages
+    'summary.no_workout_to_share': 'No hay entrenamiento para compartir.',
+    'summary.copy_success': '¡Resumen del entrenamiento copiado al portapapeles!',
+    'summary.copy_fallback': 'Copia el resumen del entrenamiento a continuación:',
+
+    // Skill Modules - Load error
+    'skill_modules.load_failed':
+      'Error al cargar los módulos de habilidades. Usando módulos predeterminados.',
+
+    // Error Boundary
+    'error_boundary.workout_error': 'Error de Entrenamiento',
+    'error_boundary.exercise_error': 'Error de Ejercicio',
+    'error_boundary.program_error': 'Error de Programa',
+    'error_boundary.application_error': 'Error de Aplicación',
+    'error_boundary.try_again': 'Intentar de Nuevo',
+    'error_boundary.refresh_message': 'Por favor actualiza la página para recuperarte.',
+    'error_boundary.context': 'Contexto',
+    'error_boundary.technical_details': 'Mostrar detalles técnicos',
+    'error_boundary.go_home': 'Ir al Inicio',
+    'error_boundary.refresh_page': 'Actualizar Página',
+    'error_boundary.no_stack_trace': 'Sin traza de pila',
+    'error_boundary.unknown_error': 'Error desconocido',
+    'error_boundary.indexeddb_failed': 'Error en la operación de IndexedDB',
   },
 };
 
@@ -1845,9 +2212,16 @@ export function setLocale(locale) {
  * Get all available locales
  */
 export function getAvailableLocales() {
+  // LOW-008 FIX: Use locale metadata map for scalability
+  const localeMetadata = {
+    en: { name: 'English', nativeName: 'English' },
+    es: { name: 'Spanish', nativeName: 'Español' },
+  };
+
   return Object.keys(translations).map((code) => ({
     code,
-    name: code === 'en' ? 'English' : 'Español',
+    name: localeMetadata[code]?.name || code,
+    nativeName: localeMetadata[code]?.nativeName || code,
   }));
 }
 
@@ -1891,6 +2265,11 @@ export function t(key, params = {}) {
     text = text.replace(new RegExp(`\\{\\{${escapeRegExp(param)}\\}\\}`, 'g'), params[param]);
   });
 
+  // M-23: warn when a placeholder was left unsubstituted.
+  if (/\{\{[^{}]+\}\}/.test(text)) {
+    console.warn(`i18n: unsubstituted placeholder in "${key}" (${locale})`);
+  }
+
   return text;
 }
 
@@ -1908,4 +2287,9 @@ export function t(key, params = {}) {
     }
     localStorage.setItem('locale', detected || 'en');
   }
+
+  // M-22 FIX: Set document.documentElement.lang on module init
+  // This ensures screen readers and SEO see the correct language from the start
+  const locale = localStorage.getItem('locale') || 'en';
+  document.documentElement.lang = locale;
 })();

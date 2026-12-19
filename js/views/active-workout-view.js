@@ -21,6 +21,7 @@ import { show } from '../services/toast-service.js';
 import { aiFormService } from '../services/ai-form-service.js';
 import { aiFeedbackOverlay } from '../components/ai-feedback-overlay.js';
 import { getAIConfig } from '../services/ai-config-service.js';
+import { logger } from '../utils/logger.js';
 
 // Track when set started for duration calculation
 let currentSetStartTime = null;
@@ -34,7 +35,6 @@ let isShowingRestTimer = false;
 // AI tracking state
 let aiEnabled = false;
 let aiFormScoreInterval = null;
-let aiCurrentExerciseId = null;
 
 export function renderActiveWorkoutView() {
   const main = document.getElementById('app');
@@ -200,14 +200,12 @@ function renderActiveWorkoutTemplate({
   canUseAI,
   aiEnabled: aiEnabledState,
 }) {
-  const phaseColor = phase === 'warmup' ? '#4CAF50' : phase === 'cooldown' ? '#FF9800' : '#2196F3';
-
   return (
     renderHeader() +
     `
     <div class="card">
       <h1>${escapeHtml(routine.name)}</h1>
-      <p><span class="phase-badge" style="background: ${phaseColor}; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.9em;">${t(`active_workout.${phase}`)}</span> ${t('active_workout.exercise')} ${currentExerciseIndex + 1} ${t('active_workout.of')} ${totalExercises}</p>
+      <p><span class="phase-badge phase-badge--${phase}">${t(`active_workout.${phase}`)}</span> ${t('active_workout.exercise')} ${currentExerciseIndex + 1} ${t('active_workout.of')} ${totalExercises}</p>
       
       ${isHiitWorkout ? workoutTimerService.renderHiitSection(hiitInterval) : ''}
       
@@ -297,6 +295,7 @@ function wireUpEventHandlers({
   localIndex,
   canUseAI,
   exerciseAIConfig,
+  exercise, // M-27 FIX: Add exercise parameter to fix undefined variable error
 }) {
   const main = document.getElementById('app');
 
@@ -681,7 +680,6 @@ async function startAITracking(exerciseId, aiConfig) {
 
     aiFeedbackOverlay.setVideo(video);
     aiEnabled = true;
-    aiCurrentExerciseId = exerciseId;
 
     // Hide loading
     if (loadingEl) loadingEl.style.display = 'none';
@@ -709,11 +707,7 @@ async function startAITracking(exerciseId, aiConfig) {
 
       // Voice cues for rep announcements
       const voiceEvery = aiConfig?.voiceCues?.announceEvery || 5;
-      if (
-        aiConfig?.voiceCues?.announceReps &&
-        count > 0 &&
-        count % voiceEvery === 0
-      ) {
+      if (aiConfig?.voiceCues?.announceReps && count > 0 && count % voiceEvery === 0) {
         voiceCuesService.speak(t('ai_rep_count', { count }));
       }
 
@@ -753,7 +747,7 @@ async function startAITracking(exerciseId, aiConfig) {
       aiFeedbackOverlay.setFormScore(stats.avgFormScore);
     }, 500);
   } catch (error) {
-    console.error('[ActiveWorkout] AI tracking failed:', error);
+    logger.error('[ActiveWorkout] AI tracking failed:', error);
     aiEnabled = false;
 
     // Determine user-friendly error message based on error type
@@ -800,7 +794,6 @@ function stopAITracking() {
   aiFormService.stop();
   aiFeedbackOverlay.destroy();
   aiEnabled = false;
-  aiCurrentExerciseId = null;
 }
 
 /**
@@ -816,9 +809,7 @@ function cleanupAI() {
 function updateAIButton(isEnabled) {
   const btn = document.getElementById('ai-toggle-btn');
   if (btn) {
-    btn.textContent = isEnabled
-      ? '⏹ ' + t('ai_stop_tracking')
-      : '📷 ' + t('ai_start_tracking');
+    btn.textContent = isEnabled ? '⏹ ' + t('ai_stop_tracking') : '📷 ' + t('ai_start_tracking');
   }
 }
 

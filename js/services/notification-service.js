@@ -58,7 +58,7 @@ export class NotificationService {
         // Static tag so a new rest-complete notification replaces the previous one
         tag: 'rest-timer',
         requireInteraction: false,
-        silent: false
+        silent: false,
       });
 
       notification.onclick = () => {
@@ -85,7 +85,7 @@ export class NotificationService {
       badge: 'assets/icons/favicon-32x32.png',
       tag: `scheduled-workout-${scheduledDate.getTime()}`,
       requireInteraction: false,
-      data: { type: 'scheduled-workout', routineId: routineData.id }
+      data: { type: 'scheduled-workout', routineId: routineData.id },
     });
 
     notification.onclick = () => {
@@ -131,25 +131,33 @@ export class NotificationService {
     }
 
     const { workoutData, routineData } = payload || {};
-    const title = type === 'routine-reminder'
-      ? t('notification.workout_time')
-      : t('notification.rest_complete');
-    const body = type === 'routine-reminder'
-      ? t('notification.time_for', { name: routineData?.name || t('notification.scheduled_workout') })
-      : t('notification.time_to_start', { name: workoutData?.exerciseName || t('notification.next_exercise') });
+    const title =
+      type === 'routine-reminder'
+        ? t('notification.workout_time')
+        : t('notification.rest_complete');
+    const body =
+      type === 'routine-reminder'
+        ? t('notification.time_for', {
+            name: routineData?.name || t('notification.scheduled_workout'),
+          })
+        : t('notification.time_to_start', {
+            name: workoutData?.exerciseName || t('notification.next_exercise'),
+          });
 
-    navigator.serviceWorker.ready.then(registration => {
-      registration.active.postMessage({
-        type: 'SCHEDULE_NOTIFICATION',
-        delaySeconds: delaySeconds,
-        notificationType: type,
-        title: title,
-        body: body,
-        ...payload
+    navigator.serviceWorker.ready
+      .then((registration) => {
+        registration.active.postMessage({
+          type: 'SCHEDULE_NOTIFICATION',
+          delaySeconds: delaySeconds,
+          notificationType: type,
+          title: title,
+          body: body,
+          ...payload,
+        });
+      })
+      .catch((error) => {
+        console.error('Failed to send message to Service Worker:', error);
       });
-    }).catch(error => {
-      console.error('Failed to send message to Service Worker:', error);
-    });
   }
 
   /**
@@ -159,14 +167,16 @@ export class NotificationService {
   cancelScheduledNotification(type) {
     if (!('serviceWorker' in navigator)) return;
 
-    navigator.serviceWorker.ready.then(registration => {
-      registration.active.postMessage({
-        type: 'CANCEL_SCHEDULED_NOTIFICATIONS',
-        tag: type
+    navigator.serviceWorker.ready
+      .then((registration) => {
+        registration.active.postMessage({
+          type: 'CANCEL_SCHEDULED_NOTIFICATIONS',
+          tag: type,
+        });
+      })
+      .catch((error) => {
+        console.error('Failed to send message to Service Worker:', error);
       });
-    }).catch(error => {
-      console.error('Failed to send message to Service Worker:', error);
-    });
   }
 
   /**

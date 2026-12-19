@@ -3,6 +3,7 @@
  */
 
 import { getState } from './state.js';
+import { t } from '../i18n.js';
 
 export class ProgressTrackingService {
   constructor() {
@@ -280,11 +281,11 @@ export class ProgressTrackingService {
     const durations = sortedHistory.map((workout) => {
       const totalWorkTime = (workout.setHistory || []).reduce(
         (sum, set) => sum + (set.duration || 0),
-        0
+        0,
       );
       const totalRestTime = (workout.setHistory || []).reduce(
         (sum, set) => sum + (set.actualRestTime || 0),
-        0
+        0,
       );
       return totalWorkTime + totalRestTime;
     });
@@ -299,11 +300,11 @@ export class ProgressTrackingService {
       .map((workout) => {
         const totalWorkTime = (workout.setHistory || []).reduce(
           (sum, set) => sum + (set.duration || 0),
-          0
+          0,
         );
         const totalRestTime = (workout.setHistory || []).reduce(
           (sum, set) => sum + (set.actualRestTime || 0),
-          0
+          0,
         );
         return {
           date: workout.date,
@@ -473,7 +474,7 @@ export class ProgressTrackingService {
     let currentRun = 1;
     longestStreak = sortedDays.length > 0 ? 1 : 0;
     for (let i = 1; i < sortedDays.length; i++) {
-      const diffDays = (sortedDays[i] - sortedDays[i - 1]) / (1000 * 60 * 60 * 24);
+      const diffDays = Math.round((sortedDays[i] - sortedDays[i - 1]) / (1000 * 60 * 60 * 24));
       if (diffDays === 1) {
         currentRun++;
       } else {
@@ -484,10 +485,19 @@ export class ProgressTrackingService {
       }
     }
 
-    // Current streak
+    // Current streak. A streak stays active until the current day ends, so
+    // when there is no workout today start counting from yesterday.
     const now = new Date();
     let dayIndex = 0;
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    if (!streakDays.has(today.toDateString())) {
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (streakDays.has(yesterday.toDateString())) {
+        dayIndex = 1;
+      }
+    }
 
     while (true) {
       const checkDate = new Date(today);
@@ -524,11 +534,13 @@ export class ProgressTrackingService {
         const weeklyVolume = await this.getWeeklyVolume(4);
         return {
           type: 'line',
-          title: 'Weekly Volume',
-          labels: weeklyVolume.map((w) => `Week of ${w.weekStart.slice(5)}`),
+          title: t('progress.chart.weekly_volume.title'),
+          labels: weeklyVolume.map((w) =>
+            t('progress.chart.weekly_volume.label', { week: w.weekStart.slice(5) })
+          ),
           datasets: [
             {
-              label: 'Total Volume (kg)',
+              label: t('progress.chart.weekly_volume.dataset'),
               data: weeklyVolume.map((w) => w.volume),
               borderColor: 'rgba(76, 175, 80, 1)',
               backgroundColor: 'rgba(76, 175, 80, 0.1)',
@@ -542,11 +554,11 @@ export class ProgressTrackingService {
         const topPRs = prs.slice(0, 10);
         return {
           type: 'bar',
-          title: 'Top Exercise PRs (1RM)',
+          title: t('progress.chart.exercise_pr.title'),
           labels: topPRs.map((pr) => pr.exerciseName),
           datasets: [
             {
-              label: 'Estimated 1RM (kg)',
+              label: t('progress.chart.exercise_pr.dataset'),
               data: topPRs.map((pr) => pr.estimated1RM || 0),
               backgroundColor: 'rgba(33, 150, 243, 0.6)',
             },
@@ -560,7 +572,7 @@ export class ProgressTrackingService {
           .sort((a, b) => b.volume - a.volume);
         return {
           type: 'doughnut',
-          title: 'Muscle Group Balance',
+          title: t('progress.chart.muscle_balance.title'),
           labels: muscleData.map((m) => m.name),
           datasets: [
             {
@@ -587,11 +599,11 @@ export class ProgressTrackingService {
         });
         return {
           type: 'line',
-          title: 'Workout Duration Trends',
+          title: t('progress.chart.duration_trends.title'),
           labels: durationLabels,
           datasets: [
             {
-              label: 'Duration (minutes)',
+              label: t('progress.chart.duration_trends.dataset'),
               data: durationTrends.trendData.map((d) => Math.round(d.duration / 60)),
               borderColor: 'rgba(156, 39, 176, 1)',
               backgroundColor: 'rgba(156, 39, 176, 0.1)',
@@ -602,22 +614,24 @@ export class ProgressTrackingService {
 
       case 'exercise-progression':
         if (!exerciseId) {
-          return { error: 'exerciseId required for exercise progression' };
+          return { error: t('progress.chart.exercise_progression.error') };
         }
         const progression = await this.getExerciseProgression(exerciseId);
         return {
           type: 'line',
-          title: `Progression: ${await this.getExerciseName(exerciseId)}`,
+          title: t('progress.chart.exercise_progression.title', {
+            name: await this.getExerciseName(exerciseId),
+          }),
           labels: progression.map((p) => new Date(p.date).toLocaleDateString()),
           datasets: [
             {
-              label: 'Weight (kg)',
+              label: t('progress.chart.exercise_progression.weight'),
               data: progression.map((p) => p.weight),
               borderColor: 'rgba(76, 175, 80, 1)',
               tension: 0.1,
             },
             {
-              label: 'Volume (kg)',
+              label: t('progress.chart.exercise_progression.volume'),
               data: progression.map((p) => p.volume),
               borderColor: 'rgba(33, 150, 243, 1)',
               tension: 0.1,
@@ -626,7 +640,7 @@ export class ProgressTrackingService {
         };
 
       default:
-        return { error: 'Unknown chart type' };
+        return { error: t('progress.chart.unknown_type') };
     }
   }
 
@@ -637,7 +651,7 @@ export class ProgressTrackingService {
     const { getState } = await import('./state.js');
     const state = await getState();
     const exercise = state.exercises?.find((e) => e.id === exerciseId);
-    return exercise?.name || 'Unknown Exercise';
+    return exercise?.name || t('progress.unknown_exercise');
   }
 }
 

@@ -13,9 +13,12 @@ export class WorkoutModalsService {
    * Show a generic modal with title and content
    * @param {string} title - Modal title
    * @param {string} content - HTML content for modal body (trusted markup, escape interpolated values before passing)
+   * @param {object} [options]
+   * @param {Function} [options.onClose] - Called exactly once on any close path
+   *   (close button, background click, or controller.close()).
    * @returns {object} Controller to close the modal manually if needed
    */
-  show(title, content) {
+  show(title, content, options = {}) {
     const modal = document.createElement('div');
     modal.className = 'modal';
     const escapedTitle = escapeHtml(title);
@@ -27,14 +30,20 @@ export class WorkoutModalsService {
       </div>
     `;
 
+    let closed = false;
     const closeModal = () => {
+      if (closed) return;
+      closed = true;
+      if (typeof options.onClose === 'function') {
+        options.onClose();
+      }
       modal.remove();
     };
 
     // Close button handler
     modal.querySelector('.close-modal').addEventListener('click', closeModal);
 
-    // Close on background click
+    // Close on background click (same apply path as close button)
     modal.addEventListener('click', (e) => {
       if (e.target === modal) {
         closeModal();
@@ -45,7 +54,7 @@ export class WorkoutModalsService {
 
     return {
       close: closeModal,
-      element: modal
+      element: modal,
     };
   }
 
@@ -60,22 +69,43 @@ export class WorkoutModalsService {
     const currentSets = exerciseData.sets;
 
     const content = `
-      <label><strong>Current Sets: ${currentSets}</strong></label>
-      <div class="flex-container" class="margin-y-1">
+      <label><strong>${t('workout_modal.current_sets', { count: currentSets })}</strong></label>
+      <div class="flex-container margin-y-1">
         <button id="decrease-sets-btn" class="btn btn-secondary">-</button>
         <span id="current-sets-display">${currentSets}</span>
         <button id="increase-sets-btn" class="btn flex-1">+</button>
       </div>
-      <p id="new-reps-target">(No change to reps)</p>
+      <p id="new-reps-target">${t('workout_modal.no_change_reps')}</p>
     `;
 
-    const modalController = this.show(t('active_workout.adjust'), content);
-
     let setsCount = currentSets;
+
+    const modalController = this.show(t('active_workout.adjust'), content, {
+      onClose: () => {
+        // Update the routine with new set count for this exercise
+        const updatedRoutine = {
+          ...routine,
+          exercises: routine.exercises.map((ex, idx) =>
+            idx === exerciseIndex ? { ...ex, sets: setsCount } : ex
+          ),
+        };
+
+        // Dispatch event to update state (caller should handle setState)
+        document.dispatchEvent(
+          new CustomEvent('workoutSetsAdjusted', {
+            detail: {
+              exerciseIndex,
+              newSetCount: setsCount,
+              routine: updatedRoutine,
+            },
+          })
+        );
+      },
+    });
+
     const displayEl = document.getElementById('current-sets-display');
     const decreaseBtn = document.getElementById('decrease-sets-btn');
     const increaseBtn = document.getElementById('increase-sets-btn');
-    const closeBtn = modalController.element.querySelector('.close-modal');
 
     // Disable decrease button if at minimum (1 set)
     if (decreaseBtn && setsCount <= 1) {
@@ -88,6 +118,7 @@ export class WorkoutModalsService {
         if (setsCount > 1) {
           setsCount--;
           displayEl.textContent = setsCount;
+          if (setsCount <= 1) decreaseBtn.disabled = true;
         }
       });
     }
@@ -97,31 +128,9 @@ export class WorkoutModalsService {
       increaseBtn.addEventListener('click', () => {
         setsCount++;
         displayEl.textContent = setsCount;
-        
+        if (decreaseBtn) decreaseBtn.disabled = setsCount <= 1;
         // Note: reps are not changed, only set count
         // The actual workout execution will use the new set count
-      });
-    }
-
-    // Apply changes when closing modal
-    if (closeBtn) {
-      closeBtn.addEventListener('click', () => {
-        // Update the routine with new set count for this exercise
-        const updatedRoutine = {
-          ...routine,
-          exercises: routine.exercises.map((ex, idx) => 
-            idx === exerciseIndex ? { ...ex, sets: setsCount } : ex
-          )
-        };
-
-        // Dispatch event to update state (caller should handle setState)
-        document.dispatchEvent(new CustomEvent('workoutSetsAdjusted', {
-          detail: {
-            exerciseIndex,
-            newSetCount: setsCount,
-            routine: updatedRoutine
-          }
-        }));
       });
     }
 
@@ -129,91 +138,104 @@ export class WorkoutModalsService {
   }
 
   /**
-   /**
-      * Show modal to swap current exercise with another
-      * @param {number} exerciseIndex - Index of current exercise in routine
-      * @param {number} originalExerciseId - ID of the exercise being replaced
-      * @param {object} activeWorkout - Current workout state
-      * @param {object} routine - Routine object
-      * @param {Array} exercises - Array of all available exercises
-      */
-     showSwapExerciseModal(exerciseIndex, originalExerciseId, activeWorkout, routine, exercises, currentDifficulty) {
-       // Get suggested substitutions first
-       const suggestions = exerciseSuggestionService.getSuggestedSubstitutions(
-         originalExerciseId, 
-         exercises, 
-         currentDifficulty || 'intermediate'
-       );
+   * Show modal to swap current exercise with another
+   * @param {number} exerciseIndex - Index of current exercise in routine
+   * @param {number} originalExerciseId - ID of the exercise being replaced
+   * @param {object} activeWorkout - Current workout state
+   * @param {object} routine - Routine object
+   * @param {Array} exercises - Array of all available exercises
+   */
+  showSwapExerciseModal(
+    exerciseIndex,
+    originalExerciseId,
+    activeWorkout,
+    routine,
+    exercises,
+    currentDifficulty
+  ) {
+    // Get suggested substitutions first
+    const suggestions = exerciseSuggestionService.getSuggestedSubstitutions(
+      originalExerciseId,
+      exercises,
+      currentDifficulty || 'intermediate'
+    );
 
-       // Build exercise list with suggestions highlighted
-       const exerciseList = exercises
-         .filter((e, idx) => e.id !== originalExerciseId)
-         .map((e) => {
-           const isSuggested = suggestions.some(s => s.id === e.id);
-           const suggestion = suggestions.find(s => s.id === e.id);
-            const suggestionBadge = isSuggested 
-              ? `<span style="color: var(--success, #28a745); font-size: 0.85em; margin-left: 0.5rem;">⭐ ${escapeHtml(suggestion.suggestionReason)}</span>`
-              : '';
-            return `<option value="${e.id}" data-suggested="${isSuggested}">${escapeHtml(e.name)} ${suggestionBadge}</option>`;
-         }).join('');
+    // Build exercise list with suggestions highlighted
+    const exerciseList = exercises
+      .filter((e) => String(e.id) !== String(originalExerciseId))
+      .map((e) => {
+        const suggestion = suggestions.find((s) => String(s.id) === String(e.id));
+        const isSuggested = Boolean(suggestion);
+        const suggestionBadge = isSuggested
+          ? `<span class="suggestion-badge">⭐ ${escapeHtml(suggestion.suggestionReason)}</span>`
+          : '';
+        return `<option value="${escapeHtml(e.id)}" data-suggested="${isSuggested}">${escapeHtml(e.name)} ${suggestionBadge}</option>`;
+      })
+      .join('');
 
-       const suggestionsHtml = suggestions.length > 0 ? `
-         <div style="background: var(--gray-50, #f8f9fa); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
-           <strong style="color: var(--success, #28a745);">⭐ Suggestions based on same muscle groups:</strong>
-           <ul style="margin: 0.5rem 0 0 1.5rem; font-size: 0.9em;">
-             ${suggestions.slice(0, 3).map(s => `
+    const suggestionsHtml =
+      suggestions.length > 0
+        ? `
+         <div class="suggestion-box">
+           <strong class="suggestion-box-title">${t('workout_modal.suggestions_title')}</strong>
+           <ul class="suggestion-box-list">
+             ${suggestions
+               .slice(0, 3)
+               .map(
+                 (s) => `
                 <li>${escapeHtml(s.name)} - ${escapeHtml(s.suggestionReason)}</li>
-              `).join('')}
+              `
+               )
+               .join('')}
            </ul>
          </div>
-       ` : '';
+       `
+        : '';
 
-       const content = `
+    const content = `
          ${suggestionsHtml}
-         <label for="exercise-select">Select a replacement exercise:</label>
+         <label for="exercise-select">${t('workout_modal.select_replacement')}</label>
          <select id="exercise-select" class="form-control">
-           <option value="">-- Select Exercise --</option>
+           <option value="">${t('workout_modal.select_exercise')}</option>
            ${exerciseList}
          </select>
-         <p style="font-size: 0.85em; color: var(--gray-600); margin-top: 0.5rem;">
-           ⭐ Marked exercises target the same muscle groups as your current exercise
+         <p class="swap-modal-hint">
+           ${t('workout_modal.suggestions_hint')}
          </p>
        `;
 
-       const modalController = this.show(t('active_workout.swap_exercise'), content);
-       const closeBtn = modalController.element.querySelector('.close-modal');
-       const selectEl = document.getElementById('exercise-select');
+    const modalController = this.show(t('active_workout.swap_exercise'), content, {
+      onClose: () => {
+        const selectEl = document.getElementById('exercise-select');
+        if (!selectEl || selectEl.selectedIndex <= 0 || !selectEl.value) return;
 
-       if (closeBtn) {
-         closeBtn.addEventListener('click', () => {
-           const selectedIndex = selectEl.selectedIndex;
+        const newExerciseId = selectEl.value;
+        const newExercise = exercises.find((e) => String(e.id) === String(newExerciseId));
+        if (!newExercise) return;
 
-           if (selectedIndex > 0) { // Must select an actual exercise
-             const newExerciseId = parseInt(selectEl.value);
-             const newExercise = exercises.find(e => e.id === newExerciseId);
+        // Create updated routine with swapped exercise
+        const updatedRoutine = {
+          ...routine,
+          exercises: routine.exercises.map((ex, idx) =>
+            idx === exerciseIndex ? { ...ex, exerciseId: newExercise.id } : ex
+          ),
+        };
 
-             // Create updated routine with swapped exercise
-             const updatedRoutine = {
-               ...routine,
-               exercises: routine.exercises.map((ex, idx) => 
-                 idx === exerciseIndex ? { ...ex, exerciseId: newExercise.id } : ex
-               )
-             };
+        // Dispatch event for state update
+        document.dispatchEvent(
+          new CustomEvent('workoutExerciseSwapped', {
+            detail: {
+              exerciseIndex,
+              newExerciseId: newExercise.id,
+              routine: updatedRoutine,
+            },
+          })
+        );
+      },
+    });
 
-             // Dispatch event for state update
-             document.dispatchEvent(new CustomEvent('workoutExerciseSwapped', {
-               detail: {
-                 exerciseIndex,
-                 newExerciseId: newExercise.id,
-                 routine: updatedRoutine
-               }
-             }));
-           }
-         });
-       }
-
-       return modalController;
-     }
+    return modalController;
+  }
 
   /**
    * Show success toast/message — delegates to the shared toast service

@@ -23,21 +23,25 @@ Una Progressive Web App (PWA) para entrenar calistenia de forma estructurada, co
 ## 📦 Instalación
 
 ### Requisitos previos
+
 - Node.js versión 16 o superior si se ejecuta el servidor en forma local
 
 ### Pasos
 
 1. **Clona el repositorio**
+
    ```bash
    cd /media/projects/Calis4
    ```
 
 2. **Instala las dependencias**
+
    ```bash
    npm install
    ```
 
 3. **Inicia el servidor**
+
    ```bash
    node server.js
    ```
@@ -50,12 +54,14 @@ Una Progressive Web App (PWA) para entrenar calistenia de forma estructurada, co
 ## 🎮 Uso Básico
 
 ### Primera Vez
+
 1. La app te guiará mediante un onboarding interactivo
 2. Navega a **Programs** para ver los programas predefinidos
 3. Selecciona un programa y haz clic en "Start Program"
 4. Completa los ejercicios siguiendo el timer integrado
 
 ### Seguimiento de Progreso
+
 - Cada serie que completes se guarda automáticamente
 - Al finalizar todos los ejercicios, verás un resumen con:
   - Estadísticas del entrenamiento
@@ -63,6 +69,7 @@ Una Progressive Web App (PWA) para entrenar calistenia de forma estructurada, co
   - Botón para compartir tu entrenamiento
 
 ### Skill Tree
+
 1. Ve a la sección **Skills** en el menú superior
 2. Cambia entre **List View** y **Skill Tree** usando los botones superiores
 3. Los nodos verdes están completados, naranjas desbloqueados, grises bloqueados
@@ -88,7 +95,8 @@ Una Progressive Web App (PWA) para entrenar calistenia de forma estructurada, co
 
 ## 🔧 Edición de Datos
 
-Los datos se almacenan en archivos JSON. 
+Los datos se almacenan en archivos JSON.
+
 ```
 
 > **Nota**: Después de modificar los JSON, reinicia el servidor para ver los cambios.
@@ -136,3 +144,4 @@ Proyecto desarrollado como aplicación de entrenamiento de calistenia personaliz
 - wger project (proyectos de fitness open source)
 - Calistenia community por el conocimiento compartido
 
+```

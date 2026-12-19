@@ -10,52 +10,65 @@ export async function renderWorkoutCompletionView() {
   const main = document.getElementById('app');
   const state = getState();
   const { activeWorkout, exercises = [], history = [] } = state;
-  
+
   if (!activeWorkout || !activeWorkout.routine) {
     main.innerHTML = renderHeader() + `<div class="card"><p>${t('completion.no_active')}</p></div>`;
     return;
   }
 
   const routine = activeWorkout.routine;
-  
+
   // Calculate workout statistics from setHistory
   const workoutStats = calculateWorkoutStats(activeWorkout);
-  
+
   // Check for new achievements after workout completion
   const { newlyUnlocked: newlyUnlockedAchievements, newState } = checkAchievements();
-  
+
   // Apply achievement state updates
   if (newState && Object.keys(newState).length > 0) {
     updateState(newState);
   }
-  
+
   // Show toast notifications for newly unlocked achievements
   if (newlyUnlockedAchievements && newlyUnlockedAchievements.length > 0) {
-    newlyUnlockedAchievements.forEach(ach => {
-  show(t('completion.achievement_unlocked', { name: ach.name, description: ach.description }), 'success');
+    newlyUnlockedAchievements.forEach((ach) => {
+      show(
+        t('completion.achievement_unlocked', { name: ach.name, description: ach.description }),
+        'success'
+      );
     });
   }
 
-  main.innerHTML = renderHeader() + `
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
   <h1>${t('completion.title')}</h1>
   <h2>${escapeHtml(routine.name)}</h2>
   
-  ${workoutStats.totalDuration ? `
+  ${
+    workoutStats.totalDuration
+      ? `
   <div class="workout-stats">
     <h3>${t('completion.stats_title')}</h3>
     <p><strong>${t('completion.total_duration')}</strong> ${formatDuration(workoutStats.totalDuration)}</p>
     <p><strong>${t('completion.total_sets')}</strong> ${workoutStats.totalSets}</p>
     <p><strong>${t('completion.avg_rest')}</strong> ${formatDuration(workoutStats.avgRestTime)}</p>
   </div>
-  ` : ''}
+  `
+      : ''
+  }
   
   <p>${t('completion.log_reps_prompt')}</p>
   
-  ${newlyUnlockedAchievements.length > 0 ? `
+  ${
+    newlyUnlockedAchievements.length > 0
+      ? `
   <div class="achievements-unlocked">
   <h3>${t('completion.achievements_unlocked')}</h3>
-  ${newlyUnlockedAchievements.map(ach => `
+  ${newlyUnlockedAchievements
+    .map(
+      (ach) => `
   <div class="achievement-item">
   <span class="achievement-emoji">${ach.emoji}</span>
   <div class="achievement-details">
@@ -63,19 +76,26 @@ export async function renderWorkoutCompletionView() {
   <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
-  `).join('')}
+  `
+    )
+    .join('')}
   </div>
-  ` : ''}
+  `
+      : ''
+  }
   
   <form id="workout-completion-form">
-  ${routine.exercises.map((exerciseData, exerciseIndex) => {
-  const exercise = exercises.find(e => String(e.id) === String(exerciseData.exerciseId));
-  return `
+  ${routine.exercises
+    .map((exerciseData, exerciseIndex) => {
+      const exercise = exercises.find((e) => String(e.id) === String(exerciseData.exerciseId));
+      return `
   <div class="card completion-exercise-card">
   <h3>${exercise ? escapeHtml(exercise.name) : t('completion.unknown_exercise')}</h3>
   <p><strong>${t('completion.target', { sets: exerciseData.sets, reps: exerciseData.reps })}</strong></p>
   
-  ${Array.from({ length: exerciseData.sets }, (_, setIndex) => `
+  ${Array.from(
+    { length: exerciseData.sets },
+    (_, setIndex) => `
   <div class="set-input-row">
   <label>
   ${t('completion.set_reps', { number: setIndex + 1 })}
@@ -99,10 +119,12 @@ export async function renderWorkoutCompletionView() {
   kg
   </label>
   </div>
-  `).join('')}
+  `
+  ).join('')}
   </div>
   `;
-  }).join('')}
+    })
+    .join('')}
   
   <div class="form-actions">
   <button type="submit" class="btn save-workout-btn">${t('completion.save_log')}</button>
@@ -114,52 +136,58 @@ export async function renderWorkoutCompletionView() {
 
   const form = main.querySelector('#workout-completion-form');
   if (form) {
-    const handleCompletionSubmit = e => {
-  e.preventDefault();
-  
-  // Collect all the rep data
-   const workoutLog = {
-     routine: routine,
-     date: new Date().toISOString(),
-     exercises: routine.exercises.map((exerciseData, exerciseIndex) => {
-  const exercise = exercises.find(e => String(e.id) === String(exerciseData.exerciseId));
-  const sets = Array.from({ length: exerciseData.sets }, (_, setIndex) => {
-  const input = form.querySelector(`input[name="exercise-${exerciseIndex}-set-${setIndex}"]`);
-  const reps = parseInt(input.value) || 0;
-  
-  // Collect weight data
-   const weightInput = form.querySelector(`input[name="exercise-${exerciseIndex}-set-${setIndex}-weight"]`);
-   const weight = weightInput ? (parseFloat(weightInput.value) || 0) : (exerciseData.weight || 0);
-  
-  return { reps, weight };
-  });
-  
-  return {
-  exerciseId: exerciseData.exerciseId,
-  exerciseName: exercise ? exercise.name : t('completion.unknown_exercise'),
-  targetSets: exerciseData.sets,
-  targetReps: exerciseData.reps,
-  actualReps: sets.map(s => s.reps), // Keep backward compatibility
-  actualRepsWithWeight: sets // New structure with weight data
-  };
-  }),
-  // Include setHistory for detailed timing statistics
-  setHistory: activeWorkout.setHistory || []
-  };
-  
-  // Save to history
-  const state = getState();
-  const history = state.history || [];
-  updateState({
-    history: [...history, workoutLog],
-    activeWorkout: null
-  });
-  
-  // Dispatch workout completed event for install prompt tracking
-  document.dispatchEvent(new CustomEvent('workoutCompleted'));
-  
-  // Navigate to summary with difficulty feedback
-  window.location.hash = '#summary';
+    const handleCompletionSubmit = (e) => {
+      e.preventDefault();
+
+      // Collect all the rep data
+      const workoutLog = {
+        routine: routine,
+        date: new Date().toISOString(),
+        exercises: routine.exercises.map((exerciseData, exerciseIndex) => {
+          const exercise = exercises.find((e) => String(e.id) === String(exerciseData.exerciseId));
+          const sets = Array.from({ length: exerciseData.sets }, (_, setIndex) => {
+            const input = form.querySelector(
+              `input[name="exercise-${exerciseIndex}-set-${setIndex}"]`
+            );
+            const reps = parseInt(input.value) || 0;
+
+            // Collect weight data
+            const weightInput = form.querySelector(
+              `input[name="exercise-${exerciseIndex}-set-${setIndex}-weight"]`
+            );
+            const weight = weightInput
+              ? parseFloat(weightInput.value) || 0
+              : exerciseData.weight || 0;
+
+            return { reps, weight };
+          });
+
+          return {
+            exerciseId: exerciseData.exerciseId,
+            exerciseName: exercise ? exercise.name : t('completion.unknown_exercise'),
+            targetSets: exerciseData.sets,
+            targetReps: exerciseData.reps,
+            actualReps: sets.map((s) => s.reps), // Keep backward compatibility
+            actualRepsWithWeight: sets, // New structure with weight data
+          };
+        }),
+        // Include setHistory for detailed timing statistics
+        setHistory: activeWorkout.setHistory || [],
+      };
+
+      // Save to history
+      const state = getState();
+      const history = state.history || [];
+      updateState({
+        history: [...history, workoutLog],
+        activeWorkout: null,
+      });
+
+      // Dispatch workout completed event for install prompt tracking
+      document.dispatchEvent(new CustomEvent('workoutCompleted'));
+
+      // Navigate to summary with difficulty feedback
+      window.location.hash = '#summary';
     };
 
     form.addEventListener('submit', handleCompletionSubmit);
@@ -169,8 +197,8 @@ export async function renderWorkoutCompletionView() {
   const skipBtn = main.querySelector('#skip-logging-btn');
   if (skipBtn) {
     const handleSkipLogging = () => {
-  updateState({ activeWorkout: null });
-  window.location.hash = '#summary';
+      updateState({ activeWorkout: null });
+      window.location.hash = '#summary';
     };
     skipBtn.addEventListener('click', handleSkipLogging);
     main._handleSkipLogging = handleSkipLogging;
@@ -196,40 +224,39 @@ export async function renderWorkoutCompletionView() {
  */
 function calculateWorkoutStats(activeWorkout) {
   const setHistory = activeWorkout.setHistory || [];
-  
+
   if (setHistory.length === 0) {
     return { totalDuration: 0, totalSets: 0, avgRestTime: 0 };
   }
-  
+
   // Count only actual workout sets (exclude rest periods)
   // Each set entry represents one workout set, rest times are stored as actualRestTime
   const totalSets = setHistory.length;
-  
+
   // Calculate total work time
   const totalWorkTime = setHistory.reduce((sum, set) => sum + (set.duration || 0), 0);
-  
+
   // Calculate total rest time (only count actual rest times, not the rest after the last set)
   const totalRestTime = setHistory.reduce((sum, set) => {
     // Only count rest time if it's not zero (last set won't have rest)
     return sum + (set.actualRestTime || 0);
   }, 0);
-  
+
   const avgRestTime = totalSets > 0 ? totalRestTime / totalSets : 0;
-  
+
   // Calculate total workout duration (work time + rest time)
   const totalDuration = totalWorkTime + totalRestTime;
-  
+
   return {
     totalDuration,
     totalSets,
     avgRestTime,
     totalWorkTime,
-    totalRestTime
+    totalRestTime,
   };
 }
 
 // Export for router usage
-
 
 // Named + default export for maximum flexibility (Pattern 3)
 export default { render: renderWorkoutCompletionView };

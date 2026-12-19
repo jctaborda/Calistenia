@@ -16,21 +16,24 @@ export async function renderExerciseDetailsView(exerciseId) {
   const categories = state.categories || [];
   const equipment = getState().equipment || [];
   const difficulties = getState().difficulties || [];
-  
+
   // Get user's favorite exercise IDs from state
   const user = getState().user || {};
   const favoriteExerciseIds = user.favoriteExerciseIds || [];
-  
-  const exercise = (exercises || []).find(e => String(e.id) === String(exerciseId));
+
+  const exercise = (exercises || []).find((e) => String(e.id) === String(exerciseId));
   if (!exercise) {
-    main.innerHTML = renderHeader() + `<div class="card"><p>${t('exercise_details.not_found')}</p></div>`;
+    main.innerHTML =
+      renderHeader() + `<div class="card"><p>${t('exercise_details.not_found')}</p></div>`;
     return;
   }
-  
+
   // Dispatch exercise viewed event for install prompt tracking
-  document.dispatchEvent(new CustomEvent('exerciseViewed', {
-    detail: { exerciseId: exercise.id, exerciseName: exercise.name }
-  }));
+  document.dispatchEvent(
+    new CustomEvent('exerciseViewed', {
+      detail: { exerciseId: exercise.id, exerciseName: exercise.name },
+    })
+  );
 
   // Sanitize all user-generated content to prevent XSS
   const safe = ValidationService.sanitizeExercise(exercise);
@@ -38,78 +41,117 @@ export async function renderExerciseDetailsView(exerciseId) {
   let progressRows = '';
   const progressData = getExerciseProgressData(exerciseId, history);
   if (progressData.length > 0) {
-    progressRows = progressData.map(d => `<tr><td>${formatDate(d.date)}</td><td>${ValidationService.sanitizeText(String(d.totalReps))}</td></tr>`).join('');
+    progressRows = progressData
+      .map(
+        (d) =>
+          `<tr><td>${formatDate(d.date)}</td><td>${ValidationService.sanitizeText(String(d.totalReps))}</td></tr>`
+      )
+      .join('');
   } else {
     progressRows = `<tr><td colspan="2">${t('exercise_details.no_data')}</td></tr>`;
   }
 
   // Helper function to get exercise name for prerequisites/progressions (sanitized)
   function getExerciseName(id) {
-    const ex = (exercises || []).find(e => String(e.id) === String(id));
+    const ex = (exercises || []).find((e) => String(e.id) === String(id));
     return ex ? ValidationService.sanitizeText(ex.name) : t('completion.unknown');
   }
 
   // Fetch prerequisites and progressions - handle both array and single value
   const prerequisiteIds = normalizeArray(exercise.prerequisites);
-  const prerequisitesLinks = prerequisiteIds.map(id => {
-    const name = getExerciseName(id);
-    return `<a href="#exercise/${id}">${name}</a>`;
-  }).join(', ');
+  const prerequisitesLinks = prerequisiteIds
+    .map((id) => {
+      const name = getExerciseName(id);
+      return `<a href="#exercise/${id}">${name}</a>`;
+    })
+    .join(', ');
 
   const progressionIds = normalizeArray(exercise.progressions);
-  const progressionsLinks = progressionIds.map(id => {
-    const name = getExerciseName(id);
-    return `<a href="#exercise/${id}">${name}</a>`;
-  }).join(', ');
+  const progressionsLinks = progressionIds
+    .map((id) => {
+      const name = getExerciseName(id);
+      return `<a href="#exercise/${id}">${name}</a>`;
+    })
+    .join(', ');
 
   // Fetch muscle names - handle both array and single value
   const muscleIds = normalizeArray(exercise.muscles);
   const muscleSecIds = normalizeArray(exercise.muscles_secondary);
-  
-  const muscleNames = muscleIds.map(muscleId => {
-    const muscle = muscles.find(m => m.id === muscleId);
-    return muscle ? ValidationService.sanitizeText(muscle.name || muscle.name_en || t('completion.unknown')) : t('completion.unknown');
-  }).join(', ');
-  
-  const muscleSecNames = muscleSecIds.map(muscleId => {
-    const muscle = muscles.find(m => m.id === muscleId);
-    return muscle ? ValidationService.sanitizeText(muscle.name || muscle.name_en || t('completion.unknown')) : t('completion.unknown');
-  }).join(', ');
+
+  const muscleNames = muscleIds
+    .map((muscleId) => {
+      const muscle = muscles.find((m) => m.id === muscleId);
+      return muscle
+        ? ValidationService.sanitizeText(muscle.name || muscle.name_en || t('completion.unknown'))
+        : t('completion.unknown');
+    })
+    .join(', ');
+
+  const muscleSecNames = muscleSecIds
+    .map((muscleId) => {
+      const muscle = muscles.find((m) => m.id === muscleId);
+      return muscle
+        ? ValidationService.sanitizeText(muscle.name || muscle.name_en || t('completion.unknown'))
+        : t('completion.unknown');
+    })
+    .join(', ');
 
   // Fetch equipment names - handle both array and single value
   const equipmentIds = normalizeArray(exercise.equipment);
-  const equipmentNames = equipmentIds.map(equipmentId => {
-    const equip = equipment.find(e => e.id === equipmentId);
-    return equip ? ValidationService.sanitizeText(equip.name) : `${t('exercise_details.none_specified')} ${equipmentId}`;
-  }).join(', ');
+  const equipmentNames = equipmentIds
+    .map((equipmentId) => {
+      const equip = equipment.find((e) => e.id === equipmentId);
+      return equip
+        ? ValidationService.sanitizeText(equip.name)
+        : `${t('exercise_details.none_specified')} ${equipmentId}`;
+    })
+    .join(', ');
 
   // Fetch difficulty labels - handle both array and single value
   const difficultyIds = normalizeArray(exercise.difficulty);
-  const difficultyLabels = difficultyIds.map(diffId => {
-    const diff = difficulties.find(d => d.id === diffId);
-    return diff ? ValidationService.sanitizeText(diff.label) : `${t('exercise_details.none_specified')} ${diffId}`;
-  }).join(', ');
+  const difficultyLabels = difficultyIds
+    .map((diffId) => {
+      const diff = difficulties.find((d) => d.id === diffId);
+      return diff
+        ? ValidationService.sanitizeText(diff.label)
+        : `${t('exercise_details.none_specified')} ${diffId}`;
+    })
+    .join(', ');
 
   // Fetch category names - handle both array and single value
   const categoryIds = normalizeArray(exercise.categories);
-  const categoryNames = categoryIds.map(categoryId => {
-    const categ = categories.find(c => c.id === categoryId);
-    return categ ? ValidationService.sanitizeText(categ.name) : t('completion.unknown');
-  }).join(', ');
+  const categoryNames = categoryIds
+    .map((categoryId) => {
+      const categ = categories.find((c) => c.id === categoryId);
+      return categ ? ValidationService.sanitizeText(categ.name) : t('completion.unknown');
+    })
+    .join(', ');
 
   // Generate muscle images with ImageService for error handling
   const frontImages = ImageService.renderMuscleLayer(muscleIds, 'main', true, muscles);
   const backImages = ImageService.renderMuscleLayer(muscleIds, 'main', false, muscles);
-  const frontImagesSecondary = ImageService.renderMuscleLayer(muscleSecIds, 'secondary', true, muscles);
-  const backImagesSecondary = ImageService.renderMuscleLayer(muscleSecIds, 'secondary', false, muscles);
+  const frontImagesSecondary = ImageService.renderMuscleLayer(
+    muscleSecIds,
+    'secondary',
+    true,
+    muscles
+  );
+  const backImagesSecondary = ImageService.renderMuscleLayer(
+    muscleSecIds,
+    'secondary',
+    false,
+    muscles
+  );
 
-  main.innerHTML = renderHeader() + `
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
   <div class="exercise-header-actions">
   <h1 class="section-title">${safe.name}</h1>
-  <button class="btn btn-icon favorite-toggle ${favoriteExerciseIds.some(id => String(id) === String(safe.id)) ? 'favorited' : ''}" 
+  <button class="btn btn-icon favorite-toggle ${favoriteExerciseIds.some((id) => String(id) === String(safe.id)) ? 'favorited' : ''}" 
   data-favorite="${safe.id}">
-  ${favoriteExerciseIds.some(id => String(id) === String(safe.id)) ? '★' : '☆'} ${t('exercise_details.favorite')}
+  ${favoriteExerciseIds.some((id) => String(id) === String(safe.id)) ? '★' : '☆'} ${t('exercise_details.favorite')}
   </button>
   </div>
   <p class="description">${safe.description}</p>
@@ -126,7 +168,10 @@ export async function renderExerciseDetailsView(exerciseId) {
   </div>
   <div class="detail-row">
   <span class="content-label">${t('exercise_details.categories_label')}</span>
-  <div class="tags">${categoryNames.split(',').map(cat => `<span class="tag">${cat.trim()}</span>`).join('')}</div>
+  <div class="tags">${categoryNames
+    .split(',')
+    .map((cat) => `<span class="tag">${cat.trim()}</span>`)
+    .join('')}</div>
   </div>
   <div class="detail-row">
   <span class="content-label">${t('exercise_details.muscles_targeted')}</span>
@@ -144,9 +189,13 @@ export async function renderExerciseDetailsView(exerciseId) {
   <div class="content-block">
   <span class="content-label">${t('exercise_details.form_cues_label')}</span>
   ${(() => {
-    const cues = Array.isArray(safe.formCues) ? safe.formCues : (safe.formCues ? [safe.formCues] : []);
+    const cues = Array.isArray(safe.formCues)
+      ? safe.formCues
+      : safe.formCues
+        ? [safe.formCues]
+        : [];
     return cues.length > 0
-      ? `<ul class="form-cues-list">${cues.map(c => `<li>${c}</li>`).join('')}</ul>`
+      ? `<ul class="form-cues-list">${cues.map((c) => `<li>${c}</li>`).join('')}</ul>`
       : `<p class="content-value text-muted">${t('exercise_details.no_form_cues')}</p>`;
   })()}
   </div>
@@ -154,9 +203,13 @@ export async function renderExerciseDetailsView(exerciseId) {
   <div class="content-block">
   <span class="content-label">${t('exercise_details.common_mistakes_label')}</span>
   ${(() => {
-    const mistakes = Array.isArray(safe.commonMistakes) ? safe.commonMistakes : (safe.commonMistakes ? [safe.commonMistakes] : []);
+    const mistakes = Array.isArray(safe.commonMistakes)
+      ? safe.commonMistakes
+      : safe.commonMistakes
+        ? [safe.commonMistakes]
+        : [];
     return mistakes.length > 0
-      ? `<ul class="mistakes-list">${mistakes.map(m => `<li>${m}</li>`).join('')}</ul>`
+      ? `<ul class="mistakes-list">${mistakes.map((m) => `<li>${m}</li>`).join('')}</ul>`
       : `<p class="content-value text-muted">${t('exercise_details.no_common_mistakes')}</p>`;
   })()}
   </div>

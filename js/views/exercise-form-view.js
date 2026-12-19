@@ -8,12 +8,12 @@ import { escapeHtml } from '../utils/html-helpers.js';
 
 export async function renderExerciseForm(editId) {
   const app = document.getElementById('app');
-  
+
   // Check sessionStorage for edit ID first (from click handler), then URL params or hash
   const editIdFromSession = sessionStorage.getItem('editingExerciseId');
   const urlParams = new URLSearchParams(window.location.search);
   const editIdParam = urlParams.get('edit');
-  
+
   // Also check if hash contains edit parameter like #exercise-form?edit=5
   let actualEditId;
   if (editId) {
@@ -30,14 +30,16 @@ export async function renderExerciseForm(editId) {
       actualEditId = searchParams.get('edit');
     }
   }
-  
+
   const isEditing = !!actualEditId;
-  
-  app.innerHTML = renderHeader() + `
+
+  app.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
       ${getFormHTML(isEditing, actualEditId)}
     </div>`;
-  
+
   // Initialize the form service
   (async () => {
     setTimeout(async () => {
@@ -48,9 +50,11 @@ export async function renderExerciseForm(editId) {
 }
 
 function getFormHTML(isEditing, editId) {
-  const title = isEditing ? t('common.edit') + ' ' + t('exercises.add').toLowerCase() : t('exercises.add');
+  const title = isEditing
+    ? t('common.edit') + ' ' + t('exercises.add').toLowerCase()
+    : t('exercises.add');
   const submitLabel = isEditing ? t('common.save') : t('exercises.add');
-  
+
   return `
     <div class="exercise-form-container">
       <div id="message" class="message" role="alert" aria-live="polite" aria-atomic="true"></div>

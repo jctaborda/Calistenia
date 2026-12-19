@@ -18,7 +18,7 @@ function getTotalReps(progress) {
   return progress.reduce((total, set) => {
     const reps = parseInt(set.reps) || 0;
     const sets = parseInt(set.sets) || 0;
-    return total + (reps * sets);
+    return total + reps * sets;
   }, 0);
 }
 
@@ -27,7 +27,7 @@ function getTotalRepsFromExercises(exercises) {
   if (!exercises || !Array.isArray(exercises)) return 0;
   return exercises.reduce((total, exercise) => {
     const actualReps = exercise.actualReps || [];
-    actualReps.forEach(reps => {
+    actualReps.forEach((reps) => {
       if (reps) total += reps;
     });
     return total;
@@ -60,69 +60,70 @@ function isWorkoutCompleted(workout) {
 // Uses multiple heuristics to identify push-up exercises
 function calculateTotalPushUps(history) {
   if (!history || !Array.isArray(history)) return 0;
-  
+
   let total = 0;
-  history.forEach(workout => {
+  history.forEach((workout) => {
     // Check progress array
     if (workout.progress && Array.isArray(workout.progress)) {
-      workout.progress.forEach(set => {
+      workout.progress.forEach((set) => {
         const exerciseName = (set.exercise?.name || set.exercise?.id || '').toLowerCase();
         const exerciseSkill = (set.exercise?.skill || '').toLowerCase();
-        
+
         // Heuristic 1: Name contains "pushup" or "push-up"
         const nameMatch = exerciseName.includes('pushup') || exerciseName.includes('push-up');
-        
+
         // Heuristic 2: Skill category contains "push-up"
         const skillMatch = exerciseSkill.includes('push-up');
-        
+
         // Heuristic 3: Exercise ID in push-up range (1-13)
-        const idMatch = set.exercise?.id && parseInt(set.exercise.id) >= 1 && parseInt(set.exercise.id) <= 13;
-        
+        const idMatch =
+          set.exercise?.id && parseInt(set.exercise.id) >= 1 && parseInt(set.exercise.id) <= 13;
+
         if (nameMatch || skillMatch || idMatch) {
           const reps = parseInt(set.reps) || 0;
           const sets = parseInt(set.sets) || 0;
-          total += (reps * sets);
+          total += reps * sets;
         }
       });
     }
   });
-  
+
   return total;
 }
 
 // Helper function to calculate current streak in days
 function calculateCurrentStreak(history) {
   if (!history || !Array.isArray(history) || history.length === 0) return 0;
-  
+
   // Get unique workout dates sorted descending
-  const dates = [...new Set(history.map(w => new Date(w.date).toDateString()))]
-    .map(dateStr => new Date(dateStr))
+  const dates = [...new Set(history.map((w) => new Date(w.date).toDateString()))]
+    .map((dateStr) => new Date(dateStr))
     .sort((a, b) => b - a);
-  
+
   if (dates.length === 0) return 0;
-  
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  
+
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
-  
+
   // Check if most recent workout is today or yesterday
   const mostRecent = dates[0];
   const todayStr = today.toDateString();
   const yesterdayStr = yesterday.toDateString();
-  
+
   if (mostRecent.toDateString() !== todayStr && mostRecent.toDateString() !== yesterdayStr) {
     return 0; // No recent activity
   }
-  
+
   let streak = 1;
   let currentDate = mostRecent;
-  
+
   for (let i = 1; i < dates.length; i++) {
     const prevDate = new Date(currentDate);
     prevDate.setDate(prevDate.getDate() - 1);
-    
+
     if (dates[i].toDateString() === prevDate.toDateString()) {
       streak++;
       currentDate = dates[i];
@@ -130,7 +131,7 @@ function calculateCurrentStreak(history) {
       break; // Streak broken
     }
   }
-  
+
   return streak;
 }
 
@@ -138,8 +139,8 @@ function calculateCurrentStreak(history) {
 function getRatingLabel(rating) {
   const labels = {
     1: 'Beginner',
-    2: 'Intermediate', 
-    3: 'Advanced'
+    2: 'Intermediate',
+    3: 'Advanced',
   };
   const raw = labels[rating] || `Level ${rating}`;
   // Use t() for dynamic lookup so it respects the current locale
@@ -147,7 +148,7 @@ function getRatingLabel(rating) {
 }
 
 /**
- * Renders the home page view with welcome message, quick stats, 
+ * Renders the home page view with welcome message, quick stats,
  * recent workouts, and featured content
  * @returns {Promise<string>} HTML string for home view
  */
@@ -156,17 +157,19 @@ async function renderHomeView() {
   const user = state.user || { name: t('home.default_name') };
   const history = state.history || [];
   const achievements = state.user?.achievements || [];
-  
+
   // Get last 5 completed workouts for recent activity
   const recentWorkouts = history.slice(-5).reverse();
-  
+
   // Calculate quick stats
   const totalWorkouts = history.length;
   const totalPushUps = calculateTotalPushUps(history);
   const currentStreak = calculateCurrentStreak(history);
-  
+
   const main = document.getElementById('app');
-  main.innerHTML = renderHeader() + `
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="home-container">
   <!-- Welcome Section -->
   <section class="welcome-section">
@@ -264,11 +267,16 @@ async function renderHomeView() {
   </section>
 
   <!-- t('home.featured.title') -->
-  ${state.routines && state.routines.length > 0 ? `
+  ${
+    state.routines && state.routines.length > 0
+      ? `
   <section class="featured-section">
   <h2 class="card-title">${t('home.featured.title')}</h2>
   <div class="programs-grid">
-  ${state.routines.slice(0, 3).map(routine => `
+  ${state.routines
+    .slice(0, 3)
+    .map(
+      (routine) => `
   <div class="routine-card">
   <div class="routine-header">
   <h3>${escapeHtml(routine.name)}</h3>
@@ -278,21 +286,29 @@ async function renderHomeView() {
   <div class="routine-stats">
   <span>📅 ${routine.duration || `${t('routine_details.duration')}: 30 min`}</span>
   <span>💪 ${t('home.featured.exercises_count', { count: routine.exercises?.length || 0 })}</span>
-  ${routine.category ? `<span class="routine-meta-item">📁 ${state.categories?.find(c => String(c.id) === String(routine.category))?.name || routine.category}</span>` : ''}
+  ${routine.category ? `<span class="routine-meta-item">📁 ${state.categories?.find((c) => String(c.id) === String(routine.category))?.name || routine.category}</span>` : ''}
   </div>
   <button class="btn btn-primary" data-start-routine data-routine-index="${state.routines.indexOf(routine)}">${t('home.featured.start')}</button>
   </div>
-  `).join('')}
+  `
+    )
+    .join('')}
   </div>
   </section>
-  ` : ''}
+  `
+      : ''
+  }
 
   <!-- t('home.recent.title') -->
   <section class="recent-section">
   <h2 class="card-title">${t('home.recent.title')}</h2>
-  ${recentWorkouts.length > 0 ? `
+  ${
+    recentWorkouts.length > 0
+      ? `
   <div class="workout-history">
-  ${recentWorkouts.map(workout => `
+  ${recentWorkouts
+    .map(
+      (workout) => `
   <div class="workout-item">
   <div class="workout-header">
   <span class="workout-title">${escapeHtml(workout.routine?.name || t('summary.custom_workout'))}</span>
@@ -303,14 +319,18 @@ async function renderHomeView() {
   ${workout.rating ? `<span class="badge rating-${workout.rating}">${getRatingLabel(workout.rating)}</span>` : ''}
   </div>
   </div>
-  `).join('')}
+  `
+    )
+    .join('')}
   </div>
-  ` : `
+  `
+      : `
   <div class="no-data">
   <p>${t('home.no_workouts')}</p>
   <button class="btn btn-primary" data-nav="#routines">${t('home.no_workouts.cta')}</button>
   </div>
-  `}
+  `
+  }
   </section>
 
   <!-- Motivational Quote -->

@@ -27,10 +27,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -45,10 +42,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -92,10 +86,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -110,10 +101,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -157,10 +145,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -175,10 +160,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -222,10 +204,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -240,10 +219,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -287,10 +263,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -305,10 +278,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -352,10 +322,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -370,10 +337,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -417,10 +381,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -435,10 +396,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -482,10 +440,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -500,10 +455,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -547,10 +499,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -565,10 +514,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -612,10 +558,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -630,10 +573,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -677,10 +617,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -695,10 +632,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -742,10 +676,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -760,10 +691,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -808,10 +736,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -856,10 +781,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -904,10 +826,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -952,10 +871,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1000,10 +916,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1048,10 +961,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1096,10 +1006,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1144,10 +1051,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1192,10 +1096,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1240,10 +1141,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1288,10 +1186,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1336,10 +1231,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1384,10 +1276,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1432,10 +1321,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 15,
             "violation": {
               "type": "half_rep",
@@ -1479,10 +1365,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1524,10 +1407,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1569,10 +1449,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1614,10 +1491,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1659,10 +1533,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1704,10 +1575,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1749,10 +1617,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1794,10 +1659,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1839,10 +1701,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1884,10 +1743,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -1929,10 +1785,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              0,
-              90
-            ],
+            "goodRange": [0, 90],
             "penalty": 10,
             "ranges": [
               {
@@ -1990,10 +1843,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              0,
-              90
-            ],
+            "goodRange": [0, 90],
             "penalty": 10,
             "ranges": [
               {
@@ -2051,10 +1901,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              0,
-              90
-            ],
+            "goodRange": [0, 90],
             "penalty": 10,
             "ranges": [
               {
@@ -2112,10 +1959,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              0,
-              90
-            ],
+            "goodRange": [0, 90],
             "penalty": 10,
             "ranges": [
               {
@@ -2173,10 +2017,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              0,
-              90
-            ],
+            "goodRange": [0, 90],
             "penalty": 10,
             "ranges": [
               {
@@ -2234,10 +2075,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              0,
-              90
-            ],
+            "goodRange": [0, 90],
             "penalty": 10,
             "ranges": [
               {
@@ -2295,10 +2133,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              0,
-              90
-            ],
+            "goodRange": [0, 90],
             "penalty": 10,
             "ranges": [
               {
@@ -2356,10 +2191,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              0,
-              90
-            ],
+            "goodRange": [0, 90],
             "penalty": 10,
             "ranges": [
               {
@@ -2417,10 +2249,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              0,
-              90
-            ],
+            "goodRange": [0, 90],
             "penalty": 10,
             "ranges": [
               {
@@ -2478,10 +2307,7 @@
               "vertex": 24,
               "pointB": 12
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "incomplete_extension",
@@ -2525,10 +2351,7 @@
               "vertex": 24,
               "pointB": 12
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "incomplete_extension",
@@ -2572,10 +2395,7 @@
               "vertex": 24,
               "pointB": 12
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "incomplete_extension",
@@ -2619,10 +2439,7 @@
               "vertex": 24,
               "pointB": 12
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "incomplete_extension",
@@ -2666,10 +2483,7 @@
               "vertex": 24,
               "pointB": 12
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "incomplete_extension",
@@ -2713,10 +2527,7 @@
               "vertex": 24,
               "pointB": 12
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "incomplete_extension",
@@ -2733,10 +2544,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "bent_leg",
@@ -2780,10 +2588,7 @@
               "vertex": 24,
               "pointB": 12
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "incomplete_extension",
@@ -2800,10 +2605,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "bent_leg",
@@ -2847,10 +2649,7 @@
               "vertex": 24,
               "pointB": 12
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "incomplete_extension",
@@ -2867,10 +2666,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "bent_leg",
@@ -2915,10 +2711,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -2935,10 +2728,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "bent_leg",
@@ -2983,10 +2773,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3003,10 +2790,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "bent_leg",
@@ -3051,10 +2835,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3071,10 +2852,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "bent_leg",
@@ -3119,10 +2897,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3139,10 +2914,7 @@
               "vertex": 26,
               "pointB": 28
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "bent_leg",
@@ -3187,10 +2959,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3235,10 +3004,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3283,10 +3049,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3331,10 +3094,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3379,10 +3139,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3427,10 +3184,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3474,10 +3228,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -3492,10 +3243,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -3539,10 +3287,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -3557,10 +3302,7 @@
               "vertex": 24,
               "pointB": 28
             },
-            "goodRange": [
-              160,
-              180
-            ],
+            "goodRange": [160, 180],
             "penalty": 20,
             "violation": {
               "type": "back_sag",
@@ -3604,10 +3346,7 @@
               "vertex": 14,
               "pointB": 16
             },
-            "goodRange": [
-              140,
-              180
-            ],
+            "goodRange": [140, 180],
             "penalty": 10,
             "violation": {
               "type": "arm_not_extended",
@@ -3650,10 +3389,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",
@@ -3698,10 +3434,7 @@
               "vertex": 24,
               "pointB": 26
             },
-            "goodRange": [
-              0,
-              120
-            ],
+            "goodRange": [0, 120],
             "penalty": 10,
             "violation": {
               "type": "limited_range",

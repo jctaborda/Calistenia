@@ -23,7 +23,9 @@ export async function renderProfileView() {
   // Get body metrics from user state
   const bodyMetrics = user.bodyMetrics || [];
 
-  main.innerHTML = renderHeader() + `
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
   <h1>${t('profile.title')}</h1>
   
@@ -47,7 +49,9 @@ export async function renderProfileView() {
   <button type="submit" class="btn add-metric-btn" aria-label="Add metric">${t('profile.add_metric')}</button>
   </form>
   
-  ${bodyMetrics.length > 0 ? `
+  ${
+    bodyMetrics.length > 0
+      ? `
   <table class="metrics-table">
   <thead>
   <tr>
@@ -58,33 +62,48 @@ export async function renderProfileView() {
   </tr>
   </thead>
   <tbody>
-  ${bodyMetrics.map(metric => `
+  ${bodyMetrics
+    .map(
+      (metric) => `
   <tr>
   <td>${formatDate(metric.date)}</td>
   <td>${metric.weight}</td>
   <td>${metric.bodyFat || '-'}</td>
   <td><button class="btn btn-danger btn-sm" data-delete-metric data-index="${metric.index}" aria-label="Delete metric">${t('profile.metrics_delete')}</button></td>
   </tr>
-  `).join('')}
+  `
+    )
+    .join('')}
   </tbody>
   </table>
-  ` : `<p class="metrics-empty">${t('profile.no_metrics')}</p>`}
+  `
+      : `<p class="metrics-empty">${t('profile.no_metrics')}</p>`
+  }
   
-  ${bodyMetrics.length > 0 && history.length > 0 ? `
+  ${
+    bodyMetrics.length > 0 && history.length > 0
+      ? `
   <div class="weight-performance-chart">
     <h3>${t('profile.weight_performance_correlation')}</h3>
     <div id="weight-performance-chart-container"></div>
     <p class="chart-description">${t('profile.weight_performance_desc')}</p>
   </div>
-  ` : ''}
+  `
+      : ''
+  }
   </div>
   
   <!-- Achievements Section -->
   <div class="profile-section">
   <h2>${t('profile.achievements')}</h2>
-  ${achievementStatus.some(a => a.unlocked) ? `
+  ${
+    achievementStatus.some((a) => a.unlocked)
+      ? `
   <div class="achievements-section">
-  ${achievementStatus.filter(a => a.unlocked).map(ach => `
+  ${achievementStatus
+    .filter((a) => a.unlocked)
+    .map(
+      (ach) => `
   <div class="achievement-item achievement-unlocked">
   <span class="achievement-emoji">${ach.emoji}</span>
   <div class="achievement-details">
@@ -92,13 +111,20 @@ export async function renderProfileView() {
   <p>${ach.description}</p>
   </div>
   </div>
-  `).join('')}
+  `
+    )
+    .join('')}
   </div>
-  ` : `<p class="achievements-empty">${t('profile.no_achievements')}</p>`}
+  `
+      : `<p class="achievements-empty">${t('profile.no_achievements')}</p>`
+  }
   
   <div class="potential-achievements">
   <h3>${t('profile.potential_achievements')}</h3>
-  ${achievementStatus.filter(a => !a.unlocked).map(ach => `
+  ${achievementStatus
+    .filter((a) => !a.unlocked)
+    .map(
+      (ach) => `
   <div class="achievement-item achievement-pending">
   <span class="achievement-emoji">${ach.emoji}</span>
   <div class="achievement-details">
@@ -106,15 +132,22 @@ export async function renderProfileView() {
   <p>${ach.description}</p>
   </div>
   </div>
-  `).join('')}
+  `
+    )
+    .join('')}
   </div>
   </div>
   
   <div class="profile-section">
    <h2>${t('profile.workout_history')}</h2>
-   ${history.length === 0 ? `<p>${t('profile.no_workouts')}</p>` : `
+   ${
+     history.length === 0
+       ? `<p>${t('profile.no_workouts')}</p>`
+       : `
            <ul class="workout-history-list">
-             ${history.map((w, index) => `
+             ${history
+               .map(
+                 (w, index) => `
                 <li class="workout-item" data-workout-item data-index="${index}">
                  <div class="workout-info">
                    <span class="workout-routine">${w.routine?.name || t('summary.custom_workout')}</span>
@@ -123,9 +156,12 @@ export async function renderProfileView() {
                  ${w.completedExercises ? `<span class="workout-count">${t('profile.exercises_count', { count: w.completedExercises.length })}</span>` : ''}
                   <button class="btn btn-danger btn-sm" data-delete-workout data-index="${index}" aria-label="${t('profile.delete_workout_aria')}">✕</button>
                </li>
-             `).join('')}
+             `
+               )
+               .join('')}
            </ul>
-         `}
+         `
+   }
    </div>
   
   <!-- Export/Import Section -->
@@ -152,10 +188,10 @@ export async function renderProfileView() {
 
   // Initialize storage stats and clear data handler after view renders
   initProfileStorageStats();
-  
+
   // Add form validation for body metrics
   initBodyMetricsForm();
-  
+
   // Render weight-performance correlation chart if data available
   if (bodyMetrics.length > 0 && history.length > 0) {
     const chartContainer = document.getElementById('weight-performance-chart-container');
@@ -185,18 +221,18 @@ export default { render: renderProfileView };
 async function initProfileStorageStats() {
   const clearDataBtn = document.getElementById('clear-data-btn');
   if (!clearDataBtn) return;
-  
+
   // Load storage stats
   await loadStorageStats();
-  
+
   // Clear data button handler
   const handleClearData = async () => {
-    const confirmed = await import('../services/confirmation-modal.js').then(m => 
+    const confirmed = await import('../services/confirmation-modal.js').then((m) =>
       m.showConfirmation(t('profile.clear_confirm'))
     );
-    
+
     if (!confirmed) return;
-    
+
     try {
       const result = await clearUserData();
       const total = result.deleted.workouts + result.deleted.routines + result.deleted.modules;
@@ -216,16 +252,16 @@ async function initProfileStorageStats() {
 async function loadStorageStats() {
   const statsContainer = document.getElementById('storage-stats');
   if (!statsContainer) return;
-  
+
   try {
     const stats = await getDatabaseSize();
     const { storageEstimate, totalItems, storeCount } = stats;
-    
+
     if (storageEstimate) {
       const { quota, usage, usagePercent } = storageEstimate;
       const usageMB = (usage / (1024 * 1024)).toFixed(2);
       const quotaMB = (quota / (1024 * 1024)).toFixed(2);
-      
+
       let quotaBar = '';
       // Use CSS variables instead of hardcoded colors
       if (usagePercent >= 90) {
@@ -236,7 +272,7 @@ async function loadStorageStats() {
         quotaBar = `<div class="quota-bar quota-bar-success">`;
       }
       quotaBar += `<div class="quota-bar-fill" style="width: ${Math.min(usagePercent, 100)}%;"></div></div>`;
-      
+
       statsContainer.innerHTML = `
         <p><strong>${t('profile.storage_used')}</strong> ${usageMB} MB / ${quotaMB} MB (${usagePercent}% full)</p>
         ${quotaBar}
@@ -259,16 +295,16 @@ async function loadStorageStats() {
 function initBodyMetricsForm() {
   const form = document.getElementById('body-metrics-form');
   if (!form) return;
-  
+
   const handleBodyMetricsSubmit = async (e) => {
     e.preventDefault();
-    
+
     const weightInput = document.getElementById('weight');
     const bodyFatInput = document.getElementById('bodyFat');
-    
+
     // Clear previous errors
     ValidationService.clearAllErrors();
-    
+
     // Validate weight (required)
     const weightValue = weightInput.value.trim();
     if (!weightValue) {
@@ -276,7 +312,7 @@ function initBodyMetricsForm() {
       weightInput.focus();
       return;
     }
-    
+
     // Validate body fat (optional but must be valid number 0-100)
     const bodyFatValue = bodyFatInput.value.trim();
     if (bodyFatValue !== '') {
@@ -287,7 +323,7 @@ function initBodyMetricsForm() {
         return;
       }
     }
-    
+
     // All validations passed - save the metric
     const user = getState()?.user || {};
     const bodyMetrics = user.bodyMetrics || [];
@@ -295,17 +331,17 @@ function initBodyMetricsForm() {
       index: bodyMetrics.length,
       date: new Date().toISOString().split('T')[0],
       weight: parseFloat(weightValue),
-      bodyFat: bodyFatValue !== '' ? parseFloat(bodyFatValue) : null
+      bodyFat: bodyFatValue !== '' ? parseFloat(bodyFatValue) : null,
     };
-    
+
     bodyMetrics.push(newMetric);
     updateState({ user: { ...user, bodyMetrics } });
-    
+
     // Clear form and show success message
     weightInput.value = '';
     bodyFatInput.value = '';
     show(t('profile.add_metric'), 'success');
-    
+
     // Re-render profile view to show new metric
     await renderProfileView();
   };
@@ -320,53 +356,60 @@ function initBodyMetricsForm() {
  */
 function renderWeightPerformanceChart(bodyMetrics, history, container) {
   if (!container) return;
-  
+
   // Sort both arrays by date
   const sortedMetrics = [...bodyMetrics].sort((a, b) => new Date(a.date) - new Date(b.date));
   const sortedHistory = [...history].sort((a, b) => new Date(a.date) - new Date(b.date));
-  
+
   // Create chart data points
-  const chartData = sortedMetrics.map(metric => {
+  const chartData = sortedMetrics.map((metric) => {
     // Find closest workout date
-    const closestWorkout = sortedHistory.find(w => {
+    const closestWorkout = sortedHistory.find((w) => {
       const workoutDate = new Date(w.date);
       const metricDate = new Date(metric.date);
       const diffInDays = Math.abs(workoutDate - metricDate) / (1000 * 60 * 60 * 24);
       return diffInDays <= 1; // Within 1 day
     });
-    
+
     return {
       date: metric.date,
       weight: metric.weight,
       workoutCount: closestWorkout ? 1 : 0,
-      totalReps: closestWorkout ? (closestWorkout.completedExercises?.reduce((sum, ex) => sum + (ex.actualReps?.reduce((s, r) => s + r, 0) || 0), 0) || 0) : 0
+      totalReps: closestWorkout
+        ? closestWorkout.completedExercises?.reduce(
+            (sum, ex) => sum + (ex.actualReps?.reduce((s, r) => s + r, 0) || 0),
+            0
+          ) || 0
+        : 0,
     };
   });
-  
+
   // Simple SVG chart
   const width = 400;
   const height = 200;
   const padding = 40;
-  
-  const maxWeight = Math.max(...chartData.map(d => d.weight));
-  const minWeight = Math.min(...chartData.map(d => d.weight));
+
+  const maxWeight = Math.max(...chartData.map((d) => d.weight));
+  const minWeight = Math.min(...chartData.map((d) => d.weight));
   const weightRange = maxWeight - minWeight || 1;
-  
-  const maxWorkouts = Math.max(...chartData.map(d => d.totalReps), 1);
-  
+
+  const maxWorkouts = Math.max(...chartData.map((d) => d.totalReps), 1);
+
   let svgContent = `<svg viewBox="0 0 ${width} ${height}" class="chart-svg" style="background: var(--card-bg, #fff); border-radius: 8px; border: 1px solid var(--gray-200);">`;
-  
+
   // Draw axes
   svgContent += `<line x1="${padding}" y1="${padding}" x2="${padding}" y2="${height - padding}" stroke="var(--gray-400)" stroke-width="1"/>`;
   svgContent += `<line x1="${padding}" y1="${padding}" x2="${width - padding}" y2="${padding}" stroke="var(--gray-400)" stroke-width="1"/>`;
-  
+
   // Draw weight points (line chart)
-  svgContent += `<polyline points="${chartData.map((d, i) => {
-    const x = padding + (i / (chartData.length - 1 || 1)) * (width - 2 * padding);
-    const y = height - padding - ((d.weight - minWeight) / weightRange) * (height - 2 * padding);
-    return `${x},${y}`;
-  }).join(' ')}" fill="none" stroke="var(--success, #28a745)" stroke-width="2"/>`;
-  
+  svgContent += `<polyline points="${chartData
+    .map((d, i) => {
+      const x = padding + (i / (chartData.length - 1 || 1)) * (width - 2 * padding);
+      const y = height - padding - ((d.weight - minWeight) / weightRange) * (height - 2 * padding);
+      return `${x},${y}`;
+    })
+    .join(' ')}" fill="none" stroke="var(--success, #28a745)" stroke-width="2"/>`;
+
   // Draw workout reps (bars)
   chartData.forEach((d, i) => {
     if (d.totalReps > 0) {
@@ -375,19 +418,19 @@ function renderWeightPerformanceChart(bodyMetrics, history, container) {
       svgContent += `<rect x="${x - 5}" y="${height - padding - barHeight}" width="10" height="${barHeight}" fill="var(--info, #2196F3)" opacity="0.7"/>`;
     }
   });
-  
+
   // Draw points
   chartData.forEach((d, i) => {
     const x = padding + (i / (chartData.length - 1 || 1)) * (width - 2 * padding);
     const y = height - padding - ((d.weight - minWeight) / weightRange) * (height - 2 * padding);
     svgContent += `<circle cx="${x}" cy="${y}" r="4" fill="var(--success, #28a745)"/>`;
   });
-  
+
   // Labels
   svgContent += `<text x="${padding}" y="${padding - 5}" font-size="10" fill="var(--gray-600)">${t('profile.chart_weight')}</text>`;
   svgContent += `<text x="${width - padding}" y="${height - padding + 15}" font-size="10" fill="var(--gray-600)">${t('profile.chart_reps')}</text>`;
-  
+
   svgContent += `</svg>`;
-  
+
   container.innerHTML = svgContent;
 }

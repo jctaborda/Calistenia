@@ -19,16 +19,16 @@ export class WarmUpGeneratorService {
     const targetedMuscleIds = new Set();
     const muscleGroupCounts = {};
 
-    routine.exercises.forEach(ex => {
-      const exercise = exercises.find(e => String(e.id) === String(ex.exerciseId));
+    routine.exercises.forEach((ex) => {
+      const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
       if (exercise) {
         // Add primary muscles
-        (exercise.muscles || []).forEach(muscleId => {
+        (exercise.muscles || []).forEach((muscleId) => {
           targetedMuscleIds.add(muscleId);
           muscleGroupCounts[muscleId] = (muscleGroupCounts[muscleId] || 0) + 1;
         });
         // Add secondary muscles
-        (exercise.muscles_secondary || []).forEach(muscleId => {
+        (exercise.muscles_secondary || []).forEach((muscleId) => {
           targetedMuscleIds.add(muscleId);
           muscleGroupCounts[muscleId] = (muscleGroupCounts[muscleId] || 0) + 0.5;
         });
@@ -46,8 +46,8 @@ export class WarmUpGeneratorService {
 
     for (let i = 0; i < maxWarmUpExercises; i++) {
       const muscleId = sortedMuscleIds[i];
-      const muscle = muscles.find(m => m.id === muscleId);
-      
+      const muscle = muscles.find((m) => m.id === muscleId);
+
       if (muscle) {
         const muscleWarmUp = this.getMuscleSpecificWarmUp(muscleId, exercises, muscles);
         if (muscleWarmUp) {
@@ -71,14 +71,13 @@ export class WarmUpGeneratorService {
    * @returns {object|null} Warm-up exercise object or null
    */
   getMuscleSpecificWarmUp(muscleId, exercises, muscles) {
-    const muscle = muscles ? muscles.find(m => m.id === muscleId) : this.getMuscleById(muscleId);
+    const muscle = muscles ? muscles.find((m) => m.id === muscleId) : this.getMuscleById(muscleId);
     if (!muscle) return null;
 
     // Find beginner-level exercises that target this muscle
-    const suitableExercises = exercises.filter(ex => {
-      const targetsMuscle = 
-        (ex.muscles || []).includes(muscleId) || 
-        (ex.muscles_secondary || []).includes(muscleId);
+    const suitableExercises = exercises.filter((ex) => {
+      const targetsMuscle =
+        (ex.muscles || []).includes(muscleId) || (ex.muscles_secondary || []).includes(muscleId);
       const isBeginner = (ex.difficulty || []).includes(1);
       return targetsMuscle && isBeginner;
     });
@@ -96,7 +95,7 @@ export class WarmUpGeneratorService {
       reps: '10-12',
       restTime: 30,
       name: exercise.name,
-      muscleGroup: muscle.name
+      muscleGroup: muscle.name,
     };
   }
 
@@ -109,10 +108,13 @@ export class WarmUpGeneratorService {
     // Common general warm-up exercises (shoulder circles, arm swings, etc.)
     const generalWarmUpIds = [
       // Find exercises that are good general warm-ups
-      ...exercises.filter(ex => 
-        (ex.difficulty || []).includes(1) && 
-        (ex.muscles?.[0] === 1 || ex.muscles?.[0] === 2) // Chest or back
-      ).slice(0, 2).map(ex => ex.id)
+      ...exercises
+        .filter(
+          (ex) =>
+            (ex.difficulty || []).includes(1) && (ex.muscles?.[0] === 1 || ex.muscles?.[0] === 2) // Chest or back
+        )
+        .slice(0, 2)
+        .map((ex) => ex.id),
     ];
 
     if (generalWarmUpIds.length === 0) {
@@ -120,11 +122,11 @@ export class WarmUpGeneratorService {
       return [];
     }
 
-    return generalWarmUpIds.map(exerciseId => ({
+    return generalWarmUpIds.map((exerciseId) => ({
       exerciseId,
       sets: 2,
       reps: '10-12',
-      restTime: 30
+      restTime: 30,
     }));
   }
 
@@ -147,12 +149,12 @@ export class WarmUpGeneratorService {
       9: 'Calves',
       10: 'Abs',
       11: 'Obliques',
-      12: 'Forearms'
+      12: 'Forearms',
     };
 
     return {
       id: muscleId,
-      name: muscleNames[muscleId] || `Muscle ${muscleId}`
+      name: muscleNames[muscleId] || `Muscle ${muscleId}`,
     };
   }
 

@@ -19,7 +19,7 @@ export function showUpdateBanner() {
   banner.className = 'update-banner';
   banner.setAttribute('role', 'alert');
   banner.setAttribute('aria-live', 'polite');
-  
+
   banner.innerHTML = `
     <div class="update-banner-content">
       <span class="update-banner-icon">🔄</span>
@@ -78,16 +78,45 @@ export function hideUpdateBanner() {
 /**
  * Setup Service Worker update listeners
  */
+function watchInstallingWorker(worker) {
+  if (!worker) return;
+  const handleStateChange = () => {
+    // Show the banner only once the new worker is installed and an existing
+    // controller is active (i.e. this is an update, not a first install).
+    if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+      showUpdateBanner();
+    }
+  };
+  if (worker.state === 'installed') {
+    handleStateChange();
+  } else {
+    worker.addEventListener('statechange', handleStateChange);
+  }
+}
+
+function watchRegistration(registration) {
+  if (!registration) return;
+
+  // A waiting worker may already exist from a previous visit.
+  if (registration.waiting && navigator.serviceWorker.controller) {
+    showUpdateBanner();
+  }
+
+  registration.addEventListener('updatefound', () => {
+    watchInstallingWorker(registration.installing);
+  });
+
+  // Handle the case where a worker is already installing when attached.
+  if (registration.installing) {
+    watchInstallingWorker(registration.installing);
+  }
+}
+
 export function setupSWUpdateListeners() {
   if ('serviceWorker' in navigator) {
-    // Listen for updates
-    navigator.serviceWorker.addEventListener('updatefound', () => {
-      const newWorker = navigator.serviceWorker.controller;
-      if (newWorker) {
-        // New service worker found, show update banner
-        showUpdateBanner();
-      }
-    });
+    // Listen for the active registration's update lifecycle. `updatefound`
+    // fires on the ServiceWorkerRegistration, not on navigator.serviceWorker.
+    navigator.serviceWorker.ready.then(watchRegistration).catch(() => {});
 
     // Listen for messages from service worker
     navigator.serviceWorker.addEventListener('message', (event) => {

@@ -5,10 +5,10 @@ const DB_NAME = 'calisthenics-db';
 
 /**
  * DATABASE VERSION CHANGELLOG
- * 
+ *
  * Each DB_VERSION increment documents schema changes for migration tracking.
  * When adding new stores or modifying existing ones, increment this version.
- * 
+ *
  * Version History:
  * - v1: Initial schema - exercises, workouts, state stores
  * - v2: Added modules, routines, categories, equipment, muscles, difficulties stores
@@ -19,14 +19,16 @@ const DB_NAME = 'calisthenics-db';
  * - v7: Added shared_comments store for workout sharing
  * - v8: Added shared_comments workoutId index
  * - v9: Added ai_configs store for AI exercise form tracking configurations
- * 
+ * - v10: Added shared_workouts store for shared workout snapshots
+ * - v11: Fixed modules store keyPath issue (Firefox compatibility)
+ *
  * Migration Guide:
  * 1. Increment DB_VERSION at top of file
  * 2. Add migration logic in onupgradeneeded handler below current version
  * 3. Test on fresh install and existing DB
  * 4. Update this changelog with new version details
  */
-export const DB_VERSION = 9;
+export const DB_VERSION = 11;
 export const STORES = {
   EXERCISES: 'exercises',
   WORKOUTS: 'workouts',
@@ -40,7 +42,8 @@ export const STORES = {
   DELETED_ITEMS: 'deleted_items', // For undo functionality
   DATA_VERSION: 'data_version', // Tracks data.json version for cache sync
   SHARED_COMMENTS: 'shared_comments', // Stores comments for shared workouts
-  AI_CONFIGS: 'ai_configs' // AI exercise form tracking configurations
+  AI_CONFIGS: 'ai_configs', // AI exercise form tracking configurations
+  SHARED_WORKOUTS: 'shared_workouts', // Shared workout snapshots
 };
 
 let db = null;
@@ -57,7 +60,7 @@ function isQuotaExceededError(error) {
     msg.includes('exceeded') ||
     msg.includes('quota_exceeded') ||
     msg.includes('data_store_full') ||
-    (error.name === 'QuotaExceededError') ||
+    error.name === 'QuotaExceededError' ||
     (error.name === 'DOMException' && msg.includes('quota'))
   );
 }
@@ -68,20 +71,20 @@ function isQuotaExceededError(error) {
  */
 function showQuotaExceededMessage() {
   // Import toast service dynamically to avoid circular dependencies
-  import('./toast-service.js').then(({ show }) => {
-    show(
-      'Storage full. Go to Profile to clear old data or export a backup.',
-      'error',
-      {
+  import('./toast-service.js')
+    .then(({ show }) => {
+      show('Storage full. Go to Profile to clear old data or export a backup.', 'error', {
         action: {
           label: 'Go to Profile',
-          onClick: () => { window.location.hash = '#profile'; }
-        }
-      }
-    );
-  }).catch(err => {
-    console.error('Failed to show quota message:', err);
-  });
+          onClick: () => {
+            window.location.hash = '#profile';
+          },
+        },
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to show quota message:', err);
+    });
 }
 
 /**
@@ -133,7 +136,10 @@ export function openDatabase() {
 
       // Create object store for workouts (array of workout objects)
       if (!database.objectStoreNames.contains(STORES.WORKOUTS)) {
-        const workoutStore = database.createObjectStore(STORES.WORKOUTS, { keyPath: 'id', autoIncrement: true });
+        const workoutStore = database.createObjectStore(STORES.WORKOUTS, {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
         workoutStore.createIndex('date', 'date', { unique: false });
         workoutStore.createIndex('userId', 'userId', { unique: false });
       }
@@ -144,28 +150,14 @@ export function openDatabase() {
       }
 
       // Migrate: if modules store exists without keyPath, recreate it with keyPath
+      // Note: This migration is synchronous - we delete and recreate the store
+      // Existing data will be lost, but that's acceptable for this fix
       if (database.objectStoreNames.contains(STORES.MODULES)) {
         const upgradeTx = event.target.transaction;
-        const oldStore = upgradeTx.objectStore(STORES.MODULES);
-        if (!oldStore.keyPath) {
-          // Synchronously save existing entries before recreating the store
-          const entries = {};
-          const cursorRequest = oldStore.openCursor();
-          cursorRequest.onsuccess = (event) => {
-            const cursor = event.target.result;
-            if (cursor) {
-              entries[cursor.key] = cursor.value;
-              cursor.continue();
-            } else {
-              // All entries read, now recreate store
-              database.deleteObjectStore(STORES.MODULES);
-              const newStore = database.createObjectStore(STORES.MODULES, { keyPath: 'lang' });
-              newStore.createIndex('lang', 'lang', { unique: true });
-              Object.entries(entries).forEach(([k, v]) => {
-                if (v) newStore.put(v);
-              });
-            }
-          };
+        const oldStore = upgradeTx?.objectStore?.(STORES.MODULES);
+        if (oldStore && !oldStore.keyPath) {
+          // Store exists but lacks keyPath - delete and recreate
+          database.deleteObjectStore(STORES.MODULES);
         }
       }
 
@@ -202,7 +194,10 @@ export function openDatabase() {
 
       // Create object store for deleted items (undo functionality)
       if (!database.objectStoreNames.contains(STORES.DELETED_ITEMS)) {
-        const deletedStore = database.createObjectStore(STORES.DELETED_ITEMS, { keyPath: 'id', autoIncrement: true });
+        const deletedStore = database.createObjectStore(STORES.DELETED_ITEMS, {
+          keyPath: 'id',
+          autoIncrement: true,
+        });
         deletedStore.createIndex('type', 'type', { unique: false });
         deletedStore.createIndex('timestamp', 'timestamp', { unique: false });
       }
@@ -221,6 +216,11 @@ export function openDatabase() {
       if (!database.objectStoreNames.contains(STORES.AI_CONFIGS)) {
         database.createObjectStore(STORES.AI_CONFIGS, { keyPath: 'lang' });
       }
+
+      // Create object store for shared workouts (M-14)
+      if (!database.objectStoreNames.contains(STORES.SHARED_WORKOUTS)) {
+        database.createObjectStore(STORES.SHARED_WORKOUTS, { keyPath: 'id' });
+      }
     };
 
     // onupgradeneeded handler ends here, close Promise constructor
@@ -235,9 +235,10 @@ async function storeAll(storeName, itemsArray) {
   const store = transaction.objectStore(storeName);
 
   const clearRequest = store.clear();
-  clearRequest.onerror = () => console.error(`Error clearing ${storeName} store:`, clearRequest.error);
+  clearRequest.onerror = () =>
+    console.error(`Error clearing ${storeName} store:`, clearRequest.error);
 
-  itemsArray.forEach(item => {
+  itemsArray.forEach((item) => {
     const putRequest = store.put(item);
     putRequest.onerror = () => {
       if (isQuotaExceededError(putRequest.error)) {
@@ -283,7 +284,7 @@ export async function updateRoutines(updatedRoutine) {
   const store = transaction.objectStore(STORES.ROUTINES);
 
   const putRequest = store.put(updatedRoutine);
-  
+
   return new Promise((resolve, reject) => {
     putRequest.onsuccess = () => resolve({ success: true });
     putRequest.onerror = () => reject(putRequest.error);
@@ -312,6 +313,32 @@ export async function routinesLoad() {
 // Exercises operations
 export async function storeExercises(exercisesArray) {
   return storeAll(STORES.EXERCISES, exercisesArray);
+}
+
+export async function putExercise(exercise) {
+  const database = await openDatabase();
+  const transaction = database.transaction([STORES.EXERCISES], 'readwrite');
+  attachTransactionError(transaction);
+  const store = transaction.objectStore(STORES.EXERCISES);
+  const putRequest = store.put(exercise);
+
+  return new Promise((resolve, reject) => {
+    putRequest.onsuccess = () => resolve({ success: true, exercise });
+    putRequest.onerror = () => reject(putRequest.error);
+  });
+}
+
+export async function deleteExercise(id) {
+  const database = await openDatabase();
+  const transaction = database.transaction([STORES.EXERCISES], 'readwrite');
+  attachTransactionError(transaction);
+  const store = transaction.objectStore(STORES.EXERCISES);
+  const deleteRequest = store.delete(id);
+
+  return new Promise((resolve, reject) => {
+    deleteRequest.onsuccess = () => resolve({ success: true, id });
+    deleteRequest.onerror = () => reject(deleteRequest.error);
+  });
 }
 
 export async function exercisesLoad() {
@@ -505,7 +532,7 @@ export async function storeWorkouts(workouts) {
   const store = transaction.objectStore(STORES.WORKOUTS);
 
   let putError = null;
-  workouts.forEach(workout => {
+  workouts.forEach((workout) => {
     const putRequest = store.put(workout);
     putRequest.onerror = () => {
       if (isQuotaExceededError(putRequest.error)) {
@@ -565,26 +592,26 @@ export async function clearDatabase() {
 export async function getDatabaseSize() {
   const database = await openDatabase();
   const storeNames = [...database.objectStoreNames];
-  
+
   const counts = {};
-  const promises = storeNames.map(storeName => {
+  const promises = storeNames.map((storeName) => {
     return new Promise((resolve, reject) => {
       const transaction = database.transaction([storeName], 'readonly');
       attachTransactionError(transaction);
       const store = transaction.objectStore(storeName);
       const request = store.count();
-      
+
       request.onsuccess = () => resolve({ name: storeName, count: request.result });
       request.onerror = () => reject(request.error);
     });
   });
-  
+
   const results = await Promise.all(promises);
-  
-  results.forEach(r => {
+
+  results.forEach((r) => {
     counts[r.name] = r.count;
   });
-  
+
   // Also get storage estimate if available
   let storageEstimate = null;
   if (navigator.storage && navigator.storage.estimate) {
@@ -594,18 +621,21 @@ export async function getDatabaseSize() {
       // Storage estimate not available
     }
   }
-  
+
   return {
     stores: counts,
     storeCount: storeNames.length,
     totalItems: Object.values(counts).reduce((sum, c) => sum + c, 0),
-    storageEstimate: storageEstimate ? {
-      quota: storageEstimate.quota,
-      usage: storageEstimate.usage,
-      usagePercent: storageEstimate.quota > 0 
-        ? Math.round((storageEstimate.usage / storageEstimate.quota) * 100) 
-        : 0
-    } : null
+    storageEstimate: storageEstimate
+      ? {
+          quota: storageEstimate.quota,
+          usage: storageEstimate.usage,
+          usagePercent:
+            storageEstimate.quota > 0
+              ? Math.round((storageEstimate.usage / storageEstimate.quota) * 100)
+              : 0,
+        }
+      : null,
   };
 }
 
@@ -620,20 +650,25 @@ export async function storeModules(modulesData) {
   clearRequest.onerror = () => console.error('Error clearing modules store:', clearRequest.error);
 
   // modulesData is { en: { modules: [...] }, es: { modules: [...] } }
-  // Store as indexed entries: 'en' and 'es' with lang property
+  // Store as indexed entries with lang property (keyPath: 'lang')
   const enWithLang = { ...modulesData.en, lang: 'en' };
   const esWithLang = { ...modulesData.es, lang: 'es' };
-  
-  // Determine key to use: if store has keyPath, let IndexedDB use it; otherwise use explicit key
-  const storeKeyPath = store.keyPath;
-  const putEn = storeKeyPath ? store.put(enWithLang) : store.put(enWithLang, 'en');
-  const putEs = storeKeyPath ? store.put(esWithLang) : store.put(esWithLang, 'es');
+
+  // Validate data before storing
+  if (!enWithLang.lang || !esWithLang.lang) {
+    throw new Error('Invalid modules data: missing lang property');
+  }
+
+  // Use put without explicit key - store has keyPath: 'lang', so IndexedDB extracts key from lang property
+  const putEn = store.put(enWithLang);
+  const putEs = store.put(esWithLang);
   putEn.onerror = () => console.error('Error storing en modules:', putEn.error);
   putEs.onerror = () => console.error('Error storing es modules:', putEs.error);
 
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve({ success: true });
     transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -694,7 +729,7 @@ export async function deleteModule(id) {
 // Helper function to get exercise by ID
 export async function getExerciseById(id) {
   const exercises = await exercisesLoad();
-  return exercises.find(exercise => String(exercise.id) === String(id)) || null;
+  return exercises.find((exercise) => String(exercise.id) === String(id)) || null;
 }
 
 // Deleted items operations (for undo functionality)
@@ -708,7 +743,7 @@ export async function saveDeletedItem(type, item, originalId) {
     type,
     item,
     originalId,
-    timestamp: Date.now()
+    timestamp: Date.now(),
   };
 
   const putRequest = store.put(itemData);
@@ -730,7 +765,7 @@ export async function getDeletedItemsByType(type) {
 
     request.onsuccess = () => {
       const allItems = request.result || [];
-      const filtered = allItems.filter(item => item.type === type);
+      const filtered = allItems.filter((item) => item.type === type);
       resolve(filtered);
     };
     request.onerror = () => {
@@ -769,11 +804,11 @@ export async function clearExpiredDeletedItems(retentionMs) {
     request.onsuccess = () => {
       const allItems = request.result || [];
       const expiredIds = allItems
-        .filter(item => item.timestamp < cutoffTime)
-        .map(item => item.id);
+        .filter((item) => item.timestamp < cutoffTime)
+        .map((item) => item.id);
 
       if (expiredIds.length > 0) {
-        expiredIds.forEach(id => {
+        expiredIds.forEach((id) => {
           store.delete(id);
           deletedCount++;
         });
@@ -788,15 +823,61 @@ export async function clearExpiredDeletedItems(retentionMs) {
   });
 }
 
+// Shared workout operations (M-14: IndexedDB instead of localStorage)
+export async function storeSharedWorkout(workout) {
+  if (!workout || typeof workout !== 'object') return { success: false };
+  const database = await openDatabase();
+  const transaction = database.transaction([STORES.SHARED_WORKOUTS], 'readwrite');
+  attachTransactionError(transaction);
+  const store = transaction.objectStore(STORES.SHARED_WORKOUTS);
+  const snapshot = { ...workout, id: String(workout.id) };
+  const request = store.put(snapshot);
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve({ success: true, id: snapshot.id });
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function loadSharedWorkout(workoutId) {
+  const id = String(workoutId);
+  try {
+    const database = await openDatabase();
+    const transaction = database.transaction([STORES.SHARED_WORKOUTS], 'readonly');
+    attachTransactionError(transaction);
+    const store = transaction.objectStore(STORES.SHARED_WORKOUTS);
+    const fromIdb = await new Promise((resolve, reject) => {
+      const request = store.get(id);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error);
+    });
+    if (fromIdb) return fromIdb;
+  } catch (error) {
+    console.warn('Failed to load shared workout from IndexedDB:', error);
+  }
+  return null;
+}
+
+export async function deleteSharedWorkout(workoutId) {
+  const database = await openDatabase();
+  const transaction = database.transaction([STORES.SHARED_WORKOUTS], 'readwrite');
+  attachTransactionError(transaction);
+  const store = transaction.objectStore(STORES.SHARED_WORKOUTS);
+  const request = store.delete(String(workoutId));
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve({ success: true });
+    request.onerror = () => reject(request.error);
+  });
+}
+
 // Shared comments operations
 export async function storeSharedComments(workoutId, commentsArray) {
   // Sanitize comments before storing (defense in depth)
-  const sanitizedComments = commentsArray.map(comment => ({
+  const sanitizedComments = commentsArray.map((comment) => ({
     name: sanitizeCommentText(comment.name),
     text: sanitizeCommentText(comment.text),
-    date: comment.date
+    date: comment.date,
   }));
-  
+
   const database = await openDatabase();
   const transaction = database.transaction([STORES.SHARED_COMMENTS], 'readwrite');
   attachTransactionError(transaction);

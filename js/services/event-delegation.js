@@ -6,7 +6,6 @@
 
 import { getState, updateState } from './state.js';
 import { saveForUndo } from './undo-service.js';
-import { ModuleStore } from './modules-service.js';
 import { show } from './toast-service.js';
 import { showConfirmation as showConfirmationModal } from './confirmation-modal.js';
 import { formatWorkoutSummary } from '../utils/workout-summary.js';
@@ -321,18 +320,11 @@ function handleProfileClick(e) {
 }
 
 /**
- * Handle module admin clicks
+ * Handle module admin clicks.
+ * Module deletion is owned by module-admin-view.js (with undo support) so
+ * there is no duplicate handler here.
  */
-function handleModuleClick(e) {
-  // Confirm delete module
-  const confirmDeleteBtn = e.target.closest('[data-confirm-delete]');
-  if (confirmDeleteBtn) {
-    e.preventDefault();
-    const editId = confirmDeleteBtn.dataset.editId;
-    handleConfirmDeleteModule(editId);
-    return;
-  }
-}
+function handleModuleClick() {}
 
 /**
  * Handle workout summary clicks
@@ -471,25 +463,6 @@ function handleDeleteWorkoutHistory(index) {
   });
 }
 
-function handleConfirmDeleteModule(editId) {
-  showConfirmationModal('Are you sure you want to delete this module?').then((confirmed) => {
-    if (!confirmed) return;
-    ModuleStore.delete(editId)
-      .then(() => {
-        const editingModule = window.currentEditingModule;
-        if (editingModule) {
-          saveForUndo('module', editingModule, editId);
-        }
-        show('Module deleted successfully!', 'success');
-        window.location.hash = '#skill-modules';
-      })
-      .catch((error) => {
-        console.error('Error deleting module:', error);
-        show('Error deleting module: ' + error.message, 'error');
-      });
-  });
-}
-
 function handleShareWorkout() {
   const state = getState();
   const history = state.history || [];
@@ -568,14 +541,8 @@ function handleBodyMetricsSubmit(form) {
       show(bodyFatValidation.error, 'error');
       return;
     }
-    if (
-      bodyFat < BODY_FAT_MIN ||
-      bodyFat > BODY_FAT_MAX
-    ) {
-      show(
-        `Body fat percentage must be between ${BODY_FAT_MIN} and ${BODY_FAT_MAX}`,
-        'error'
-      );
+    if (bodyFat < BODY_FAT_MIN || bodyFat > BODY_FAT_MAX) {
+      show(`Body fat percentage must be between ${BODY_FAT_MIN} and ${BODY_FAT_MAX}`, 'error');
       return;
     }
   }

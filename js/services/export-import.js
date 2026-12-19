@@ -1,13 +1,13 @@
 // Export/Import Service - JSON backup and restore functionality
-import { 
-  loadWorkouts, 
+import {
+  loadWorkouts,
   storeWorkouts,
   deleteWorkout,
   routinesLoad,
   storeRoutines,
   modulesLoad,
   storeModules,
-  getDatabaseSize
+  getDatabaseSize,
 } from './database.js';
 import { saveModules } from './modules-service.js';
 
@@ -26,16 +26,16 @@ const DATA_SCHEMA = {
     version: {
       type: 'string',
       required: true,
-      allowedValues: ['1.0']
+      allowedValues: ['1.0'],
     },
     exportedAt: {
       type: 'string',
       required: true,
-      format: 'iso-date'
+      format: 'iso-date',
     },
     appVersion: {
       type: 'string',
-      required: false
+      required: false,
     },
     workouts: {
       type: 'array',
@@ -44,19 +44,19 @@ const DATA_SCHEMA = {
         id: { type: 'string|number', required: true },
         routine: { type: 'object', required: true },
         date: { type: 'string', required: true, format: 'iso-date' },
-        exercises: { 
-          type: 'array', 
+        exercises: {
+          type: 'array',
           required: true,
           itemSchema: {
             exerciseId: { type: 'string|number', required: true },
             exerciseName: { type: 'string', required: true },
             targetSets: { type: 'number', required: true, min: 1 },
             targetReps: { type: 'number', required: true, min: 0 },
-            actualReps: { type: 'array', required: false, itemSchema: { type: 'number' } }
-          }
+            actualReps: { type: 'array', required: false, itemSchema: { type: 'number' } },
+          },
         },
-        setHistory: { type: 'array', required: false }
-      }
+        setHistory: { type: 'array', required: false },
+      },
     },
     routines: {
       type: 'array',
@@ -66,8 +66,8 @@ const DATA_SCHEMA = {
         name: { type: 'string', required: true },
         exercises: { type: 'array', required: true },
         warmup: { type: 'object', required: false },
-        cooldown: { type: 'object', required: false }
-      }
+        cooldown: { type: 'object', required: false },
+      },
     },
     skillModules: {
       type: 'array',
@@ -78,10 +78,10 @@ const DATA_SCHEMA = {
         description: { type: 'string', required: true },
         difficulty: { type: 'string', required: true },
         category: { type: 'string', required: true },
-        exercises: { type: 'array', required: true }
-      }
-    }
-  }
+        exercises: { type: 'array', required: true },
+      },
+    },
+  },
 };
 
 /**
@@ -93,7 +93,7 @@ const DATA_SCHEMA = {
  */
 function validateSchema(data, schema, path = 'root') {
   const errors = [];
-  
+
   // Check required fields
   if (schema.required) {
     if (data === undefined || data === null) {
@@ -101,11 +101,11 @@ function validateSchema(data, schema, path = 'root') {
       return { success: false, errors };
     }
   }
-  
+
   // Type checking
   if (data !== undefined && data !== null && schema.type) {
     const actualType = Array.isArray(data) ? 'array' : typeof data;
-    
+
     if (schema.type.includes('|')) {
       // Multiple allowed types (e.g., 'string|number')
       const allowedTypes = schema.type.split('|');
@@ -120,7 +120,7 @@ function validateSchema(data, schema, path = 'root') {
       }
     }
   }
-  
+
   // Format validation (e.g., ISO date)
   if (schema.format === 'iso-date') {
     const dateRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
@@ -129,19 +129,21 @@ function validateSchema(data, schema, path = 'root') {
       return { success: false, errors };
     }
   }
-  
+
   // Allowed values check
   if (schema.allowedValues && !schema.allowedValues.includes(data)) {
-    errors.push(`${path}: Value '${data}' not in allowed list: [${schema.allowedValues.join(', ')}]`);
+    errors.push(
+      `${path}: Value '${data}' not in allowed list: [${schema.allowedValues.join(', ')}]`
+    );
     return { success: false, errors };
   }
-  
+
   // Min value check for numbers
   if (schema.type === 'number' && schema.min !== undefined && data < schema.min) {
     errors.push(`${path}: Value ${data} is less than minimum ${schema.min}`);
     return { success: false, errors };
   }
-  
+
   // Array item validation
   if (schema.type === 'array' && schema.itemSchema && Array.isArray(data)) {
     data.forEach((item, index) => {
@@ -152,7 +154,7 @@ function validateSchema(data, schema, path = 'root') {
       }
     });
   }
-  
+
   // Object field validation
   if (schema.type === 'object' && schema.fieldSchema && typeof data === 'object') {
     for (const [field, fieldSchema] of Object.entries(schema.fieldSchema)) {
@@ -164,7 +166,7 @@ function validateSchema(data, schema, path = 'root') {
       }
     }
   }
-  
+
   return { success: errors.length === 0, errors };
 }
 
@@ -175,7 +177,7 @@ function validateSchema(data, schema, path = 'root') {
  */
 function validateImportData(importData) {
   const validation = validateSchema(importData, DATA_SCHEMA);
-  
+
   // Additional custom validations
   if (validation.success) {
     // Check version compatibility
@@ -185,26 +187,26 @@ function validateImportData(importData) {
       );
       validation.success = false;
     }
-    
+
     // Validate workouts array is not empty if required
     if (importData.workouts && !Array.isArray(importData.workouts)) {
       validation.errors.push('workouts must be an array');
       validation.success = false;
     }
-    
+
     // Validate routines array if present
     if (importData.routines !== undefined && !Array.isArray(importData.routines)) {
       validation.errors.push('routines must be an array');
       validation.success = false;
     }
-    
+
     // Validate skillModules array if present
     if (importData.skillModules !== undefined && !Array.isArray(importData.skillModules)) {
       validation.errors.push('skillModules must be an array');
       validation.success = false;
     }
   }
-  
+
   return validation;
 }
 
@@ -217,7 +219,7 @@ export async function exportUserData() {
     const [workouts, routines, modules] = await Promise.all([
       loadWorkouts(),
       routinesLoad(),
-      modulesLoad()
+      modulesLoad(),
     ]);
 
     const exportData = {
@@ -226,7 +228,7 @@ export async function exportUserData() {
       appVersion: 'Calisthenics Mastery v1.0',
       workouts: workouts,
       routines: routines,
-      skillModules: modules.modules || []
+      skillModules: modules.modules || [],
     };
 
     return JSON.stringify(exportData, null, 2);
@@ -242,13 +244,11 @@ export async function exportUserData() {
  */
 export async function importUserData(jsonData) {
   try {
-    const importData = typeof jsonData === 'string' 
-      ? JSON.parse(jsonData) 
-      : jsonData;
+    const importData = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
 
     // Validate import data against schema
     const validation = validateImportData(importData);
-    
+
     if (!validation.success) {
       const errorMsg = validation.errors.join('\n');
       console.error('Import validation failed:', validation.errors);
@@ -256,7 +256,7 @@ export async function importUserData(jsonData) {
         success: false,
         error: 'Invalid import file: ' + errorMsg,
         validationErrors: validation.errors,
-        stats: null
+        stats: null,
       };
     }
 
@@ -264,12 +264,12 @@ export async function importUserData(jsonData) {
       workouts: { imported: 0, skipped: 0 },
       routines: { imported: 0, skipped: 0 },
       skillModules: { imported: 0, skipped: 0 },
-      errors: []
+      errors: [],
     };
 
     // Import workouts (avoid duplicate IDs), batched in one IDB transaction
     const existingWorkouts = (await loadWorkouts()) || [];
-    const existingWorkoutIds = new Set(existingWorkouts.map(w => w.id));
+    const existingWorkoutIds = new Set(existingWorkouts.map((w) => w.id));
 
     const workoutsToImport = [];
     for (const workout of importData.workouts) {
@@ -294,8 +294,8 @@ export async function importUserData(jsonData) {
     // Import routines
     if (importData.routines && Array.isArray(importData.routines)) {
       const existingRoutines = (await routinesLoad()) || [];
-      const existingRoutinesIds = new Set(existingRoutines.map(p => String(p.id)));
-      
+      const existingRoutinesIds = new Set(existingRoutines.map((p) => String(p.id)));
+
       const routinesToImport = [];
       for (const routine of importData.routines) {
         if (existingRoutinesIds.has(String(routine.id))) {
@@ -304,7 +304,7 @@ export async function importUserData(jsonData) {
           routinesToImport.push(routine);
         }
       }
-      
+
       if (routinesToImport.length > 0) {
         try {
           await storeRoutines([...existingRoutines, ...routinesToImport]);
@@ -321,9 +321,9 @@ export async function importUserData(jsonData) {
     if (importData.skillModules && Array.isArray(importData.skillModules)) {
       const existingModulesData = await modulesLoad();
       const existingModuleIds = new Set(
-        (existingModulesData?.modules || []).map(m => String(m.id))
+        (existingModulesData?.modules || []).map((m) => String(m.id))
       );
-      
+
       const modulesToImport = [];
       for (const module of importData.skillModules) {
         if (existingModuleIds.has(String(module.id))) {
@@ -332,10 +332,10 @@ export async function importUserData(jsonData) {
           modulesToImport.push(module);
         }
       }
-      
+
       if (modulesToImport.length > 0) {
         try {
-          const modules = (existingModulesData?.modules || []);
+          const modules = existingModulesData?.modules || [];
           await saveModules([...modules, ...modulesToImport]);
           stats.skillModules.imported = modulesToImport.length;
         } catch (error) {
@@ -354,26 +354,26 @@ export async function importUserData(jsonData) {
 
     return {
       success: true,
-      stats: stats
+      stats: stats,
     };
   } catch (error) {
     console.error('Error importing data:', error);
-    
+
     // Check if it's a JSON parse error
     if (error instanceof SyntaxError) {
       return {
         success: false,
         error: 'Invalid JSON format: ' + error.message,
         validationErrors: [`JSON parse error: ${error.message}`],
-        stats: null
+        stats: null,
       };
     }
-    
+
     return {
       success: false,
       error: error.message || 'Failed to import data',
       validationErrors: [],
-      stats: null
+      stats: null,
     };
   }
 }
@@ -384,21 +384,21 @@ export async function importUserData(jsonData) {
 export async function downloadExport(filename = 'calisthenics-backup.json') {
   try {
     const jsonData = await exportUserData();
-    
+
     // Create blob and download link
     const blob = new Blob([jsonData], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    
+
     const link = document.createElement('a');
     link.href = url;
     link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
+
     // Clean up asynchronously — revoking synchronously can abort the download
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    
+
     return { success: true };
   } catch (error) {
     console.error('Error downloading export:', error);
@@ -417,7 +417,7 @@ export async function readImportFile(file) {
     }
 
     const reader = new FileReader();
-    
+
     reader.onload = (event) => {
       try {
         const jsonData = JSON.parse(event.target.result);
@@ -426,7 +426,7 @@ export async function readImportFile(file) {
         reject(new Error('Invalid JSON file'));
       }
     };
-    
+
     reader.onerror = () => reject(new Error('Failed to read file'));
     reader.readAsText(file);
   });
@@ -452,14 +452,14 @@ export async function getExportMetadata() {
   try {
     const jsonData = await exportUserData();
     const data = JSON.parse(jsonData);
-    
+
     return {
       version: data.version,
       exportedAt: data.exportedAt,
       workoutCount: data.workouts.length,
       programCount: data.routines.length,
       moduleCount: data.skillModules.length,
-      fileSize: new Blob([jsonData]).size
+      fileSize: new Blob([jsonData]).size,
     };
   } catch (error) {
     console.error('Error getting export metadata:', error);
@@ -493,8 +493,8 @@ export async function clearUserData() {
       deleted: {
         workouts: workouts.length,
         routines: routines.length,
-        modules: modules.length
-      }
+        modules: modules.length,
+      },
     };
   } catch (error) {
     console.error('Error clearing user data:', error);

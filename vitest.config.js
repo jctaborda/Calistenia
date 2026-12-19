@@ -10,16 +10,9 @@ export default {
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      exclude: [
-        'node_modules/',
-        'tests/',
-        'scripts/',
-        'server.js',
-        'sw.js',
-        '**/*.html'
-      ]
+      exclude: ['node_modules/', 'tests/', 'scripts/', 'server.js', 'sw.js', '**/*.html'],
     },
     testTimeout: 5000,
-    restoreMocks: true
-  }
+    restoreMocks: true,
+  },
 };

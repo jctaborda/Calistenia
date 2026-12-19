@@ -117,7 +117,7 @@ class InstallPromptService {
         return false;
       }
     } catch (err) {
-      console.error('[InstallPromptService] Error showing install prompt:', err);
+      logger.error('[InstallPromptService] Error showing install prompt:', err);
       return false;
     }
   }
@@ -127,9 +127,11 @@ class InstallPromptService {
    */
   promptUser() {
     // Dispatch event that views can listen to
-    document.dispatchEvent(new CustomEvent('pwaInstallPrompt', {
-      detail: { message: 'Install Calisthenics Mastery for offline access!' }
-    }));
+    document.dispatchEvent(
+      new CustomEvent('pwaInstallPrompt', {
+        detail: { message: 'Install Calisthenics Mastery for offline access!' },
+      })
+    );
   }
 
   /**
@@ -139,6 +141,14 @@ class InstallPromptService {
     return new Promise((resolve) => {
       // Set a timeout in case user never responds
       const timeout = setTimeout(() => {
+        // Clear pending state and hide the banner so UI matches the result
+        this.installChoiceResolver = null;
+        this.installTimeout = null;
+        const banner = document.getElementById('install-banner');
+        if (banner) {
+          banner.classList.remove('visible');
+          banner.remove();
+        }
         resolve('dismissed');
       }, 30000); // 30 second timeout
 
@@ -166,16 +176,18 @@ class InstallPromptService {
   trackInstall() {
     const installData = {
       timestamp: Date.now(),
-      platform: navigator.platform,
+      platform: navigator.userAgentData?.platform || navigator.platform || 'unknown',
       userAgent: navigator.userAgent,
-      url: window.location.href
+      url: window.location.href,
     };
     localStorage.setItem(INSTALL_EVENT_STORAGE_KEY, JSON.stringify(installData));
-    
+
     // Dispatch analytics event
-    document.dispatchEvent(new CustomEvent('pwaInstallTrack', {
-      detail: installData
-    }));
+    document.dispatchEvent(
+      new CustomEvent('pwaInstallTrack', {
+        detail: installData,
+      })
+    );
   }
 
   /**
@@ -192,7 +204,9 @@ class InstallPromptService {
       installShown,
       installEvent: installEvent ? JSON.parse(installEvent) : null,
       installed,
-      conversionRate: installEvent ? (installShown ? (1 / installShown * 100).toFixed(2) : 0) + '%' : '0%'
+      conversionRate: installEvent
+        ? (installShown ? ((1 / installShown) * 100).toFixed(2) : 0) + '%'
+        : '0%',
     };
   }
 
@@ -200,8 +214,10 @@ class InstallPromptService {
    * Check if app is installed (standalone mode)
    */
   isAppInstalled() {
-    return window.matchMedia('(display-mode: standalone)').matches ||
-           window.navigator.standalone === true;
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true
+    );
   }
 
   /**

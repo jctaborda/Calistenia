@@ -12,19 +12,19 @@ import { routineHasAIExercises } from '../services/ai-config-service.js';
 
 export async function renderRoutineDetailsView(type, id) {
   const main = document.getElementById('app');
-  
+
   // Get state values (these are synchronous but data must be loaded first)
   const state = getState();
   const routines = state.routines || [];
   const muscles = state.muscles || [];
   const exercises = state.exercises || [];
   const categories = state.categories || [];
-  
+
   let routine;
   if (type === 'routine') {
-    routine = routines.find(p => String(p.id) === String(id));
+    routine = routines.find((p) => String(p.id) === String(id));
   }
-  
+
   if (!routine) {
     window.location.hash = '#routines';
     return;
@@ -32,23 +32,24 @@ export async function renderRoutineDetailsView(type, id) {
 
   // Check if routine has any exercises with AI form tracking support
   const hasAISupport = routineHasAIExercises(routine, exercises);
-  
+
   // Helper function to safely find exercise by ID
   function findExerciseById(exerciseId) {
-    return exercises.find(e => String(e.id) === String(exerciseId));
+    return exercises.find((e) => String(e.id) === String(exerciseId));
   }
-  
+
   // Render exercise list helper
   function renderExerciseList(exercisesArray, sectionName) {
     if (!exercisesArray || exercisesArray.length === 0) {
       return '';
     }
-    
-    const sectionItems = exercisesArray.map(ex => {
-      const exercise = findExerciseById(ex.exerciseId);
-      const difficultyClass = getDifficultyClass(ex.exerciseId, exercises);
-      
-      return `
+
+    const sectionItems = exercisesArray
+      .map((ex) => {
+        const exercise = findExerciseById(ex.exerciseId);
+        const difficultyClass = getDifficultyClass(ex.exerciseId, exercises);
+
+        return `
         <li class="exercise-item ${difficultyClass}">
           <div class="exercise-info">
             <strong>${escapeHtml(exercise ? exercise.name : t('routine_details.unknown_exercise') + ex.exerciseId + ')')}</strong>
@@ -58,8 +59,9 @@ export async function renderRoutineDetailsView(type, id) {
           </div>
         </li>
       `;
-    }).join('');
-    
+      })
+      .join('');
+
     return `
       <div class="exercise-list-section">
         <h3 class="section-title">${sectionName}</h3>
@@ -69,33 +71,39 @@ export async function renderRoutineDetailsView(type, id) {
       </div>
     `;
   }
-  
+
   // Generate muscle images helper
   function generateMuscleImages(exercisesArray, muscleData, isSecondary, isFront) {
     if (!exercisesArray || exercisesArray.length === 0) {
       return '';
     }
-    
-    return exercisesArray.map(ex => {
-      const fullExercise = findExerciseById(ex.exerciseId);
-      if (!fullExercise) {
-        return '';
-      }
-      
-      const muscleIds = isSecondary ? fullExercise.muscles_secondary : fullExercise.muscles;
-      
-      return muscleIds.map(muscleId => {
-        const muscle = muscleData.find(m => m.id === muscleId);
-        if (muscle && muscle.is_front === isFront) {
-          const folder = isSecondary ? 'secondary' : 'main';
-          return `<img src="assets/images/muscles/${folder}/muscle-${muscleId}.svg" alt="${t('routine_details.muscle_alt', { id: muscleId })}" class="muscle-layer" loading="lazy" />`;
+
+    return exercisesArray
+      .map((ex) => {
+        const fullExercise = findExerciseById(ex.exerciseId);
+        if (!fullExercise) {
+          return '';
         }
-        return '';
-      }).join('');
-    }).join('');
+
+        const muscleIds = isSecondary ? fullExercise.muscles_secondary : fullExercise.muscles;
+
+        return muscleIds
+          .map((muscleId) => {
+            const muscle = muscleData.find((m) => m.id === muscleId);
+            if (muscle && muscle.is_front === isFront) {
+              const folder = isSecondary ? 'secondary' : 'main';
+              return `<img src="assets/images/muscles/${folder}/muscle-${muscleId}.svg" alt="${t('routine_details.muscle_alt', { id: muscleId })}" class="muscle-layer" loading="lazy" />`;
+            }
+            return '';
+          })
+          .join('');
+      })
+      .join('');
   }
-  
-  main.innerHTML = renderHeader() + `
+
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
       <div class="routine-header">
         <button class="back-button" data-nav="#routines">
@@ -121,18 +129,19 @@ export async function renderRoutineDetailsView(type, id) {
         ${routine.difficulty ? `<span class="difficulty-badge difficulty-${routine.difficulty.toLowerCase()}">${routine.difficulty}</span>` : ''}
         ${routine.description ? `<p class="routine-desc">${escapeHtml(routine.description)}</p>` : ''}
         <div class="routine-meta">
-          ${routine.category ? `<span class="routine-meta-item">📁 ${categories.find(c => String(c.id) === String(routine.category))?.name || routine.category}</span>` : ''}
+          ${routine.category ? `<span class="routine-meta-item">📁 ${categories.find((c) => String(c.id) === String(routine.category))?.name || routine.category}</span>` : ''}
           ${routine.duration ? `<span class="routine-meta-item">⏱ ${t('routine_details.duration_min', { minutes: routine.duration })}</span>` : ''}
         </div>
         ${renderExerciseList(routine.warmup, t('routine_details.warmup'))}
         
         <h3 class="section-title">${t('routine_details.exercises_section')}</h3>
         <ul class="exercise-list">
-          ${(routine.exercises || []).map(ex => {
-            const exercise = findExerciseById(ex.exerciseId);
-            const exerciseDifficultyClass = getDifficultyClass(ex.exerciseId, exercises);
-            
-            return `
+          ${(routine.exercises || [])
+            .map((ex) => {
+              const exercise = findExerciseById(ex.exerciseId);
+              const exerciseDifficultyClass = getDifficultyClass(ex.exerciseId, exercises);
+
+              return `
               <li class="exercise-item ${exerciseDifficultyClass}">
                 <div class="exercise-info">
                   <strong>${escapeHtml(exercise ? exercise.name : t('routine_details.unknown_exercise') + ex.exerciseId + ')')}</strong>
@@ -142,18 +151,23 @@ export async function renderRoutineDetailsView(type, id) {
                 </div>
               </li>
             `;
-          }).join('')}
+            })
+            .join('')}
         </ul>
         
         ${renderExerciseList(routine.cooldown, t('routine_details.cooldown'))}
         
         <div class="start-routine-container">
-          ${hasAISupport ? `
+          ${
+            hasAISupport
+              ? `
           <label class="ai-mode-toggle">
             <input type="checkbox" id="ai-mode-checkbox">
             <span class="ai-mode-toggle-label">${t('ai_mode')}</span>
           </label>
-          ` : ''}
+          `
+              : ''
+          }
           <button class="btn" id="start-routine-btn" data-type="${type}" data-id="${id}">
             ${t('routine_details.start')}
           </button>
@@ -179,7 +193,7 @@ export async function renderRoutineDetailsView(type, id) {
       </div>
     </div>
   `;
-  
+
   // Edit button handler
   const editBtn = main.querySelector('#edit-routine-btn');
   if (editBtn) {
@@ -196,58 +210,61 @@ export async function renderRoutineDetailsView(type, id) {
             description: routine.description || '',
             category: routine.category || '',
             difficulty: routine.difficulty || '',
-            duration: routine.duration || 30
-          }
-        } 
+            duration: routine.duration || 30,
+          },
+        },
       });
       window.location.hash = '#builder';
     };
     editBtn.addEventListener('click', handler);
     main._handleEditRoutine = handler;
   }
-  
+
   // Copy routine button handler
   const copyBtn = main.querySelector('#copy-routine-btn');
   if (copyBtn) {
     const handler = () => {
       // Build routine text
-       let routineText = `*${routine.name}*\n\n`;
-      
-       if (routine.warmup && routine.warmup.length > 0) {
-             routineText += `*${t('routine_details.warmup')}*\n`;
-             routine.warmup.forEach(ex => {
-               const exercise = findExerciseById(ex.exerciseId);
-               routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
-             });
-             routineText += '\n';
-           }
-      
-           routineText += `*${t('routine_details.exercises_section')}*\n`;
-           routine.exercises.forEach(ex => {
-             const exercise = findExerciseById(ex.exerciseId);
-             routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
-           });
-      
-           if (routine.cooldown && routine.cooldown.length > 0) {
-             routineText += `\n*${t('routine_details.cooldown')}*\n`;
-             routine.cooldown.forEach(ex => {
-               const exercise = findExerciseById(ex.exerciseId);
-               routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
-             });
-           }
-      
-      // Copy to clipboard
-      navigator.clipboard.writeText(routineText).then(() => {
-        show(t('routine_details.routine_copy_clipboard'), 'success');
-      }).catch(err => {
-        console.error('Failed to copy:', err);
-        show(t('routine_details.routine_copy_failed'), 'error');
+      let routineText = `*${routine.name}*\n\n`;
+
+      if (routine.warmup && routine.warmup.length > 0) {
+        routineText += `*${t('routine_details.warmup')}*\n`;
+        routine.warmup.forEach((ex) => {
+          const exercise = findExerciseById(ex.exerciseId);
+          routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
+        });
+        routineText += '\n';
+      }
+
+      routineText += `*${t('routine_details.exercises_section')}*\n`;
+      routine.exercises.forEach((ex) => {
+        const exercise = findExerciseById(ex.exerciseId);
+        routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
       });
+
+      if (routine.cooldown && routine.cooldown.length > 0) {
+        routineText += `\n*${t('routine_details.cooldown')}*\n`;
+        routine.cooldown.forEach((ex) => {
+          const exercise = findExerciseById(ex.exerciseId);
+          routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
+        });
+      }
+
+      // Copy to clipboard
+      navigator.clipboard
+        .writeText(routineText)
+        .then(() => {
+          show(t('routine_details.routine_copy_clipboard'), 'success');
+        })
+        .catch((err) => {
+          console.error('Failed to copy:', err);
+          show(t('routine_details.routine_copy_failed'), 'error');
+        });
     };
     copyBtn.addEventListener('click', handler);
     main._handleCopyRoutine = handler;
   }
-  
+
   // Generate warm-up button handler
   const generateWarmUpBtn = main.querySelector('#generate-warmup-btn');
   if (generateWarmUpBtn) {
@@ -257,51 +274,51 @@ export async function renderRoutineDetailsView(type, id) {
         generateWarmUpBtn.disabled = true;
         generateWarmUpBtn.textContent = t('common.loading');
         document.body.insertAdjacentHTML('beforeend', renderSpinner());
-        
+
         // Generate warm-up based on muscles targeted
         const generatedWarmUp = warmUpGeneratorService.generateWarmUp(routine, exercises, muscles);
-        
+
         // Hide spinner before showing confirmation dialog
         hideSpinner();
-        
+
         if (generatedWarmUp.length === 0) {
           show(t('routine_details.warmup_failed'), 'warning');
           generateWarmUpBtn.disabled = false;
           generateWarmUpBtn.textContent = t('routine_details.generate_warmup');
           return;
         }
-        
+
         const duration = warmUpGeneratorService.getWarmUpDuration(generatedWarmUp);
         const confirmed = await showConfirmation(
           `${t('routine_details.warmup_confirm')}\n\n` +
-          `${t('routine_details.warmup_confirm_duration', { duration })}\n` +
-          `${t('routine_details.warmup_confirm_exercises', { names: generatedWarmUp.map(w => w.name).join(', ') })}`
+            `${t('routine_details.warmup_confirm_duration', { duration })}\n` +
+            `${t('routine_details.warmup_confirm_exercises', { names: generatedWarmUp.map((w) => w.name).join(', ') })}`
         );
-        
+
         if (!confirmed) {
           generateWarmUpBtn.disabled = false;
           generateWarmUpBtn.textContent = t('routine_details.generate_warmup');
           hideSpinner();
           return;
         }
-        
+
         // Update routine with new warm-up
         const updatedRoutine = {
           ...routine,
-          warmup: generatedWarmUp
+          warmup: generatedWarmUp,
         };
-        
+
         // Save to IndexedDB
-        const allRoutines = await import('../services/database.js').then(db => db.routinesLoad());
-        const updatedRoutines = allRoutines.map(r => 
+        const allRoutines = await import('../services/database.js').then((db) => db.routinesLoad());
+        const updatedRoutines = allRoutines.map((r) =>
           String(r.id) === String(id) ? updatedRoutine : r
         );
-        
-        await import('../services/database.js').then(db => db.storeRoutines(updatedRoutines));
+
+        await import('../services/database.js').then((db) => db.storeRoutines(updatedRoutines));
         updateState({ routines: updatedRoutines });
-        
+
         show(t('routine_details.warmup_success', { duration }), 'success');
-        
+
         // Re-render to show new warm-up
         await renderRoutineDetailsView(type, id);
       } catch (error) {
@@ -318,31 +335,39 @@ export async function renderRoutineDetailsView(type, id) {
     generateWarmUpBtn.addEventListener('click', handler);
     main._handleGenerateWarmUp = handler;
   }
-  
+
   // Delete routine button handler
   const deleteBtn = main.querySelector('#delete-routine-btn');
   if (deleteBtn) {
     const handler = async () => {
-      const confirmed = await showConfirmation(t('routine_details.delete_confirm') + '"' + routine.name + '"? ' + t('routine_details.delete_action'));
+      const confirmed = await showConfirmation(
+        t('routine_details.delete_confirm') +
+          '"' +
+          routine.name +
+          '"? ' +
+          t('routine_details.delete_action')
+      );
       if (confirmed) {
         try {
           // Show loading state
           deleteBtn.disabled = true;
           deleteBtn.textContent = t('common.loading');
           document.body.insertAdjacentHTML('beforeend', renderSpinner());
-          
+
           // Load routines from IndexedDB
-          const allRoutines = await import('../services/database.js').then(db => db.routinesLoad());
-          
+          const allRoutines = await import('../services/database.js').then((db) =>
+            db.routinesLoad()
+          );
+
           // Filter out the routine to delete
-          const remainingRoutines = allRoutines.filter(r => String(r.id) !== String(id));
-          
+          const remainingRoutines = allRoutines.filter((r) => String(r.id) !== String(id));
+
           // Save back to IndexedDB
-          await import('../services/database.js').then(db => db.storeRoutines(remainingRoutines));
-          
+          await import('../services/database.js').then((db) => db.storeRoutines(remainingRoutines));
+
           // Update state with correct property name
           updateState({ routines: remainingRoutines });
-          
+
           show(t('routine_details.delete_success'), 'success');
           window.location.hash = '#routines';
         } catch (error) {
@@ -358,7 +383,7 @@ export async function renderRoutineDetailsView(type, id) {
     deleteBtn.addEventListener('click', handler);
     main._handleDeleteRoutine = handler;
   }
-  
+
   // Start button handler - start workout directly (manual mode only)
   const startBtn = main.querySelector('#start-routine-btn');
   if (startBtn) {
@@ -403,11 +428,11 @@ export async function renderRoutineDetailsView(type, id) {
 function handleStartRoutine(type, id, aiMode = false) {
   let routine;
   const state = getState();
-  
+
   if (type === 'routine') {
-    routine = state.routines.find(p => String(p.id) === String(id));
+    routine = state.routines.find((p) => String(p.id) === String(id));
   }
-  
+
   if (routine) {
     updateState({
       activeWorkout: {
@@ -416,15 +441,17 @@ function handleStartRoutine(type, id, aiMode = false) {
         currentExerciseIndex: 0,
         currentSetIndex: 0,
         workoutMode: 'manual',
-        aiMode: aiMode
-      }
+        aiMode: aiMode,
+      },
     });
-    
+
     // Dispatch routine started event for install prompt tracking
-    document.dispatchEvent(new CustomEvent('routineStarted', {
-      detail: { routineId: routine.id, routineName: routine.name }
-    }));
-    
+    document.dispatchEvent(
+      new CustomEvent('routineStarted', {
+        detail: { routineId: routine.id, routineName: routine.name },
+      })
+    );
+
     window.location.hash = '#active-workout';
   }
 }

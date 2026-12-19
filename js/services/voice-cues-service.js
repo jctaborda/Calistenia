@@ -6,8 +6,9 @@ import { getLocale, t } from '../i18n.js';
 import { getState } from './state.js';
 
 export class VoiceCuesService {
-  constructor(synth = null) {
+  constructor(synth = undefined) {
     // Accept speechSynthesis as dependency for testability, or use global
+    // (undefined => lazily resolve window.speechSynthesis; null => explicitly none)
     this._synth = synth;
     this.isInitialized = false;
     this.isSpeaking = false;
@@ -40,7 +41,7 @@ export class VoiceCuesService {
   initialize() {
     // Check if synth is available
     if (!this.synth) {
-      console.warn('Web Speech API not supported in this browser');
+      this.isInitialized = false;
       return false;
     }
 
@@ -65,12 +66,17 @@ export class VoiceCuesService {
    * Load available voices (may be async in some browsers)
    */
   loadVoices() {
-    if (this.synth.onvoiceschanged !== undefined) {
-      this.synth.onvoiceschanged = () => {
-        this.voices = this.synth.getVoices();
+    const synth = this.synth;
+    if (!synth) {
+      this.voices = [];
+      return;
+    }
+    if (synth.onvoiceschanged !== undefined) {
+      synth.onvoiceschanged = () => {
+        this.voices = synth.getVoices?.() || [];
       };
     }
-    this.voices = this.synth.getVoices();
+    this.voices = synth.getVoices?.() || [];
   }
 
   /**
@@ -109,15 +115,24 @@ export class VoiceCuesService {
       return;
     }
 
-    if (!this.isInitialized) {
-      this.initialize();
+    if (!this.isInitialized && !this.initialize()) {
+      return;
+    }
+
+    // Guard: speech synthesis may have become unavailable since init
+    const synth = this.synth;
+    if (!synth) {
+      return;
     }
 
     // Cancel any ongoing speech
-    this.synth.cancel();
+    synth.cancel();
 
+    if (typeof SpeechSynthesisUtterance === 'undefined') {
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(text);
-    
+
     // Set voice properties
     utterance.rate = this.voiceRate;
     utterance.pitch = this.voicePitch;
@@ -127,7 +142,10 @@ export class VoiceCuesService {
     const locale = getLocale();
     const langPrefix = locale === 'es' ? 'es' : 'en';
     utterance.lang = locale === 'es' ? 'es-ES' : 'en-US';
-    const localeVoice = this.voices.find(v => v.lang.startsWith(langPrefix));
+    const voices = Array.isArray(this.voices) ? this.voices : [];
+    const localeVoice = voices.find(
+      (v) => v && typeof v.lang === 'string' && v.lang.startsWith(langPrefix)
+    );
     if (localeVoice) {
       utterance.voice = localeVoice;
     }
@@ -149,7 +167,7 @@ export class VoiceCuesService {
       if (options.onError) options.onError(event);
     };
 
-    this.synth.speak(utterance);
+    synth.speak(utterance);
   }
 
   /**
@@ -167,7 +185,8 @@ export class VoiceCuesService {
    * @returns {boolean}
    */
   isCurrentlySpeaking() {
-    return this.isSpeaking && this.synth.speaking;
+    const synth = this.synth;
+    return Boolean(this.isSpeaking && synth && synth.speaking);
   }
 
   /**

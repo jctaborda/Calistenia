@@ -50,7 +50,7 @@ export function showInstallBanner() {
   const banner = document.createElement('div');
   banner.innerHTML = renderInstallBanner();
   const bannerEl = banner.firstElementChild;
-  
+
   // Add to body
   document.body.appendChild(bannerEl);
 

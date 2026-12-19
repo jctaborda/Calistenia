@@ -10,20 +10,21 @@ import { saveForUndo } from '../services/undo-service.js';
 import { show } from '../services/toast-service.js';
 import { showConfirmation } from '../services/confirmation-modal.js';
 import { escapeHtml } from '../utils/html-helpers.js';
+import { logger } from '../utils/logger.js';
 
 export async function renderModuleAdminView(editId = null) {
   const main = document.getElementById('app');
   const state = getState();
   const exercises = state.exercises || [];
   const categories = state.categories || [];
-  
+
   // Remove any existing event listeners to prevent duplicates (memory leak fix)
   if (main.dataset.moduleAdminViewListener === 'true') {
     // Remove all event listeners
     main.removeEventListener('change', main._handleModuleAdminChange);
     main.removeEventListener('click', main._handleModuleAdminClick);
     main.removeEventListener('submit', main._handleModuleAdminSubmit);
-    
+
     // Remove drag events from selected list
     const selectedList = main.querySelector('#selected-exercises-list');
     if (selectedList) {
@@ -33,13 +34,13 @@ export async function renderModuleAdminView(editId = null) {
       selectedList.removeEventListener('dragleave', main._handleDragLeave);
       selectedList.removeEventListener('drop', main._handleDrop);
     }
-    
+
     // Remove search input listener
     const searchInput = main.querySelector('#exercise-search');
     if (searchInput && searchInput._handleSearchInput) {
       searchInput.removeEventListener('input', searchInput._handleSearchInput);
     }
-    
+
     delete main.dataset.moduleAdminViewListener;
     delete main._handleModuleAdminChange;
     delete main._handleModuleAdminClick;
@@ -50,7 +51,7 @@ export async function renderModuleAdminView(editId = null) {
     delete main._handleDragLeave;
     delete main._handleDrop;
   }
-  
+
   // Load existing module if editing
   let editingModule = null;
   if (editId) {
@@ -62,34 +63,39 @@ export async function renderModuleAdminView(editId = null) {
         return;
       }
     } catch (error) {
-      console.error('Error loading module:', error);
+      logger.error('Error loading module:', error);
       show(t('module_admin.load_error') + error.message, 'error');
       return;
     }
   }
-  
+
   // Initialize form values
   const formData = {
     name: editingModule?.name || '',
     description: editingModule?.description || '',
     difficulty: editingModule?.difficulty || 'beginner',
     category: editingModule?.category || '',
-    exercises: editingModule?.exercises || []
+    exercises: editingModule?.exercises || [],
   };
-  
+
   // Generate category options from state
-  const categoryOptions = categories.map(cat => 
-    `<option value="${escapeHtml(cat.name)}" ${formData.category === cat.name ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`
-  ).join('');
-  
+  const categoryOptions = categories
+    .map(
+      (cat) =>
+        `<option value="${escapeHtml(cat.name)}" ${formData.category === cat.name ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`
+    )
+    .join('');
+
   // Track selected exercise IDs
   let selectedExerciseIds = [...formData.exercises];
-  
+
   // ALWAYS render the list container, just hide/show based on selection
-  const selectedExercisesHTML = selectedExerciseIds.length > 0 
-    ? selectedExerciseIds.map(exId => {
-        const exercise = exercises.find(e => e.id === exId);
-        return `
+  const selectedExercisesHTML =
+    selectedExerciseIds.length > 0
+      ? selectedExerciseIds
+          .map((exId) => {
+            const exercise = exercises.find((e) => e.id === exId);
+            return `
           <div class="card margin-bottom-1 selected-exercise-item" data-ex-id="${exId}" draggable="true">
             <div class="flex-between">
               <div class="drag-handle">
@@ -105,10 +111,13 @@ export async function renderModuleAdminView(editId = null) {
             </div>
           </div>
         `;
-      }).join('')
-    : '<p class="text-center-muted p-2rem">' + t('module_admin.no_exercises_desc') + '</p>';
-  
-  main.innerHTML = renderHeader() + `
+          })
+          .join('')
+      : '<p class="text-center-muted p-2rem">' + t('module_admin.no_exercises_desc') + '</p>';
+
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
       <div class="flex-between mb-1rem">
         <button class="btn btn-secondary" data-nav="#skill-modules">
@@ -204,10 +213,13 @@ export async function renderModuleAdminView(editId = null) {
           </div>
           
           <div id="available-exercises-list" class="scrollable-mt">
-            ${exercises.map(exercise => {
-                       const isSelected = selectedExerciseIds.includes(exercise.id);
-                       const itemClass = isSelected ? 'card margin-bottom-1 exercise-item selected hidden' : 'card margin-bottom-1 exercise-item';
-                       return `
+            ${exercises
+              .map((exercise) => {
+                const isSelected = selectedExerciseIds.includes(exercise.id);
+                const itemClass = isSelected
+                  ? 'card margin-bottom-1 exercise-item selected hidden'
+                  : 'card margin-bottom-1 exercise-item';
+                return `
                          <div class="${itemClass}" \
                               data-ex-id="${exercise.id}">
               <label class="flex-between" style="cursor: pointer;">
@@ -224,7 +236,8 @@ export async function renderModuleAdminView(editId = null) {
               </label>
             </div>
           `;
-            }).join('')}
+              })
+              .join('')}
           </div>
         </div>
         
@@ -233,11 +246,15 @@ export async function renderModuleAdminView(editId = null) {
           <button type="submit" class="btn btn-primary flex-btn">
             ${editId ? t('module_admin.save') : t('module_admin.title_create')}
           </button>
-          ${editId ? `
+          ${
+            editId
+              ? `
             <button type="button" class="btn btn-danger" data-confirm-delete data-edit-id="${editId}">
               ${t('module_admin.delete_module')}
             </button>
-          ` : ''}
+          `
+              : ''
+          }
           <button type="button" class="btn btn-secondary" data-nav="#skill-modules">
             ${t('common.cancel')}
           </button>
@@ -245,54 +262,54 @@ export async function renderModuleAdminView(editId = null) {
       </form>
     </div>
   `;
-  
+
   // ==================== EVENT HANDLERS ====================
-  
+
   // Form submission handler
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    
+
     const name = main.querySelector('#module-name').value.trim();
     const description = main.querySelector('#module-description').value.trim();
     const difficulty = main.querySelector('#module-difficulty').value;
     const category = main.querySelector('#module-category').value.trim();
-    
+
     if (!name) {
       show(t('module_admin.enter_name'), 'error');
       main.querySelector('#module-name').focus();
       return;
     }
-    
+
     if (selectedExerciseIds.length === 0) {
       show(t('module_admin.select_exercise'), 'error');
       return;
     }
-    
+
     const moduleData = {
       id: editId || undefined, // Let service generate ID if not editing
       name,
       description,
       difficulty,
       category,
-      exercises: selectedExerciseIds
+      exercises: selectedExerciseIds,
     };
-    
+
     const submitBtn = main.querySelector('button[type="submit"]');
-    
+
     if (editId) {
       // Update existing module
       submitBtn.disabled = true;
       submitBtn.textContent = t('common.loading');
       document.body.insertAdjacentHTML('beforeend', renderSpinner());
-      
+
       ModuleStore.update(moduleData)
         .then(() => {
           // No undo needed for updates - only for deletions
           show(t('module_admin.updated'), 'success');
           window.location.hash = '#skill-modules';
         })
-        .catch(error => {
-          console.error('Error updating module:', error);
+        .catch((error) => {
+          logger.error('Error updating module:', error);
           show(t('module_admin.update_error') + error.message, 'error');
           submitBtn.disabled = false;
           submitBtn.textContent = editId ? t('module_admin.save') : t('module_admin.title_create');
@@ -305,14 +322,14 @@ export async function renderModuleAdminView(editId = null) {
       submitBtn.disabled = true;
       submitBtn.textContent = t('common.loading');
       document.body.insertAdjacentHTML('beforeend', renderSpinner());
-      
+
       ModuleStore.add(moduleData)
         .then(() => {
           show(t('module_admin.created'), 'success');
           window.location.hash = '#skill-modules';
         })
-        .catch(error => {
-          console.error('Error creating module:', error);
+        .catch((error) => {
+          logger.error('Error creating module:', error);
           show(t('module_admin.create_error') + error.message, 'error');
           submitBtn.disabled = false;
           submitBtn.textContent = editId ? t('module_admin.save') : t('module_admin.title_create');
@@ -322,16 +339,16 @@ export async function renderModuleAdminView(editId = null) {
         });
     }
   };
-  
+
   // Exercise search handler
   const handleExerciseSearch = (e) => {
     const searchTerm = e.target.value.toLowerCase().trim();
     const exerciseItems = main.querySelectorAll('.exercise-item');
-    
-    exerciseItems.forEach(item => {
+
+    exerciseItems.forEach((item) => {
       const exerciseName = item.querySelector('strong').textContent.toLowerCase();
       const exerciseDesc = item.querySelector('div:nth-child(2)')?.textContent.toLowerCase() || '';
-      
+
       if (exerciseName.includes(searchTerm) || exerciseDesc.includes(searchTerm)) {
         item.classList.remove('hidden');
       } else {
@@ -339,7 +356,7 @@ export async function renderModuleAdminView(editId = null) {
       }
     });
   };
-  
+
   // Change handler (checkboxes)
   const handleModuleAdminChange = (e) => {
     if (e.target.matches('input[type="checkbox"][data-ex-id]')) {
@@ -347,7 +364,7 @@ export async function renderModuleAdminView(editId = null) {
       toggleExerciseSelection(exId, e.target.checked);
     }
   };
-  
+
   // Click handler (delegated)
   const handleModuleAdminClick = (e) => {
     // Remove exercise button
@@ -355,13 +372,13 @@ export async function renderModuleAdminView(editId = null) {
       const exId = parseInt(e.target.dataset.exId);
       toggleExerciseSelection(exId, false);
     }
-    
+
     // Clear exercise selection button
     if (e.target.matches('[data-reset-exercises]')) {
       selectedExerciseIds = [];
       updateSelectedExercisesUI();
     }
-    
+
     // Delete module button
     if (e.target.matches('[data-confirm-delete]')) {
       const editIdBtn = e.target.dataset.editId;
@@ -371,30 +388,35 @@ export async function renderModuleAdminView(editId = null) {
           deleteBtn.disabled = true;
           deleteBtn.textContent = t('common.loading');
           document.body.insertAdjacentHTML('beforeend', renderSpinner());
-          
-          ModuleStore.delete(editIdBtn)
-            .then(() => {
+
+          (async () => {
+            try {
+              // Capture the full module before deleting so undo can restore it.
+              const moduleToDelete = editingModule || (await ModuleStore.getById(editIdBtn));
+              await ModuleStore.delete(editIdBtn);
+              if (moduleToDelete) {
+                await saveForUndo('module', moduleToDelete, editIdBtn);
+              }
               show(t('module_admin.deleted'), 'success');
               window.location.hash = '#skill-modules';
-            })
-            .catch(error => {
-              console.error('Error deleting module:', error);
+            } catch (error) {
+              logger.error('Error deleting module:', error);
               show(t('module_admin.delete_error') + error.message, 'error');
               deleteBtn.disabled = false;
               deleteBtn.textContent = t('module_admin.delete_module');
-            })
-            .finally(() => {
+            } finally {
               hideSpinner();
-            });
+            }
+          })();
         }
       });
     }
   };
-  
+
   // Drag-and-drop handlers
   let draggedItem = null;
   let draggedIndex = null;
-  
+
   const handleDragStart = (e) => {
     const item = e.target.closest('.selected-exercise-item');
     if (!item) return;
@@ -403,7 +425,7 @@ export async function renderModuleAdminView(editId = null) {
     item.style.opacity = '0.4';
     e.dataTransfer.effectAllowed = 'move';
   };
-  
+
   const handleDragEnd = (e) => {
     if (draggedItem) {
       draggedItem.style.opacity = '';
@@ -411,67 +433,67 @@ export async function renderModuleAdminView(editId = null) {
     draggedItem = null;
     draggedIndex = null;
     // Remove any visual drop indicators
-    main.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    main.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
   };
-  
+
   const handleDragOver = (e) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    
+
     const item = e.target.closest('.selected-exercise-item');
     if (!item || item === draggedItem) return;
-    
+
     // Remove drag-over from all items
-    main.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    main.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
     item.classList.add('drag-over');
   };
-  
+
   const handleDragLeave = (e) => {
     const item = e.target.closest('.selected-exercise-item');
     if (item) item.classList.remove('drag-over');
   };
-  
+
   const handleDrop = (e) => {
     e.preventDefault();
     const targetItem = e.target.closest('.selected-exercise-item');
     if (!targetItem || !draggedItem) return;
-    
+
     const targetIndex = parseInt(targetItem.dataset.exId);
-    
+
     // Reorder selectedExerciseIds
     const fromIdx = selectedExerciseIds.indexOf(draggedIndex);
     const toIdx = selectedExerciseIds.indexOf(targetIndex);
-    
+
     if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
       const [moved] = selectedExerciseIds.splice(fromIdx, 1);
       selectedExerciseIds.splice(toIdx, 0, moved);
       updateSelectedExercisesUI();
     }
   };
-  
+
   // ==================== ATTACH EVENT LISTENERS ====================
-  
+
   // Form submission
   const form = main.querySelector('#module-form');
   if (form) {
     form.addEventListener('submit', handleFormSubmit);
   }
-  
+
   // Exercise search
   const searchInput = main.querySelector('#exercise-search');
   if (searchInput) {
     searchInput.addEventListener('input', handleExerciseSearch);
     searchInput._handleSearchInput = handleExerciseSearch;
   }
-  
+
   // Exercise checkbox delegation
   main.addEventListener('change', handleModuleAdminChange);
   main._handleModuleAdminChange = handleModuleAdminChange;
-  
+
   // Remove exercise button delegation + clear button + delete button
   main.addEventListener('click', handleModuleAdminClick);
   main._handleModuleAdminClick = handleModuleAdminClick;
-  
+
   // Drag-and-drop reorder for selected exercises
   const selectedList = main.querySelector('#selected-exercises-list');
   if (selectedList) {
@@ -480,36 +502,36 @@ export async function renderModuleAdminView(editId = null) {
     selectedList.addEventListener('dragover', handleDragOver);
     selectedList.addEventListener('dragleave', handleDragLeave);
     selectedList.addEventListener('drop', handleDrop);
-    
+
     main._handleDragStart = handleDragStart;
     main._handleDragEnd = handleDragEnd;
     main._handleDragOver = handleDragOver;
     main._handleDragLeave = handleDragLeave;
     main._handleDrop = handleDrop;
   }
-  
+
   // Mark that listeners have been added
   main.dataset.moduleAdminViewListener = 'true';
-  
+
   // ==================== HELPER FUNCTIONS ====================
-  
+
   function toggleExerciseSelection(exId, isSelected) {
     if (isSelected) {
       if (!selectedExerciseIds.includes(exId)) {
         selectedExerciseIds.push(exId);
       }
     } else {
-      selectedExerciseIds = selectedExerciseIds.filter(id => id !== exId);
+      selectedExerciseIds = selectedExerciseIds.filter((id) => id !== exId);
     }
-    
+
     // Update UI
     updateSelectedExercisesUI();
   }
-  
+
   function updateSelectedExercisesUI() {
     const selectedList = main.querySelector('#selected-exercises-list');
     const clearButton = main.querySelector('[data-reset-exercises]');
-    
+
     // Always ensure the list container exists
     if (!selectedList) {
       const header = main.querySelector('.card > div[style*="justify-content: space-between"]');
@@ -519,36 +541,40 @@ export async function renderModuleAdminView(editId = null) {
         header.parentNode.insertBefore(newList, header.nextSibling);
       }
     }
-    
+
     // If no exercises selected
     if (selectedExerciseIds.length === 0) {
       if (selectedList) selectedList.classList.add('hidden');
       if (clearButton) clearButton.disabled = true;
-      
+
       // Show all available exercises
       const availableItems = main.querySelectorAll('.exercise-item');
-      availableItems.forEach(item => {
+      availableItems.forEach((item) => {
         item.classList.remove('hidden');
       });
-      
+
       // Update header count
       const header = main.querySelector('h3');
       if (header && header.textContent.includes('(')) {
         const parts = header.textContent.split('(');
-        header.textContent = parts[0].trim() + ' ' + t('module_admin.selected_count', { count: selectedExerciseIds.length });
+        header.textContent =
+          parts[0].trim() +
+          ' ' +
+          t('module_admin.selected_count', { count: selectedExerciseIds.length });
       }
-      
+
       return;
     }
-    
+
     // Exercises selected - show the list
     if (selectedList) selectedList.classList.remove('hidden');
     if (clearButton) clearButton.disabled = false;
-    
+
     // Update list content
-    selectedList.innerHTML = selectedExerciseIds.map(exId => {
-      const exercise = exercises.find(e => e.id === exId);
-      return `
+    selectedList.innerHTML = selectedExerciseIds
+      .map((exId) => {
+        const exercise = exercises.find((e) => e.id === exId);
+        return `
         <div class="card margin-bottom-1 selected-exercise-item" data-ex-id="${exId}" draggable="true">
           <div class="flex-between">
             <div class="drag-handle">
@@ -564,11 +590,12 @@ export async function renderModuleAdminView(editId = null) {
           </div>
         </div>
       `;
-    }).join('');
-    
+      })
+      .join('');
+
     // Update available exercises visibility
     const availableItems = main.querySelectorAll('.exercise-item');
-    availableItems.forEach(item => {
+    availableItems.forEach((item) => {
       const exId = parseInt(item.dataset.exId);
       if (selectedExerciseIds.includes(exId)) {
         item.classList.add('hidden');
@@ -576,17 +603,20 @@ export async function renderModuleAdminView(editId = null) {
         item.classList.remove('hidden');
       }
     });
-    
+
     // Update header count
     const header = main.querySelector('h3');
     if (header && header.textContent.includes('(')) {
       const parts = header.textContent.split('(');
-      header.textContent = parts[0].trim() + ' ' + t('module_admin.selected_count', { count: selectedExerciseIds.length });
+      header.textContent =
+        parts[0].trim() +
+        ' ' +
+        t('module_admin.selected_count', { count: selectedExerciseIds.length });
     }
   }
-  
+
   // ==================== EXPOSED FUNCTIONS ====================
-  
+
   // Export for router
 }
 
@@ -601,7 +631,7 @@ function getDifficultyLabel(difficulty) {
   const labels = {
     1: t('difficulty.beginner'),
     2: t('difficulty.intermediate'),
-    3: t('difficulty.advanced')
+    3: t('difficulty.advanced'),
   };
-  return difficultyObj.map(id => labels[id] || t('module_admin.level_format', { id })).join(', ');
+  return difficultyObj.map((id) => labels[id] || t('module_admin.level_format', { id })).join(', ');
 }

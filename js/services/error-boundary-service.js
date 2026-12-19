@@ -6,6 +6,8 @@
 
 import { renderHeader } from '../components/header.js';
 import { ERROR_BOUNDARY_MAX_RETRIES } from '../constants.js';
+import { t } from '../i18n.js';
+import { logger } from '../utils/logger.js';
 
 // Global error handler registration (call once on app init)
 let globalHandlersRegistered = false;
@@ -16,10 +18,10 @@ let globalHandlersRegistered = false;
  */
 export function registerGlobalErrorHandlers() {
   if (globalHandlersRegistered) {
-    console.warn('[ErrorBoundary] Global handlers already registered');
+    logger.warn('[ErrorBoundary] Global handlers already registered');
     return;
   }
-  
+
   // Handle uncaught JS errors (script errors, DOM errors)
   window.addEventListener('error', (event) => {
     const errorInfo = {
@@ -29,58 +31,40 @@ export function registerGlobalErrorHandlers() {
       lineno: event.lineno,
       colno: event.colno,
       error: event.error,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
-    
-    console.error('[Global Error Handler]', errorInfo);
+
+    logger.error('[Global Error Handler]', errorInfo);
     ErrorBoundaryService.logAndReport(errorInfo);
   });
-  
+
   // Handle unhandled promise rejections
   window.addEventListener('unhandledrejection', (event) => {
     const errorInfo = {
       type: 'unhandledrejection',
       message: event.reason?.message || String(event.reason),
       reason: event.reason,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
-    
+
     // Prevent default only for known error types to avoid hiding real issues
-    if (errorInfo.message.includes('Failed to fetch') || 
-        errorInfo.message.includes('quota')) {
+    if (errorInfo.message.includes('Failed to fetch') || errorInfo.message.includes('quota')) {
       event.preventDefault();
     }
-    
-    console.error('[Global Rejection Handler]', errorInfo);
+
+    logger.error('[Global Rejection Handler]', errorInfo);
     ErrorBoundaryService.logAndReport(errorInfo);
   });
-  
-  // Handle IndexedDB errors (wrapped in try/catch in database.js)
-  // IndexedDB errors are already handled at transaction level in database.js
-  // This handler catches any uncaught IndexedDB exceptions
-  const originalOpenDB = indexedDB.open.bind(indexedDB);
-  indexedDB.open = function(name, version) {
-    try {
-      return originalOpenDB(name, version);
-    } catch (error) {
-      const errorInfo = {
-        type: 'indexeddb',
-        message: 'IndexedDB operation failed',
-        operation: 'open',
-        database: name,
-        version: version,
-        error: error,
-        timestamp: new Date().toISOString()
-      };
-      console.error('[Global IndexedDB Handler]', errorInfo);
-      ErrorBoundaryService.logAndReport(errorInfo);
-      throw error;
-    }
-  };
-  
+
+  // IndexedDB errors are handled at transaction/request level in database.js.
+  // Avoid monkey-patching indexedDB.open globally.
+
   globalHandlersRegistered = true;
 }
 
+/**
+ * Restore the native indexedDB.open method if it was wrapped.
+ */
 export class ErrorBoundaryService {
   // Store for tracking retry attempts per view
   static retryAttempts = new Map();
@@ -102,14 +86,14 @@ export class ErrorBoundaryService {
         }
         return result;
       } catch (error) {
-        console.error(`Error in ${context}:`, error);
-        
+        logger.error(`Error in ${context}:`, error);
+
         // Check if we can retry
         const attempts = this.retryAttempts.get(context) || 0;
-        
+
         if (attempts < this.maxRetries) {
           this.retryAttempts.set(context, attempts + 1);
-          
+
           // Show partial error recovery
           this.renderErrorView(error, context, () => {
             this.retryAttempts.set(context, 0);
@@ -134,30 +118,37 @@ export class ErrorBoundaryService {
     if (!main) return;
 
     const header = this.getSafeHeader();
-    
-    const errorTitle = context.includes('Active Workout') ? 'Workout Error' : 
-                       context.includes('Exercise') ? 'Exercise Error' : 
-                       context.includes('Program') ? 'Program Error' : 'Application Error';
 
-    const retryButton = onRetry 
-      ? `<button data-error-retry class="btn btn-primary">Try Again</button>`
-      : `<p class="small-text">Please refresh the page to recover.</p>`;
+    const errorTitle =
+      context.includes('Active Workout') || context.includes('workout')
+        ? t('error_boundary.workout_error')
+        : context.includes('Exercise')
+          ? t('error_boundary.exercise_error')
+          : context.includes('Program')
+            ? t('error_boundary.program_error')
+            : t('error_boundary.application_error');
 
-    main.innerHTML = header + `
+    const retryButton = onRetry
+      ? `<button data-error-retry class="btn btn-primary">${t('error_boundary.try_again')}</button>`
+      : `<p class="small-text">${t('error_boundary.refresh_message')}</p>`;
+
+    main.innerHTML =
+      header +
+      `
       <div class="error-container">
         <h2>${errorTitle}</h2>
         <div class="error-content">
-          <p class="error-message">${this.escapeHtml(this.sanitizeErrorMessage(error.message))}</p>
-          <p class="error-context">Context: ${this.escapeHtml(context)}</p>
+          <p class="error-message">${this.escapeHtml(this.sanitizeErrorMessage(error.message || t('error_boundary.unknown_error')))}</p>
+          <p class="error-context">${t('error_boundary.context')}: ${this.escapeHtml(context)}</p>
           <details>
-            <summary>Show technical details</summary>
-            <pre class="error-details">${this.escapeHtml(error.stack || 'No stack trace')}</pre>
+            <summary>${t('error_boundary.technical_details')}</summary>
+            <pre class="error-details">${this.escapeHtml(error.stack || t('error_boundary.no_stack_trace'))}</pre>
           </details>
         </div>
         <div class="error-actions">
           ${retryButton}
-          <button data-error-go-home class="btn btn-secondary">Go Home</button>
-          <button data-error-reload class="btn btn-secondary">Refresh Page</button>
+          <button data-error-go-home class="btn btn-secondary">${t('error_boundary.go_home')}</button>
+          <button data-error-reload class="btn btn-secondary">${t('error_boundary.refresh_page')}</button>
         </div>
       </div>
     `;
@@ -183,7 +174,7 @@ export class ErrorBoundaryService {
       return renderHeader();
     } catch (e) {
       console.error('Failed to render header:', e);
-      return '<nav class="navbar"><div class="navbar-brand">Calisthenics Mastery</div></nav>';
+      return `<nav class="navbar"><div class="navbar-brand">${this.escapeHtml(t('app.title'))}</div></nav>`;
     }
   }
 
@@ -194,15 +185,10 @@ export class ErrorBoundaryService {
    */
   static sanitizeErrorMessage(message) {
     // Don't expose sensitive information
-    const sensitivePatterns = [
-      /password/i,
-      /token/i,
-      /api[_-]?key/i,
-      /secret/i
-    ];
+    const sensitivePatterns = [/password/i, /token/i, /api[_-]?key/i, /secret/i];
 
     let sanitized = message;
-    sensitivePatterns.forEach(pattern => {
+    sensitivePatterns.forEach((pattern) => {
       sanitized = sanitized.replace(pattern, '[REDACTED]');
     });
 
@@ -227,7 +213,7 @@ export class ErrorBoundaryService {
   static logAndReport(errorInfo) {
     // Log to console with timestamp
     console.error(`[ErrorReport] ${errorInfo.type.toUpperCase()}: ${errorInfo.message}`, errorInfo);
-    
+
     // In production, this could send to error tracking service (Sentry, etc.)
     // For now, we just log to console
     if (typeof window !== 'undefined' && window.__ERROR_TRACKING__) {
@@ -250,7 +236,7 @@ export class ErrorBoundaryService {
     // Check for default export first (modern pattern: export default { render: ... })
     // or direct module-level render property (legacy pattern)
     const renderFn = viewModule.default?.render || viewModule.render;
-    
+
     if (renderFn) {
       wrapped.render = this.createBoundary(renderFn, `View: ${viewName}`);
     }

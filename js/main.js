@@ -12,7 +12,16 @@ import { renderSettingsView, applyFontSize } from './views/settings-view.js';
 import { renderBuilderView } from './views/builder-view.js';
 import { renderExercisesView } from './views/exercises-view.js';
 import { renderRoutineDetailsView } from './views/routine-details-view.js';
-import { fetchExercises, fetchRoutines, fetchCategories, fetchEquipment, fetchMuscles, fetchDifficulties, fetchSkillModules, fetchAIConfigs } from './services/api.js';
+import {
+  fetchExercises,
+  fetchRoutines,
+  fetchCategories,
+  fetchEquipment,
+  fetchMuscles,
+  fetchDifficulties,
+  fetchSkillModules,
+  fetchAIConfigs,
+} from './services/api.js';
 import { renderSkillModulesView } from './views/skill-modules-view.js';
 import { renderSkillModuleDetailView } from './views/skill-module-detail-view.js';
 import { renderSharedWorkoutView } from './views/shared-workout-view.js';
@@ -38,14 +47,7 @@ import { setupSWUpdateListeners } from './components/update-banner.js';
 import { registerGlobalErrorHandlers } from './services/error-boundary-service.js';
 import { voiceCuesService } from './services/voice-cues-service.js';
 import { routineSchedulingService } from './services/routine-scheduling-service.js';
-
-initializeState();
-
-// Apply saved font size
-const initialState = getState();
-if (initialState.settings?.appearance?.fontSize) {
-  applyFontSize(initialState.settings.appearance.fontSize);
-}
+import { invalidateAIConfigCache } from './services/ai-config-service.js';
 
 // ==================== Root-Level Error Boundary ====================
 // Top-level catch-all for any unhandled errors before/during routing
@@ -56,10 +58,14 @@ function installRootErrorHandler() {
       main.innerHTML = renderErrorViewModule(message);
     } else {
       // DOM not ready yet — wait for it
-      document.addEventListener('DOMContentLoaded', () => {
-        const m = document.getElementById('app');
-        if (m) m.innerHTML = renderErrorViewModule(message);
-      }, { once: true });
+      document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+          const m = document.getElementById('app');
+          if (m) m.innerHTML = renderErrorViewModule(message);
+        },
+        { once: true }
+      );
     }
   }
 
@@ -67,7 +73,7 @@ function installRootErrorHandler() {
   window.addEventListener('unhandledrejection', (event) => {
     console.warn('Unhandled promise rejection:', event.reason);
   });
-  
+
   // Catch uncaught synchronous errors - let error-boundary-service handle specific cases
   window.addEventListener('error', (event) => {
     console.warn('Uncaught error:', event.error);
@@ -81,6 +87,23 @@ registerGlobalErrorHandlers();
 
 // Wait for complete cache initialization AND sync before starting router
 async function initializeApp() {
+  // M-25: wait for persisted state before applying appearance settings or
+  // rendering the first route, so the UI never flashes defaults/onboarding.
+  try {
+    await initializeState();
+  } catch (err) {
+    console.warn('Failed to initialize state:', err);
+  }
+
+  try {
+    const initialState = getState();
+    if (initialState.settings?.appearance?.fontSize) {
+      applyFontSize(initialState.settings.appearance.fontSize);
+    }
+  } catch (err) {
+    console.warn('Failed to apply initial appearance settings:', err);
+  }
+
   try {
     await initializeDataCache();
 
@@ -124,7 +147,7 @@ async function initializeApp() {
 
   // Register Service Worker and handle messages
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(err => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
       console.warn('[SW] Registration failed:', err);
     });
 
@@ -134,6 +157,12 @@ async function initializeApp() {
       }
     });
   }
+
+  // M-17: signal readiness so index.html can reveal the app without a fixed
+  // loading timeout.
+  document.body.classList.remove('loading');
+  window.appReady = true;
+  window.dispatchEvent(new CustomEvent('appReady'));
 
   // Mark that initialization is complete to prevent double calls
   window.appInitialized = true;
@@ -154,7 +183,7 @@ const loadingFlags = {
   equipment: false,
   muscles: false,
   difficulties: false,
-  aiConfigs: false
+  aiConfigs: false,
 };
 
 // Shared promises for in-flight loads (dedupe concurrent calls)
@@ -166,7 +195,7 @@ const loadingPromises = {
   equipment: null,
   muscles: null,
   difficulties: null,
-  aiConfigs: null
+  aiConfigs: null,
 };
 
 // Generic data loading helper — deduplicates ensure*Loaded pattern
@@ -174,9 +203,7 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
   if (loadingPromises[key]) return loadingPromises[key];
 
   const state = getState();
-  const alreadyLoaded = Array.isArray(state[key])
-    ? state[key].length > 0
-    : state[key] != null;
+  const alreadyLoaded = Array.isArray(state[key]) ? state[key].length > 0 : state[key] != null;
 
   if (!alreadyLoaded) {
     loadingFlags[key] = true;
@@ -188,7 +215,10 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
         console.error(`Failed to load ${key}:`, error);
         if (showErrorView) {
           const main = document.getElementById('app');
-          if (main) main.innerHTML = renderErrorViewModule(errorMessage || t('error.load_failed', { item: key }));
+          if (main)
+            main.innerHTML = renderErrorViewModule(
+              errorMessage || t('error.load_failed', { item: key })
+            );
         }
       } finally {
         loadingFlags[key] = false;
@@ -203,14 +233,14 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
 function ensureExercisesLoaded() {
   return ensureDataLoaded('exercises', fetchExercises, {
     showErrorView: true,
-    errorMessage: t('error.load_exercises_failed')
+    errorMessage: t('error.load_exercises_failed'),
   });
 }
 
 function ensureRoutinesLoaded() {
   return ensureDataLoaded('routines', fetchRoutines, {
     showErrorView: true,
-    errorMessage: t('error.load_routines_failed')
+    errorMessage: t('error.load_routines_failed'),
   });
 }
 
@@ -241,32 +271,97 @@ function ensureAIConfigsLoaded() {
 // ==================== Render Route Map ====================
 // Centralized map of routes to their async render functions and args
 const renderRoutes = {
-  '#onboarding': { view: 'onboarding-view.js', fn: 'renderOnboardingView', args: [], awaitRender: true },
-  '#home':       { view: 'home-view.js',       fn: 'renderHomeView',       args: [], awaitRender: true },
-  '#exercises':  { view: 'exercises-view.js',  fn: 'renderExercisesView',  args: [], awaitRender: true },
-  '#routines':   { view: 'routines-view.js',   fn: 'renderRoutinesView',   args: [], awaitRender: true },
-  '#active-workout': { view: 'active-workout-view.js', fn: 'renderActiveWorkoutView', args: [], awaitRender: true },
-  '#workout-completion': { view: 'workout-completion-view.js', fn: 'renderWorkoutCompletionView', args: [], awaitRender: true },
-  '#summary':    { view: 'workout-summary-view.js', fn: 'renderWorkoutSummaryView', args: [], awaitRender: true },
-  '#profile':    { view: 'profile-view.js',    fn: 'renderProfileView',    args: [], awaitRender: true },
-  '#settings':   { view: 'settings-view.js',   fn: 'renderSettingsView',   args: [], awaitRender: true },
-  '#progress':   { view: 'progress-view.js',   fn: 'renderProgressView',   args: [], awaitRender: true },
-  '#export-import': { view: 'export-import-view.js', fn: 'renderExportImportView', args: [], awaitRender: true },
-  '#builder':    { view: 'builder-view.js',    fn: 'renderBuilderView',    args: [], awaitRender: true },
-  '#skill-modules': { view: 'skill-modules-view.js', fn: 'renderSkillModulesView', args: [], awaitRender: true },
-  '#skills-tree': { view: 'skills-tree-view.js', fn: 'renderSkillsTreeView', args: [], awaitRender: true },
+  '#onboarding': {
+    view: 'onboarding-view.js',
+    fn: 'renderOnboardingView',
+    args: [],
+    awaitRender: true,
+  },
+  '#home': { view: 'home-view.js', fn: 'renderHomeView', args: [], awaitRender: true },
+  '#exercises': {
+    view: 'exercises-view.js',
+    fn: 'renderExercisesView',
+    args: [],
+    awaitRender: true,
+  },
+  '#routines': { view: 'routines-view.js', fn: 'renderRoutinesView', args: [], awaitRender: true },
+  '#active-workout': {
+    view: 'active-workout-view.js',
+    fn: 'renderActiveWorkoutView',
+    args: [],
+    awaitRender: true,
+  },
+  '#workout-completion': {
+    view: 'workout-completion-view.js',
+    fn: 'renderWorkoutCompletionView',
+    args: [],
+    awaitRender: true,
+  },
+  '#summary': {
+    view: 'workout-summary-view.js',
+    fn: 'renderWorkoutSummaryView',
+    args: [],
+    awaitRender: true,
+  },
+  '#profile': { view: 'profile-view.js', fn: 'renderProfileView', args: [], awaitRender: true },
+  '#settings': { view: 'settings-view.js', fn: 'renderSettingsView', args: [], awaitRender: true },
+  '#progress': { view: 'progress-view.js', fn: 'renderProgressView', args: [], awaitRender: true },
+  '#export-import': {
+    view: 'export-import-view.js',
+    fn: 'renderExportImportView',
+    args: [],
+    awaitRender: true,
+  },
+  '#builder': { view: 'builder-view.js', fn: 'renderBuilderView', args: [], awaitRender: true },
+  '#skill-modules': {
+    view: 'skill-modules-view.js',
+    fn: 'renderSkillModulesView',
+    args: [],
+    awaitRender: true,
+  },
+  '#skills-tree': {
+    view: 'skills-tree-view.js',
+    fn: 'renderSkillsTreeView',
+    args: [],
+    awaitRender: true,
+  },
 };
 
 // Routes with dynamic parameters
 // `args` is an array of parts[] indices to pass as params, or a function
 // receiving the split path that returns the params array.
 const paramRoutes = {
-  '#exercise/':        { view: 'exercise-details-view.js',    fn: 'renderExerciseDetailsView',    args: [1],    awaitRender: true },
-  '#routine-details/': { view: 'routine-details-view.js',     fn: 'renderRoutineDetailsView',     args: (parts) => parts.length === 3 ? [parts[1], parts[2]] : ['routine', parts[1]], awaitRender: true },
-  '#skill-module/':    { view: 'skill-module-detail-view.js', fn: 'renderSkillModuleDetailView', args: [1],    awaitRender: true },
-  '#shared-workout/':  { view: 'shared-workout-view.js',      fn: 'renderSharedWorkoutView',      args: [1],    awaitRender: true },
-  '#workout-detail/':  { view: 'workout-detail-view.js',      fn: 'renderWorkoutDetailView',      args: (parts) => [parseInt(parts[1])], awaitRender: true },
-  '#ai-workout/':      { view: 'ai-workout-view.js',          fn: 'render',                       args: [1],    awaitRender: true },
+  '#exercise/': {
+    view: 'exercise-details-view.js',
+    fn: 'renderExerciseDetailsView',
+    args: [1],
+    awaitRender: true,
+  },
+  '#routine-details/': {
+    view: 'routine-details-view.js',
+    fn: 'renderRoutineDetailsView',
+    args: (parts) => (parts.length === 3 ? [parts[1], parts[2]] : ['routine', parts[1]]),
+    awaitRender: true,
+  },
+  '#skill-module/': {
+    view: 'skill-module-detail-view.js',
+    fn: 'renderSkillModuleDetailView',
+    args: [1],
+    awaitRender: true,
+  },
+  '#shared-workout/': {
+    view: 'shared-workout-view.js',
+    fn: 'renderSharedWorkoutView',
+    args: [1],
+    awaitRender: true,
+  },
+  '#workout-detail/': {
+    view: 'workout-detail-view.js',
+    fn: 'renderWorkoutDetailView',
+    args: (parts) => [parseInt(parts[1])],
+    awaitRender: true,
+  },
+  '#ai-workout/': { view: 'ai-workout-view.js', fn: 'render', args: [1], awaitRender: true },
 };
 
 /**
@@ -284,9 +379,10 @@ function resolveRoute(hash) {
 
   for (const [prefix, config] of Object.entries(paramRoutes)) {
     if (hash.startsWith(prefix)) {
-      const args = typeof config.args === 'function'
-        ? config.args(parts)
-        : config.args.map(index => parts[index]);
+      const args =
+        typeof config.args === 'function'
+          ? config.args(parts)
+          : config.args.map((index) => parts[index]);
 
       return { ...config, params: args };
     }
@@ -305,11 +401,11 @@ async function router() {
       delete main._currentViewCleanup;
     }
   }
-  
+
   // Get fresh state
   const state = getState();
   const hash = window.location.hash;
-  
+
   // Handle unauthenticated users FIRST - before loading data
   if (!state.user && hash !== '#onboarding' && !hash.startsWith('#shared-workout/')) {
     // Show onboarding view directly without loading all data
@@ -323,26 +419,29 @@ async function router() {
     }
     return;
   }
-  
+
   // Load data if needed (only if not onboarding)
-  const needsInitialLoad = !state.exercises || state.exercises.length === 0 ||
-                           !state.routines || state.routines.length === 0;
-  
+  const needsInitialLoad =
+    !state.exercises ||
+    state.exercises.length === 0 ||
+    !state.routines ||
+    state.routines.length === 0;
+
   if (needsInitialLoad) {
     const main = document.getElementById('app');
     if (!main) return;
-    
+
     // FIX: Progressive rendering - show home shell FIRST, hydrate data in background
     // This improves perceived performance by making the UI appear instantly
     main.innerHTML = renderSpinner();
-    
+
     // Render home view immediately with spinner overlay
     const homeModule = await import('./views/home-view.js');
     const wrappedHome = ErrorBoundaryService.wrapView(homeModule, 'home-view.js');
     if (wrappedHome.render) {
       await wrappedHome.render();
     }
-    
+
     // Load data asynchronously in the background (non-blocking)
     // Only exercises/routines are truly required on boot; others can be lazy-loaded
     Promise.all([
@@ -354,15 +453,17 @@ async function router() {
       ensureEquipmentLoaded(),
       ensureMusclesLoaded(),
       ensureDifficultiesLoaded(),
-      ensureAIConfigsLoaded()
-    ]).then(() => {
-      console.log('[Router] Background data loaded, re-rendering current view');
-      // Re-render current view now that data is loaded
-      router();
-    }).catch(err => {
-      console.error('[Router] Background data loading failed:', err);
-    });
-    
+      ensureAIConfigsLoaded(),
+    ])
+      .then(() => {
+        console.log('[Router] Background data loaded, re-rendering current view');
+        // Re-render current view now that data is loaded
+        router();
+      })
+      .catch((err) => {
+        console.error('[Router] Background data loading failed:', err);
+      });
+
     hideSpinner();
     return;
   }
@@ -425,26 +526,36 @@ window.addEventListener('hashchange', router);
 // Listen for locale changes and re-render the current view + header
 document.addEventListener('localeChange', async () => {
   const currentHash = window.location.hash || '#home';
-    
+
   // Clear current view content first
   const main = document.getElementById('app');
   if (main) {
     main.innerHTML = '';
   }
-    
+
   // Update header
   const header = document.getElementById('app-header');
   if (header) {
     header.outerHTML = renderHeader();
   }
-    
+
   // Single consolidated cache reload with loading state
   try {
     const dataCache = await import('./services/data-cache.js');
     await dataCache.reloadCacheForLocale();
-      
+
+    // H-18: invalidate locale-keyed AI config cache before reloading configs.
+    invalidateAIConfigCache();
+
     // Reload all data from IndexedDB
-    const { fetchExercises, fetchRoutines, fetchCategories, fetchEquipment, fetchMuscles, fetchDifficulties } = await import('./services/api.js');
+    const {
+      fetchExercises,
+      fetchRoutines,
+      fetchCategories,
+      fetchEquipment,
+      fetchMuscles,
+      fetchDifficulties,
+    } = await import('./services/api.js');
     const { fetchSkillModules } = await import('./services/api.js');
     updateState({
       exercises: await fetchExercises(),
@@ -453,12 +564,13 @@ document.addEventListener('localeChange', async () => {
       equipment: await fetchEquipment(),
       muscles: await fetchMuscles(),
       difficulties: await fetchDifficulties(),
-      modules: await fetchSkillModules()
+      modules: await fetchSkillModules(),
+      aiConfigs: await fetchAIConfigs(),
     });
-      
+
     // Re-render current view with new locale
     window.location.hash = ''; // Clear hash to force router to use currentHash
-    await new Promise(resolve => setTimeout(resolve, 10)); // Allow DOM update
+    await new Promise((resolve) => setTimeout(resolve, 10)); // Allow DOM update
     window.location.hash = currentHash;
   } catch (err) {
     console.warn('Could not reload data on locale change:', err);

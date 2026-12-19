@@ -1,51 +1,67 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" id="html-root">
-   <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Calisthenics Mastery</title>
-    <link rel="icon" href="assets/icons/favicon-32x32.png">
-    <link rel="icon" sizes="192x192" href="assets/icons/favicon-192x192.png">
-    <link rel="icon" sizes="512x512" href="assets/icons/favicon-512x512.png">
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#2D3250">
-    
-    <!-- Theme detection to prevent flash -->
+    <link rel="icon" href="assets/icons/favicon-32x32.png" />
+    <link rel="icon" sizes="192x192" href="assets/icons/favicon-192x192.png" />
+    <link rel="icon" sizes="512x512" href="assets/icons/favicon-512x512.png" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#2D3250" />
+
+    <!-- Theme pre-paint script (M-17): mirrors js/utils/theme.js resolveTheme
+         so the correct theme is applied before modules load, while runtime
+         changes go through the shared helper. -->
     <script>
-      (function() {
+      (function () {
         const savedTheme = localStorage.getItem('theme') || 'light';
+        const prefersDark =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = savedTheme === 'dark' || (savedTheme === 'system' && prefersDark);
         const root = document.documentElement;
-        
-        if (savedTheme === 'dark') {
-          root.classList.add('dark');
-          root.setAttribute('data-theme', 'dark');
-        } else {
-          root.classList.remove('dark');
-          root.setAttribute('data-theme', 'light');
-        }
+        root.classList.toggle('dark', isDark);
+        root.setAttribute('data-theme', isDark ? 'dark' : 'light');
       })();
     </script>
-    
-    <link rel="stylesheet" href="css/style.css">
+
+    <link rel="stylesheet" href="css/style.css" />
   </head>
   <body class="loading">
     <!-- Global ARIA live regions for accessibility -->
-    <div id="aria-live-region" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-    <div id="aria-live-assertive" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
+    <div
+      id="aria-live-region"
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+    <div
+      id="aria-live-assertive"
+      class="sr-only"
+      role="alert"
+      aria-live="assertive"
+      aria-atomic="true"
+    ></div>
     <main id="app"></main>
     <script type="module" src="./js/main.js"></script>
     <script>
-      // Show content when CSS is loaded
-      window.addEventListener('load', function() {
+      // Reveal the app once main.js signals readiness (M-17). The long
+      // fallback only prevents an indefinitely hidden app if boot fails.
+      window.addEventListener('appReady', function () {
         document.body.classList.remove('loading');
       });
-      
-      // Fallback for browsers that don't support load event immediately
-      setTimeout(function() {
+      window.addEventListener('load', function () {
+        if (window.appReady) {
+          document.body.classList.remove('loading');
+        }
+      });
+      setTimeout(function () {
         if (document.body.classList.contains('loading')) {
           document.body.classList.remove('loading');
         }
-      }, 50);
+      }, 15000);
     </script>
   </body>
 </html>

@@ -13,7 +13,8 @@ export function renderWorkoutDetailView(workoutIndex) {
   const workout = history[workoutIndex];
 
   if (!workout) {
-    main.innerHTML = renderHeader() + '<div class="card"><p>' + t('workout_detail.not_found') + '</p></div>';
+    main.innerHTML =
+      renderHeader() + '<div class="card"><p>' + t('workout_detail.not_found') + '</p></div>';
     return;
   }
 
@@ -23,7 +24,9 @@ export function renderWorkoutDetailView(workoutIndex) {
   // Group exercises by phase (warmup, main, cooldown) if available
   const exercisesList = workout.exercises || [];
 
-  main.innerHTML = renderHeader() + `
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
       <div class="workout-detail-header">
         <h1>${escapeHtml(workout.routine?.name || t('summary.custom_workout'))}</h1>
@@ -64,7 +67,9 @@ export function renderWorkoutDetailView(workoutIndex) {
       <!-- Exercise Details -->
       <div class="exercise-details">
         <h2>${t('workout_detail.exercise_details')}</h2>
-        ${exercisesList.map((exercise, exIndex) => `
+        ${exercisesList
+          .map(
+            (exercise, exIndex) => `
           <div class="exercise-card">
             <h3>${escapeHtml(exercise.exerciseName)}</h3>
             <p class="exercise-target"><strong>${t('completion.target', { sets: exercise.targetSets, reps: exercise.targetReps })}</strong></p>
@@ -81,31 +86,35 @@ export function renderWorkoutDetailView(workoutIndex) {
                   </tr>
                 </thead>
                 <tbody>
-                  ${(exercise.actualReps || []).map((reps, setIndex) => {
-                    const setDetail = stats.setDetails[exIndex]?.[setIndex];
-                    const setTime = setDetail?.setTime ?? 0;
-                    const restTime = setDetail?.restTime ?? 0;
-                    const weight = exercise.actualRepsWithWeight?.[setIndex]?.weight || 0;
-                    
-                    // Don't show rest time for the last set
-                    const isLastSet = (exercise.actualReps || []).length - 1 === setIndex;
-                    const displayRestTime = isLastSet ? 0 : restTime;
-                    
-                    return `
+                  ${(exercise.actualReps || [])
+                    .map((reps, setIndex) => {
+                      const setDetail = stats.setDetails[exIndex]?.[setIndex];
+                      const setTime = setDetail?.setTime ?? 0;
+                      const restTime = setDetail?.restTime ?? 0;
+                      const weight = exercise.actualRepsWithWeight?.[setIndex]?.weight || 0;
+
+                      // Don't show rest time for the last set
+                      const isLastSet = (exercise.actualReps || []).length - 1 === setIndex;
+                      const displayRestTime = isLastSet ? 0 : restTime;
+
+                      return `
                     <tr>
                       <td>${setIndex + 1}</td>
                       <td><strong>${reps}</strong></td>
                       ${weight > 0 ? `<td><strong>${weight}</strong> kg</td>` : '<td>-</td>'}
                       <td>${setTime > 0 ? formatDuration(setTime) : '-'}</td>
-                      <td>${displayRestTime > 0 ? formatDuration(displayRestTime) : (isLastSet ? '-' : '-')}</td>
+                      <td>${displayRestTime > 0 ? formatDuration(displayRestTime) : isLastSet ? '-' : '-'}</td>
                     </tr>
                   `;
-                  }).join('')}
+                    })
+                    .join('')}
                 </tbody>
               </table>
             </div>
           </div>
-        `).join('')}
+        `
+          )
+          .join('')}
       </div>
 
       <!-- Action Buttons -->
@@ -146,9 +155,11 @@ export function renderWorkoutDetailView(workoutIndex) {
     const copy = document.getElementById('copy-workout-btn');
     if (copy && main._handleCopyWorkout) copy.removeEventListener('click', main._handleCopyWorkout);
     const share = document.getElementById('share-workout-btn');
-    if (share && main._handleShareWorkout) share.removeEventListener('click', main._handleShareWorkout);
+    if (share && main._handleShareWorkout)
+      share.removeEventListener('click', main._handleShareWorkout);
     const back = document.getElementById('back-btn');
-    if (back && main._handleBackToProfile) back.removeEventListener('click', main._handleBackToProfile);
+    if (back && main._handleBackToProfile)
+      back.removeEventListener('click', main._handleBackToProfile);
     delete main._handleCopyWorkout;
     delete main._handleShareWorkout;
     delete main._handleBackToProfile;
@@ -161,7 +172,7 @@ export function renderWorkoutDetailView(workoutIndex) {
 function calculateWorkoutStatistics(workout) {
   const exercises = workout.exercises || [];
   const setHistory = workout.setHistory || [];
-  
+
   // Initialize setDetails structure
   const setDetails = {};
   exercises.forEach((_, exIndex) => {
@@ -182,7 +193,7 @@ function calculateWorkoutStatistics(workout) {
 
   // If we have setHistory from active workout tracking
   if (setHistory.length > 0) {
-    setHistory.forEach(setEntry => {
+    setHistory.forEach((setEntry) => {
       totalWorkTime += setEntry.duration || 0;
       totalRestTime += setEntry.actualRestTime || 0;
 
@@ -192,7 +203,7 @@ function calculateWorkoutStatistics(workout) {
       if (setDetails[exIndex]) {
         setDetails[exIndex][setIndex] = {
           setTime: setEntry.duration || 0,
-          restTime: setEntry.actualRestTime || 0
+          restTime: setEntry.actualRestTime || 0,
         };
       }
     });
@@ -210,7 +221,7 @@ function calculateWorkoutStatistics(workout) {
     totalRestTime,
     avgRestTime,
     avgSetTime,
-    setDetails
+    setDetails,
   };
 }
 
@@ -219,24 +230,24 @@ function calculateWorkoutStatistics(workout) {
  */
 function copyWorkoutToMemory(workout, exercises) {
   const stats = calculateWorkoutStatistics(workout);
-  
+
   // Create a formatted text summary
   let summary = `${t('workout_detail.copy_title', { name: workout.routine?.name || t('summary.custom_workout') })}\n`;
   summary += `${t('workout_detail.copy_date', { date: formatDate(workout.date) })}\n\n`;
-  
+
   summary += `${t('workout_detail.copy_stats')}\n`;
   summary += `${t('workout_detail.copy_sets', { count: stats.totalSets })}\n`;
   summary += `${t('workout_detail.copy_reps', { count: stats.totalReps })}\n`;
   summary += `${t('workout_detail.copy_duration', { duration: formatDuration(stats.totalDuration) })}\n`;
   summary += `${t('workout_detail.copy_avg_rest', { duration: formatDuration(stats.avgRestTime) })}\n`;
   summary += `${t('workout_detail.copy_avg_set', { duration: formatDuration(stats.avgSetTime) })}\n\n`;
-  
+
   summary += `${t('workout_detail.copy_exercises')}\n`;
   exercises.forEach((exercise, exIndex) => {
     summary += `\n**${exercise.exerciseName}**\n`;
     summary += `${t('workout_detail.copy_target', { sets: exercise.targetSets, reps: exercise.targetReps })}\n`;
     summary += `${t('workout_detail.copy_sets_label')}\n`;
-    
+
     exercise.actualReps.forEach((reps, setIndex) => {
       const setTime = stats.setDetails[exIndex]?.[setIndex]?.setTime || 0;
       const restTime = stats.setDetails[exIndex]?.[setIndex]?.restTime || 0;
@@ -250,12 +261,15 @@ function copyWorkoutToMemory(workout, exercises) {
   });
 
   // Copy to clipboard
-  navigator.clipboard.writeText(summary).then(() => {
-    show(t('workout_detail.copy_success'), 'success');
-  }).catch(err => {
-    show(t('workout_detail.copy_failed'), 'error');
-    console.error('Copy error:', err);
-  });
+  navigator.clipboard
+    .writeText(summary)
+    .then(() => {
+      show(t('workout_detail.copy_success'), 'success');
+    })
+    .catch((err) => {
+      show(t('workout_detail.copy_failed'), 'error');
+      console.error('Copy error:', err);
+    });
 }
 
 /**

@@ -41,8 +41,8 @@ export class ExerciseSuggestionService {
    * @returns {Array} Array of suggested exercises
    */
   getSuggestedSubstitutions(originalExerciseId, exercises, currentDifficulty) {
-    const originalExercise = exercises.find(e => String(e.id) === String(originalExerciseId));
-    
+    const originalExercise = exercises.find((e) => String(e.id) === String(originalExerciseId));
+
     if (!originalExercise) {
       return [];
     }
@@ -50,19 +50,19 @@ export class ExerciseSuggestionService {
     // Get muscle groups targeted by original exercise
     const targetMuscleIds = new Set([
       ...(originalExercise.muscles || []),
-      ...(originalExercise.muscles_secondary || [])
+      ...(originalExercise.muscles_secondary || []),
     ]);
 
     // Find exercises that target the same muscle groups
-    const matchingExercises = exercises.filter(ex => {
+    const matchingExercises = exercises.filter((ex) => {
       // Skip the original exercise
       if (String(ex.id) === String(originalExerciseId)) return false;
-      
+
       // Check if exercise targets any of the same muscle groups
-      const targetsSameMuscles = 
-        (ex.muscles || []).some(muscleId => targetMuscleIds.has(muscleId)) ||
-        (ex.muscles_secondary || []).some(muscleId => targetMuscleIds.has(muscleId));
-      
+      const targetsSameMuscles =
+        (ex.muscles || []).some((muscleId) => targetMuscleIds.has(muscleId)) ||
+        (ex.muscles_secondary || []).some((muscleId) => targetMuscleIds.has(muscleId));
+
       return targetsSameMuscles;
     });
 
@@ -90,9 +90,9 @@ export class ExerciseSuggestionService {
     });
 
     // Return top 5 suggestions
-    return matchingExercises.slice(0, 5).map(ex => ({
+    return matchingExercises.slice(0, 5).map((ex) => ({
       ...ex,
-      suggestionReason: this.getSuggestionReason(originalExercise, ex, currentDifficulty)
+      suggestionReason: this.getSuggestionReason(originalExercise, ex, currentDifficulty),
     }));
   }
 
@@ -104,11 +104,15 @@ export class ExerciseSuggestionService {
    * @returns {string} Reason text
    */
   getSuggestionReason(originalExercise, suggestion, currentDifficulty) {
-    const originalDiffIndex = DIFFICULTY_LEVELS.indexOf(normalizeDifficulty(originalExercise.difficulty));
-    const suggestionDiffIndex = DIFFICULTY_LEVELS.indexOf(normalizeDifficulty(suggestion.difficulty));
+    const originalDiffIndex = DIFFICULTY_LEVELS.indexOf(
+      normalizeDifficulty(originalExercise.difficulty)
+    );
+    const suggestionDiffIndex = DIFFICULTY_LEVELS.indexOf(
+      normalizeDifficulty(suggestion.difficulty)
+    );
 
     let reason = '';
-    
+
     if (originalDiffIndex === -1 || suggestionDiffIndex === -1) {
       reason = 'Alternative difficulty';
     } else {
@@ -127,9 +131,10 @@ export class ExerciseSuggestionService {
     }
 
     // Add muscle group info
-    const sharedMuscles = (suggestion.muscles || []).filter(m => 
-      (originalExercise.muscles || []).includes(m) || 
-      (originalExercise.muscles_secondary || []).includes(m)
+    const sharedMuscles = (suggestion.muscles || []).filter(
+      (m) =>
+        (originalExercise.muscles || []).includes(m) ||
+        (originalExercise.muscles_secondary || []).includes(m)
     );
 
     if (sharedMuscles.length > 0) {
@@ -146,7 +151,7 @@ export class ExerciseSuggestionService {
    * @returns {Array} Filtered suggestions
    */
   filterByDifficulty(suggestions, difficultyPreference) {
-    return suggestions.filter(ex => {
+    return suggestions.filter((ex) => {
       if (difficultyPreference === 'same') {
         return ex.difficulty === 'same'; // This would need to be passed in
       } else if (difficultyPreference === 'easier') {

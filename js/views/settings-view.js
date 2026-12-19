@@ -7,11 +7,16 @@ import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { show } from '../services/toast-service.js';
 import { notificationService } from '../services/notification-service.js';
+import { applyTheme as applyThemePreference } from '../utils/theme.js';
 
 export function renderSettingsView() {
   const main = document.getElementById('app');
   const state = getState();
-  const { settings } = state;
+  const settings = state.settings || {};
+  const appearance = settings.appearance || {};
+  const notifications = settings.notifications || {};
+  const voiceCues = settings.voiceCues || {};
+  const timerFeedback = settings.timerFeedback || {};
 
   main.innerHTML =
     renderHeader() +
@@ -40,19 +45,19 @@ export function renderSettingsView() {
         <div class="setting-item">
           <label for="notifications-toggle">
             <span>${t('settings.enable_notifications') || 'Enable Notifications'}</span>
-            <input type="checkbox" id="notifications-toggle" class="setting-toggle" ${settings.notifications?.enabled ? 'checked' : ''}>
+            <input type="checkbox" id="notifications-toggle" class="setting-toggle" ${notifications.enabled ? 'checked' : ''}>
           </label>
         </div>
         <div class="setting-item">
           <label for="workout-reminders-toggle">
             <span>${t('settings.workout_reminders') || 'Workout Reminders'}</span>
-            <input type="checkbox" id="workout-reminders-toggle" class="setting-toggle" ${settings.notifications?.workoutReminders ? 'checked' : ''}>
+            <input type="checkbox" id="workout-reminders-toggle" class="setting-toggle" ${notifications.workoutReminders ? 'checked' : ''}>
           </label>
         </div>
         <div class="setting-item">
           <label for="achievements-toggle">
             <span>${t('settings.achievement_notifications') || 'Achievement Notifications'}</span>
-            <input type="checkbox" id="achievements-toggle" class="setting-toggle" ${settings.notifications?.achievements ? 'checked' : ''}>
+            <input type="checkbox" id="achievements-toggle" class="setting-toggle" ${notifications.achievements ? 'checked' : ''}>
           </label>
         </div>
       </div>
@@ -63,17 +68,17 @@ export function renderSettingsView() {
         <div class="setting-item">
           <label for="theme-select">${t('settings.theme') || 'Theme'}</label>
           <select id="theme-select" class="setting-select">
-            <option value="light" ${settings.appearance?.theme === 'light' ? 'selected' : ''}>${t('settings.theme_light')}</option>
-            <option value="dark" ${settings.appearance?.theme === 'dark' ? 'selected' : ''}>${t('settings.theme_dark')}</option>
-            <option value="system" ${settings.appearance?.theme === 'system' ? 'selected' : ''}>${t('settings.theme_system')}</option>
+            <option value="light" ${appearance.theme === 'light' ? 'selected' : ''}>${t('settings.theme_light')}</option>
+            <option value="dark" ${appearance.theme === 'dark' ? 'selected' : ''}>${t('settings.theme_dark')}</option>
+            <option value="system" ${appearance.theme === 'system' ? 'selected' : ''}>${t('settings.theme_system')}</option>
           </select>
         </div>
         <div class="setting-item">
           <label for="font-size-select">${t('settings.font_size') || 'Font Size'}</label>
           <select id="font-size-select" class="setting-select">
-            <option value="small" ${settings.appearance?.fontSize === 'small' ? 'selected' : ''}>${t('settings.font_small')}</option>
-            <option value="medium" ${settings.appearance?.fontSize === 'medium' ? 'selected' : ''}>${t('settings.font_medium')}</option>
-            <option value="large" ${settings.appearance?.fontSize === 'large' ? 'selected' : ''}>${t('settings.font_large')}</option>
+            <option value="small" ${appearance.fontSize === 'small' ? 'selected' : ''}>${t('settings.font_small')}</option>
+            <option value="medium" ${appearance.fontSize === 'medium' ? 'selected' : ''}>${t('settings.font_medium')}</option>
+            <option value="large" ${appearance.fontSize === 'large' ? 'selected' : ''}>${t('settings.font_large')}</option>
           </select>
         </div>
       </div>
@@ -84,7 +89,7 @@ export function renderSettingsView() {
         <div class="setting-item">
           <label for="voice-cues-toggle">
             <span>${t('settings.enable_voice_cues') || 'Enable Voice Cues'}</span>
-            <input type="checkbox" id="voice-cues-toggle" class="setting-toggle" ${settings.voiceCues?.enabled ? 'checked' : ''}>
+            <input type="checkbox" id="voice-cues-toggle" class="setting-toggle" ${voiceCues.enabled ? 'checked' : ''}>
           </label>
         </div>
       </div>
@@ -95,7 +100,7 @@ export function renderSettingsView() {
         <div class="setting-item">
           <label for="timer-feedback-master-toggle">
             <span>${t('settings.enable_timer_feedback') || 'Enable All Timer Feedback'}</span>
-            <input type="checkbox" id="timer-feedback-master-toggle" class="setting-toggle" ${settings.timerFeedback?.enabled !== false ? 'checked' : ''}>
+            <input type="checkbox" id="timer-feedback-master-toggle" class="setting-toggle" ${timerFeedback.enabled !== false ? 'checked' : ''}>
           </label>
           <p class="detail-text">${t('settings.timer_feedback_desc') || 'Controls all timer feedback modalities (sound, vibration, visual)'}</p>
         </div>
@@ -103,13 +108,13 @@ export function renderSettingsView() {
           <div class="setting-item">
             <label for="timer-sound-toggle">
               <span>${t('settings.timer_sound') || 'Rest Timer Sound'}</span>
-              <input type="checkbox" id="timer-sound-toggle" class="setting-toggle" ${settings.timerFeedback?.sound !== false ? 'checked' : ''}>
+              <input type="checkbox" id="timer-sound-toggle" class="setting-toggle" ${timerFeedback.sound !== false ? 'checked' : ''}>
             </label>
           </div>
           <div class="setting-item">
             <label for="timer-vibration-toggle">
               <span>${t('settings.timer_vibration') || 'Rest Timer Vibration'}</span>
-              <input type="checkbox" id="timer-vibration-toggle" class="setting-toggle" ${settings.timerFeedback?.vibration !== false ? 'checked' : ''}>
+              <input type="checkbox" id="timer-vibration-toggle" class="setting-toggle" ${timerFeedback.vibration !== false ? 'checked' : ''}>
             </label>
           </div>
         </div>
@@ -148,7 +153,7 @@ export function renderSettingsView() {
       const state = getState();
       updateState({
         settings: {
-          ...state.settings,
+          ...(state.settings || {}),
           units: e.target.value,
         },
       });
@@ -164,9 +169,9 @@ export function renderSettingsView() {
       const state = getState();
       updateState({
         settings: {
-          ...state.settings,
+          ...(state.settings || {}),
           appearance: {
-            ...state.settings.appearance,
+            ...(state.settings?.appearance || {}),
             theme: e.target.value,
           },
         },
@@ -186,9 +191,9 @@ export function renderSettingsView() {
       const state = getState();
       updateState({
         settings: {
-          ...state.settings,
+          ...(state.settings || {}),
           appearance: {
-            ...state.settings.appearance,
+            ...(state.settings?.appearance || {}),
             fontSize: e.target.value,
           },
         },
@@ -322,33 +327,18 @@ function handleSettingToggle(e) {
     }
 
     const settingName = toggle.parentElement.querySelector('span')?.textContent || settingPath;
-    show(`${settingName}: ${toggle.checked ? t('settings.toggle_on') : t('settings.toggle_off')}`, 'success');
+    show(
+      `${settingName}: ${toggle.checked ? t('settings.toggle_on') : t('settings.toggle_off')}`,
+      'success'
+    );
   }
 }
 
 /**
- * Apply theme to the app
- * Uses data-theme attribute for consistency with index.html
+ * Apply theme to the app using the shared theme helper.
  */
 function applyTheme(theme) {
-  const root = document.documentElement;
-  const prefersDark =
-    window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const isDark = theme === 'system' ? Boolean(prefersDark) : theme === 'dark';
-
-  // Set data-theme attribute (unified approach)
-  root.setAttribute('data-theme', isDark ? 'dark' : 'light');
-  
-  // Also add/remove .dark class for backward compatibility with existing CSS
-  if (isDark) {
-    root.classList.add('dark');
-  } else {
-    root.classList.remove('dark');
-  }
-
-  // Save the ORIGINAL selection ('system'/'dark'/'light'), not the resolved value
-  // This preserves user's intent and allows them to change back to 'system' later
-  localStorage.setItem('theme', theme);
+  applyThemePreference(theme);
 }
 
 const FONT_SIZE_MAP = {

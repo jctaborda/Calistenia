@@ -1,21 +1,21 @@
 // Date Formatter Utility - Consistent date formatting throughout the app
 export function formatDate(isoString, options = {}) {
   if (!isoString) return '-';
-  
+
   const date = new Date(isoString);
   if (isNaN(date.getTime())) return '-';
-  
+
   const now = new Date();
   now.setHours(0, 0, 0, 0); // Normalize to start of day for accurate comparison
-  
+
   const targetDate = new Date(date);
   targetDate.setHours(0, 0, 0, 0);
-  
+
   const diffMs = now - targetDate;
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  
+
   const { mode = 'relative', locale = 'en-US' } = options;
-  
+
   // Relative date format (default)
   if (mode === 'relative') {
     // Use locale-aware relative date strings
@@ -24,17 +24,17 @@ export function formatDate(isoString, options = {}) {
     if (diffDays === 1) return formatter.format(-1, 'day');
     if (diffDays < 7) return formatter.format(-diffDays, 'day');
     if (diffDays < 14) return formatter.format(-1, 'week');
-    
+
     // For older dates, check if within current year
     const showYear = now.getFullYear() !== targetDate.getFullYear();
-    
+
     return date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
-      year: showYear ? 'numeric' : undefined
+      year: showYear ? 'numeric' : undefined,
     });
   }
-  
+
   // Absolute date format
   if (mode === 'absolute') {
     const showTime = options.showTime !== false;
@@ -43,19 +43,19 @@ export function formatDate(isoString, options = {}) {
       month: 'short',
       day: 'numeric',
       hour: options.showHours ? '2-digit' : undefined,
-      minute: showTime ? '2-digit' : undefined
+      minute: showTime ? '2-digit' : undefined,
     });
   }
-  
+
   // Short format (compact display)
   if (mode === 'short') {
     return date.toLocaleDateString(locale, {
       month: 'numeric',
       day: 'numeric',
-      year: diffDays > 365 ? 'numeric' : undefined
+      year: diffDays > 365 ? 'numeric' : undefined,
     });
   }
-  
+
   // Default to relative format
   return formatDate(isoString, { mode: 'relative', locale });
 }
@@ -63,39 +63,39 @@ export function formatDate(isoString, options = {}) {
 // Format for workout completion details
 export function formatWorkoutDate(isoString, includeTime = true, locale = 'en-US') {
   if (!isoString) return '-';
-  
+
   const date = new Date(isoString);
   if (isNaN(date.getTime())) return '-';
-  
+
   // Relative mode
   const now = new Date();
   now.setHours(0, 0, 0, 0);
-  
+
   const targetDate = new Date(date);
   targetDate.setHours(0, 0, 0, 0);
-  
+
   const diffMs = now - targetDate;
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  
+
   if (diffDays === 0) {
     return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day');
   }
-  
+
   if (includeTime) {
     const showYear = now.getFullYear() !== targetDate.getFullYear();
     const datePart = date.toLocaleDateString(locale, {
       month: 'short',
       day: 'numeric',
-      year: showYear ? 'numeric' : undefined
+      year: showYear ? 'numeric' : undefined,
     });
-    
+
     const timePart = date.toLocaleTimeString(locale, {
       hour: '2-digit',
-      minute: '2-digit'
+      minute: '2-digit',
     });
-    
+
     return `${datePart}, ${timePart}`;
   }
-  
+
   return formatDate(isoString, { mode: 'relative', locale });
 }

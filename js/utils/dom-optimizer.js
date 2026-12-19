@@ -177,9 +177,7 @@ export function diffUpdateGrid(gridElement, exercises, categories, cache = {}, d
   };
 
   // Get previous IDs from cache
-  const previousIds = isMapCache
-    ? Array.from(cache.keys())
-    : Object.keys(cache).map(Number);
+  const previousIds = isMapCache ? Array.from(cache.keys()) : Object.keys(cache).map(Number);
 
   // Identify what changed
   const changes = identifyChanges(previousIds, currentIds);

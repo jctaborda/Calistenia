@@ -1,9 +1,9 @@
 // Export/Import View - Backup and restore user data
-import { 
-  downloadExport, 
-  importFromFile, 
+import {
+  downloadExport,
+  importFromFile,
   getExportMetadata,
-  clearUserData 
+  clearUserData,
 } from '../services/export-import.js';
 import { getState } from '../services/state.js';
 import { renderHeader } from '../components/header.js';
@@ -11,13 +11,28 @@ import { t } from '../i18n.js';
 import { show } from '../services/toast-service.js';
 import { showConfirmation } from '../services/confirmation-modal.js';
 import { escapeHtml } from '../utils/html-helpers.js';
+import { loadDataToState } from '../services/data-cache.js';
 
-export function renderExportImportView() {
+// M-16 FIX: Module-level timeout tracking so handlers can register timeouts
+// for cleanup when the view unmounts
+let pendingTimeouts = [];
+
+function trackTimeout(id) {
+  pendingTimeouts.push(id);
+  return id;
+}
+
+function isStillOnExportImportRoute() {
+  return (window.location.hash || '#home') === '#export-import';
+}
+
+export async function renderExportImportView() {
+  const main = document.getElementById('app');
   const state = getState();
-  const hasWorkouts = (state.workouts?.length || 0) > 0;
+  const hasWorkouts = (state.history?.length || 0) > 0;
   const hasPrograms = (state.routines?.length || 0) > 0;
 
-  return `
+  main.innerHTML = `
     <div class="view-container">
       ${renderHeader(`${t('export_import.header')}`)}
       
@@ -26,13 +41,14 @@ export function renderExportImportView() {
           <h3>${t('export_import.title')}</h3>
           <p class="description">${t('export_import.export_desc')}</p>
           
-          ${hasWorkouts || hasPrograms 
-            ? `
+          ${
+            hasWorkouts || hasPrograms
+              ? `
             <button id="btn-download-export" class="btn btn-primary btn-large">
               ${t('export_import.download_btn')}
             </button>
-            ` 
-            : `
+            `
+              : `
             <div class="empty-state">
               <p class="empty-icon">[PACKAGE]</p>
               <p>${t('export_import.no_data')}</p>
@@ -63,7 +79,9 @@ export function renderExportImportView() {
           </div>
         </section>
 
-        ${hasWorkouts || hasPrograms ? `
+        ${
+          hasWorkouts || hasPrograms
+            ? `
         <section class="card danger-section">
           <h3>${t('export_import.clear_user_data')}</h3>
           <p class="description">${t('export_import.clear_desc')}</p>
@@ -74,22 +92,15 @@ export function renderExportImportView() {
           
           <div id="clear-status" class="status-box hidden" role="alert" aria-live="polite" aria-atomic="true"></div>
         </section>
-        ` : ''}
+        `
+            : ''
+        }
       </div>
     </div>
   `;
-}
 
-export async function render() {
-  const viewContainer = document.getElementById('app');
-  viewContainer.innerHTML = renderExportImportView();
-
-  // Setup event listeners
   setupEventListeners();
 }
-
-// Named + default export for maximum flexibility (Pattern 3)
-export default { render };
 
 function setupEventListeners() {
   const viewContainer = document.getElementById('app');
@@ -119,45 +130,57 @@ function setupEventListeners() {
     listeners.push([clearBtn, 'click', handler]);
   }
 
+  // M-16 FIX: Reset timeout tracking on re-render and clear pending timeouts
+  pendingTimeouts.forEach((id) => clearTimeout(id));
+  pendingTimeouts = [];
+
   // Clean up on view exit (router invokes this before re-rendering)
   viewContainer._currentViewCleanup = () => {
     listeners.forEach(([el, type, handler]) => {
       el.removeEventListener(type, handler);
     });
     listeners.length = 0;
+
+    // M-16 FIX: Clear all pending timeouts
+    pendingTimeouts.forEach((id) => clearTimeout(id));
+    pendingTimeouts = [];
   };
 }
 
 async function handleDownloadExport() {
   const exportInfo = document.getElementById('export-info');
   const downloadBtn = document.getElementById('btn-download-export');
-  
+
   try {
     downloadBtn.disabled = true;
     downloadBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.generating')}`;
-    
+
     const metadata = await getExportMetadata();
-    
+
     // Download the file
     const filename = `calisthenics-backup-${new Date().toISOString().split('T')[0]}.json`;
     await downloadExport(filename);
-    
+
     // Show success info
     exportInfo.classList.remove('hidden');
-    document.getElementById('export-timestamp').textContent = new Date(metadata.exportedAt).toLocaleString();
+    document.getElementById('export-timestamp').textContent = new Date(
+      metadata.exportedAt
+    ).toLocaleString();
     document.getElementById('export-counts').textContent = t('export_import.export_counts', {
       workouts: metadata.workoutCount,
       routines: metadata.routineCount,
       modules: metadata.moduleCount,
     });
-    
+
     downloadBtn.innerHTML = t('export_import.backup_downloaded');
-    
-    setTimeout(() => {
-      downloadBtn.disabled = false;
-      downloadBtn.innerHTML = t('export_import.download_another');
-    }, 2000);
-    
+
+    // M-16 FIX: Track timeout ID so it's cancelled if the user navigates away
+    trackTimeout(
+      setTimeout(() => {
+        downloadBtn.disabled = false;
+        downloadBtn.innerHTML = t('export_import.download_another');
+      }, 2000)
+    );
   } catch (error) {
     show(`${t('export_import.error_label')}${error.message}`, 'error');
     downloadBtn.disabled = false;
@@ -175,12 +198,12 @@ async function handleImportFile(event) {
   try {
     importBtn.disabled = true;
     importBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.importing')}`;
-    
+
     const result = await importFromFile(file);
-    
+
     if (result.success) {
       const stats = result.stats;
-      
+
       importStatus.classList.remove('hidden');
       importStatus.className = 'status-box success';
       importStatus.innerHTML = `
@@ -190,40 +213,48 @@ async function handleImportFile(event) {
           ${stats.routines.imported > 0 ? `<li>${t('export_import.stats_routines', { imported: stats.routines.imported, skipped: stats.routines.skipped })}</li>` : ''}
           ${stats.skillModules.imported > 0 ? `<li>${t('export_import.stats_modules', { imported: stats.skillModules.imported, skipped: stats.skillModules.skipped })}</li>` : ''}
         </ul>
-        ${result.stats.errors.length > 0 
-          ? `<p class="error"><strong>${t('export_import.errors')}</strong><br/>${result.stats.errors.join('<br/>')}</p>` 
-          : ''}
+        ${
+          result.stats.errors.length > 0
+            ? `<p class="error"><strong>${t('export_import.errors')}</strong><br/>${result.stats.errors.join('<br/>')}</p>`
+            : ''
+        }
       `;
-      
-      // Reload the view to show updated data
-      setTimeout(() => {
-        window.location.hash = '#home';
-      }, 3000);
+
+      // M-16 FIX: Track timeout ID so it's cancelled if the user navigates away
+      trackTimeout(
+        setTimeout(async () => {
+          if (!isStillOnExportImportRoute()) return;
+          // Refresh state from IndexedDB after import
+          await loadDataToState();
+          if (isStillOnExportImportRoute()) {
+            window.location.hash = '#home';
+          }
+        }, 3000)
+      );
     } else {
       // Handle validation errors with detailed messages
       importStatus.classList.remove('hidden');
       importStatus.className = 'status-box error';
-      
+
       let errorHtml = `<p><strong>${t('export_import.import_failed')}</strong></p>`;
-      
+
       if (result.error) {
         errorHtml += `<p>${escapeHtml(result.error)}</p>`;
       }
-      
+
       if (result.validationErrors && result.validationErrors.length > 0) {
         errorHtml += `
           <div class="validation-errors">
             <p><strong>${t('export_import.validation_errors')}</strong></p>
             <ul>
-              ${result.validationErrors.map(err => `<li>${escapeHtml(err)}</li>`).join('')}
+              ${result.validationErrors.map((err) => `<li>${escapeHtml(err)}</li>`).join('')}
             </ul>
           </div>
         `;
       }
-      
+
       importStatus.innerHTML = errorHtml;
     }
-    
   } catch (error) {
     importStatus.classList.remove('hidden');
     importStatus.className = 'status-box error';
@@ -238,7 +269,7 @@ async function handleImportFile(event) {
 async function handleClearData() {
   const clearStatus = document.getElementById('clear-status');
   const clearBtn = document.getElementById('btn-clear-data');
-  
+
   const confirmed = await showConfirmation(t('export_import.clear_confirm_long'));
   if (!confirmed) {
     return;
@@ -247,9 +278,9 @@ async function handleClearData() {
   try {
     clearBtn.disabled = true;
     clearBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.clearing')}`;
-    
+
     const result = await clearUserData();
-    
+
     clearStatus.classList.remove('hidden');
     clearStatus.className = 'status-box success';
     clearStatus.innerHTML = `
@@ -260,11 +291,15 @@ async function handleClearData() {
         <li>${t('export_import.deleted_modules', { count: result.deleted.modules })}</li>
       </ul>
     `;
-    
-    setTimeout(() => {
-      window.location.hash = '#home';
-    }, 2000);
-    
+
+    // M-16 FIX: Track timeout ID so it's cancelled if the user navigates away
+    trackTimeout(
+      setTimeout(() => {
+        if (isStillOnExportImportRoute()) {
+          window.location.hash = '#home';
+        }
+      }, 2000)
+    );
   } catch (error) {
     clearStatus.classList.remove('hidden');
     clearStatus.className = 'status-box error';
@@ -274,3 +309,6 @@ async function handleClearData() {
     clearBtn.innerHTML = `<span class="icon">🗑</span> ${t('export_import.clear_my_data_btn')}`;
   }
 }
+
+// Named + default export for maximum flexibility (Pattern 3)
+export default { render: renderExportImportView };

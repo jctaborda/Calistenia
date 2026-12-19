@@ -23,7 +23,6 @@ export class AIFormService {
     this.repCount = 0;
 
     // Form tracking
-    this.formViolations = [];
     this.formScores = [];
     this.maxFormScores = 50;
     // Last-trigger timestamp per violation type (throttles repeated callbacks)
@@ -75,7 +74,7 @@ export class AIFormService {
       }
 
       this.pose = new Pose({
-        locateFile: (file) => `${mediaBase}${file}`
+        locateFile: (file) => `${mediaBase}${file}`,
       });
 
       await this.pose.setOptions({
@@ -84,7 +83,7 @@ export class AIFormService {
         enableSegmentation: false,
         smoothSegmentation: false,
         minDetectionConfidence: 0.5,
-        minTrackingConfidence: 0.5
+        minTrackingConfidence: 0.5,
       });
 
       await this.pose.initialize();
@@ -104,7 +103,7 @@ export class AIFormService {
       aiConfig = null,
       mode = 'reps',
       facingMode = 'user',
-      resolution = { width: 320, height: 240 }
+      resolution = { width: 320, height: 240 },
     } = config;
 
     // ---- Phase 1: acquire camera stream (must be inside user gesture) ----
@@ -117,8 +116,8 @@ export class AIFormService {
         video: {
           facingMode,
           width: { ideal: resolution.width },
-          height: { ideal: resolution.height }
-        }
+          height: { ideal: resolution.height },
+        },
       });
     } catch (e) {
       console.warn('[AIFormService] Full constraints failed, retrying minimal:', e.message);
@@ -272,9 +271,7 @@ export class AIFormService {
    * Calculate angle between 3 points using trigonometry
    */
   calculateAngle(p1, p2, p3) {
-    const radians =
-      Math.atan2(p3.y - p2.y, p3.x - p2.x) -
-      Math.atan2(p1.y - p2.y, p1.x - p2.x);
+    const radians = Math.atan2(p3.y - p2.y, p3.x - p2.x) - Math.atan2(p1.y - p2.y, p1.x - p2.x);
     let angle = Math.abs((radians * 180.0) / Math.PI);
     if (angle > 180.0) angle = 360.0 - angle;
     return angle;
@@ -391,7 +388,7 @@ export class AIFormService {
         violations.push({
           type: v.type,
           message_en: v.message_en,
-          message_es: v.message_es
+          message_es: v.message_es,
         });
       }
     }
@@ -413,7 +410,7 @@ export class AIFormService {
       avgFormScore: Math.round(avgFormScore),
       mode: this.mode,
       exerciseId: this.exerciseId,
-      poseValid: this.isRunning
+      poseValid: this.isRunning,
     };
   }
 
@@ -454,7 +451,14 @@ export class AIFormService {
     }
 
     if (this.pose) {
-      this.pose.close().catch(() => {});
+      try {
+        const closeResult = this.pose.close();
+        if (closeResult && typeof closeResult.catch === 'function') {
+          closeResult.catch(() => {});
+        }
+      } catch {
+        // pose.close may throw or be undefined in some environments
+      }
       this.pose = null;
     }
 

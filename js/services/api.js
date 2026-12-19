@@ -1,15 +1,18 @@
 // PWA Offline Data Loading with i18n support - loads locale-specific data files
 // No server endpoints needed - works offline as a progressive web app
 // Uses data.json for English, data-es.json for Spanish
-import { 
-  loadAllExercises, 
-  loadAllCategories, 
-  loadAllEquipment, 
-  loadAllMuscles, 
+import {
+  loadAllExercises,
+  loadAllCategories,
+  loadAllEquipment,
+  loadAllMuscles,
   loadAllDifficulties,
-  loadAllRoutines
+  loadAllRoutines,
 } from './data-cache.js';
-import { updateRoutines as dbUpdateRoutines, deleteRoutine as dbDeleteRoutine } from './database.js';
+import {
+  updateRoutines as dbUpdateRoutines,
+  deleteRoutine as dbDeleteRoutine,
+} from './database.js';
 
 export async function fetchExercises() {
   try {

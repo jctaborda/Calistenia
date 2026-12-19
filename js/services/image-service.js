@@ -4,6 +4,8 @@
  */
 
 import { escapeHtml } from '../utils/html-helpers.js';
+import { t } from '../i18n.js';
+import { logger } from '../utils/logger.js';
 
 export class ImageService {
   /**
@@ -17,30 +19,29 @@ export class ImageService {
     const img = document.createElement('img');
     img.src = src;
     img.alt = alt;
-    
+
     // Add CSS classes for styling
     img.className = 'muscle-layer';
-    
+
     // Attach error handler for graceful fallback
     img.onerror = () => {
-      console.warn(`Image not found: ${src}`);
-      
+      logger.warn(`Image not found: ${src}`);
+
       // If we have a specific fallback, try it
       if (fallbackSrc) {
         img.src = fallbackSrc;
       } else {
         // Use a generic placeholder or hide the image
         img.style.display = 'none';
-        
+
         // Optionally add a tooltip or message
-        img.title = 'Image not available';
+        img.title = t('image_service.image_not_available');
       }
     };
-    
+
     // Success handler (optional logging)
-    img.onload = () => {
-    };
-    
+    img.onload = () => {};
+
     return img;
   }
 
@@ -51,18 +52,22 @@ export class ImageService {
    * @returns {string} - HTML string with image element and error handler
    */
   static generateMuscleImageHTML(muscleId, type = 'main') {
-    const baseDir = type === 'main' ? 'assets/images/muscles/main' : 'assets/images/muscles/secondary';
+    const baseDir =
+      type === 'main' ? 'assets/images/muscles/main' : 'assets/images/muscles/secondary';
     const imageUrl = `${baseDir}/muscle-${muscleId}.svg`;
-    
+
     // Use a placeholder image if the specific muscle diagram doesn't exist
     const fallbackUrl = `${baseDir}/placeholder-muscle.svg`;
-    
+
+    const notAvailableTitle = t('image_service.diagram_not_available')
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'");
     return `
       <img 
         src="${imageUrl}" 
-        alt="Muscle ${muscleId}" 
+        alt="${escapeHtml(t('image_service.muscle_alt', { id: muscleId }))}"
         class="muscle-layer"
-        onerror="this.style.display='none'; this.title='Diagram not available';"
+        onerror="this.style.display='none'; this.title='${notAvailableTitle}';"
       >
     `;
   }
@@ -74,44 +79,73 @@ export class ImageService {
    * @param {string} alt - Alt text or caption
    * @returns {string|null} - Safe HTML or null if URL is invalid
    */
- static renderExternalMedia(url, type = 'image', alt = '') {
+  static isValidMediaUrl(url) {
+    if (!url || typeof url !== 'string' || url.trim() === '') {
+      return false;
+    }
+
+    const trimmed = url.trim();
+    // Angle brackets are never valid in a URL and could break out of markup.
+    if (/[<>]/.test(trimmed)) {
+      return false;
+    }
+
+    try {
+      const base =
+        typeof window !== 'undefined' && window.location && window.location.origin
+          ? window.location.origin
+          : 'https://localhost';
+      const parsed = new URL(trimmed, base);
+      const protocol = parsed.protocol.toLowerCase();
+
+      if (protocol === 'http:' || protocol === 'https:' || protocol === 'blob:') {
+        return true;
+      }
+      if (protocol === 'data:') {
+        // Allow safe inline images only; never data:text/html or scripts.
+        return /^data:image\//i.test(trimmed);
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  static renderExternalMedia(url, type = 'image', alt = '') {
     if (!url || url.trim() === '') {
       return '';
     }
 
-    // Block XSS vectors: HTML entities, javascript: URIs, data: URIs with script
-    if (url.includes('<') || url.includes('>') || url.includes("'") || url.includes('"')) {
-      console.warn('Invalid media URL contains HTML entities:', url);
-      return '';
-    }
-    
-    const lowerUrl = url.toLowerCase().trim();
-    if (lowerUrl.startsWith('javascript:') || lowerUrl.startsWith('data:text/html')) {
-      console.warn('Blocked dangerous media URL:', url);
+    if (!this.isValidMediaUrl(url)) {
+      logger.warn('Blocked invalid media URL:', url);
       return '';
     }
 
-    // Validate that URL is not empty (relative paths are valid)
+    // Detect file extension (ignoring query/hash) to choose element type
+    const cleanUrl = url.trim().split(/[?#]/)[0];
+    const ext = cleanUrl.split('.').pop().toLowerCase();
 
-    // Detect file extension to determine correct element type
-    const ext = url.split('.').pop().toLowerCase();
-    
     // GIFs should always be displayed as images, not video tags
     const isGif = ext === 'gif';
     const useVideoTag = type === 'video' && !isGif;
 
-   if (!useVideoTag) {
+    if (!useVideoTag) {
       // Use <img> tag for images and GIFs - no error handler to avoid display issues
       return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" class="img-thumb">`;
     } else if (type === 'video') {
       // Detect file extension to set correct MIME type for actual video files
-      const mimeType = ext === 'webm' ? 'video/webm' :
-                       ext === 'ogg' ? 'video/ogg' :
-                       ext === 'mp4' ? 'video/mp4' : 'video/mp4';
+      const mimeType =
+        ext === 'webm'
+          ? 'video/webm'
+          : ext === 'ogg'
+            ? 'video/ogg'
+            : ext === 'mp4'
+              ? 'video/mp4'
+              : 'video/mp4';
 
       return `<video controls class="media-video" width="300">
           <source src="${escapeHtml(url)}" type="${escapeHtml(mimeType)}">
-          Your browser does not support the video tag.
+          ${escapeHtml(t('image_service.video_not_supported'))}
         </video>`;
     }
 
@@ -123,12 +157,13 @@ export class ImageService {
    * @returns {string} - SVG placeholder as data URI
    */
   static createPlaceholder() {
+    const label = escapeHtml(t('image_service.no_image'));
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
       <rect fill="#f0f0f0" width="100" height="100"/>
-      <text x="50" y="50" text-anchor="middle" dy=".3em" fill="#999">No Image</text>
+      <text x="50" y="50" text-anchor="middle" dy=".3em" fill="#999">${label}</text>
     </svg>`;
-    
-    return `data:image/svg+xml;base64,${btoa(svg)}`;
+
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
 
   /**
@@ -142,9 +177,9 @@ export class ImageService {
   static renderMuscleLayer(muscleIds, type, showFront, musclesData) {
     // FIX: Build muscle Map ONCE for O(n) instead of O(n*m) lookup
     const muscleMap = new Map();
-    musclesData.forEach(muscle => muscleMap.set(muscle.id, muscle));
+    musclesData.forEach((muscle) => muscleMap.set(muscle.id, muscle));
 
-    const filtered = muscleIds.filter(muscleId => {
+    const filtered = muscleIds.filter((muscleId) => {
       const muscle = muscleMap.get(muscleId);
       return muscle && ((showFront && muscle.is_front) || (!showFront && !muscle.is_front));
     });
@@ -154,9 +189,7 @@ export class ImageService {
     }
 
     // Return images joined together - they will be positioned absolutely by CSS
-    return filtered.map(muscleId => 
-      this.generateMuscleImageHTML(muscleId, type)
-    ).join('');
+    return filtered.map((muscleId) => this.generateMuscleImageHTML(muscleId, type)).join('');
   }
 
   /**
@@ -165,9 +198,12 @@ export class ImageService {
    * @param {string} fallbackContent - Content to show if all images fail
    * @returns {string} - Wrapped HTML with error handling
    */
-  static createImageContainer(content, fallbackContent = '<p class="warning">Muscle diagrams not available</p>') {
+  static createImageContainer(content, fallbackContent = null) {
+    const fallback =
+      fallbackContent ??
+      `<p class="warning">${escapeHtml(t('image_service.muscle_diagrams_not_available'))}</p>`;
     return `
-      <div class="image-container" onerror="this.innerHTML='${fallbackContent.replace(/'/g, "\\'")}'">
+      <div class="image-container" onerror="this.innerHTML='${fallback.replace(/'/g, "\\'")}'">
         ${content}
       </div>
     `;

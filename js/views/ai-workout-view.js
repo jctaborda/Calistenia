@@ -5,7 +5,9 @@ import { show } from '../services/toast-service.js';
 import { voiceCuesService } from '../services/voice-cues-service.js';
 import { t } from '../i18n.js';
 import { getState } from '../services/state.js';
+import { getAIConfig } from '../services/ai-config-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
+import { logger } from '../utils/logger.js';
 
 let aiViewCleanup = null;
 let aiRepCallback = null;
@@ -19,17 +21,22 @@ async function render(exerciseId) {
     aiViewCleanup();
     aiViewCleanup = null;
   }
-  
+
+  // M-07/M-15: ensure voice cues are initialized on mount (guarded for tests)
+  if (typeof voiceCuesService.initialize === 'function') {
+    voiceCuesService.initialize();
+  }
+
   // Check browser support
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    console.warn('[AIWorkoutView] Camera not supported');
+    logger.warn('[AIWorkoutView] Camera not supported');
     show(t('ai_not_supported'));
     return;
   }
-  
+
   // Get exercises from state for dropdown
   const { exercises } = getState();
-  
+
   // Create view container
   const app = document.getElementById('app');
   app.innerHTML = `
@@ -44,7 +51,7 @@ async function render(exerciseId) {
           <label for="exercise-select">${t('ai_select_exercise')}:</label>
           <select id="exercise-select" class="form-select">
             <option value="">${t('ai_select_exercise_prompt')}</option>
-            ${exercises.map(ex => `<option value="${escapeHtml(String(ex.id))}">${escapeHtml(ex.name)}</option>`).join('')}
+            ${exercises.map((ex) => `<option value="${escapeHtml(String(ex.id))}">${escapeHtml(ex.name)}</option>`).join('')}
           </select>
         </div>
         
@@ -99,12 +106,12 @@ async function render(exerciseId) {
       </div>
     </div>
   `;
-  
+
   // Register router-exit hook so camera/pose tracking stops when navigating away
   app._currentViewCleanup = () => {
     stopAITracking();
   };
-  
+
   // Initialize exercise selector
   const exerciseSelect = document.getElementById('exercise-select');
   if (exerciseSelect) {
@@ -112,7 +119,7 @@ async function render(exerciseId) {
     if (exerciseId) {
       exerciseSelect.value = exerciseId;
     }
-    
+
     // Listen for exercise selection changes
     exerciseSelect.addEventListener('change', async (e) => {
       const selectedExerciseId = e.target.value;
@@ -123,7 +130,7 @@ async function render(exerciseId) {
         } else {
           // Camera was not started — just update the target reps display
           const { exercises: allExercises } = getState();
-          const exercise = allExercises.find(ex => String(ex.id) === String(selectedExerciseId));
+          const exercise = allExercises.find((ex) => String(ex.id) === String(selectedExerciseId));
           const targetRepsEl = document.getElementById('ai-target-reps');
           if (targetRepsEl) {
             targetRepsEl.textContent = exercise?.reps || '-';
@@ -132,7 +139,7 @@ async function render(exerciseId) {
       }
     });
   }
-  
+
   // Initialize overlay - wait for container to exist
   try {
     // The container needs to exist before we can initialize the overlay
@@ -140,20 +147,20 @@ async function render(exerciseId) {
     if (!container) {
       throw new Error('AI workout container not found in DOM');
     }
-    
+
     aiFeedbackOverlay.init(container.id);
   } catch (overlayError) {
-    console.error('[AIWorkoutView] Overlay init failed:', overlayError);
-    show('Failed to initialize overlay: ' + overlayError.message);
+    logger.error('[AIWorkoutView] Overlay init failed:', overlayError);
+    show(t('ai_overlay_init_failed', { error: overlayError.message }));
     return;
   }
-  
+
   // Set up stop button handler
   const stopBtn = document.getElementById('ai-stop-btn');
   stopBtn.addEventListener('click', () => {
     stopAITracking();
   });
-  
+
   // "Start Camera" button — requires user gesture for mobile browsers
   const startCameraBtn = document.getElementById('ai-start-camera-btn');
   if (startCameraBtn) {
@@ -164,20 +171,30 @@ async function render(exerciseId) {
         return;
       }
 
+      const aiConfig = getAIConfig(exerciseToUse);
+      if (!aiConfig) {
+        show(t('ai_config_unavailable'), 'error');
+        return;
+      }
+
       startCameraBtn.disabled = true;
       startCameraBtn.textContent = t('ai_initializing');
 
       try {
-        await startAITracking(exerciseToUse);
+        await startAITracking(exerciseToUse, aiConfig);
         // Remove permission prompt after successful start
         const promptEl = document.getElementById('ai-permission-prompt');
         if (promptEl) promptEl.remove();
       } catch (error) {
-        console.error('[AIWorkoutView] Failed to start:', error);
+        logger.error('[AIWorkoutView] Failed to start:', error);
 
         let errorMsg = t('ai_camera_error');
         const msg = error.message || '';
-        if (error.name === 'NotAllowedError' || msg.includes('permission') || msg.includes('denied')) {
+        if (
+          error.name === 'NotAllowedError' ||
+          msg.includes('permission') ||
+          msg.includes('denied')
+        ) {
           errorMsg = t('ai_camera_not_allowed');
         } else if (error.name === 'NotFoundError' || msg.includes('No video devices')) {
           errorMsg = t('ai_camera_not_found');
@@ -215,24 +232,30 @@ async function restartAIWithExercise(exerciseId) {
     aiViewCleanup();
     aiViewCleanup = null;
   }
-  
+
   // Remove loading overlay if exists
   const loadingEl = document.querySelector('.ai-loading');
   if (loadingEl) {
     loadingEl.remove();
   }
-  
+
   // Reset UI
   document.getElementById('ai-rep-count').textContent = '0';
   document.getElementById('ai-form-score').textContent = '-';
   document.getElementById('ai-target-reps').textContent = '-';
-  
+
+  const aiConfig = getAIConfig(exerciseId);
+  if (!aiConfig) {
+    show(t('ai_config_unavailable'), 'error');
+    return;
+  }
+
   // Start new tracking
   try {
-    const cleanup = await startAITracking(exerciseId);
+    const cleanup = await startAITracking(exerciseId, aiConfig);
     aiViewCleanup = cleanup;
   } catch (error) {
-    console.error('[AIWorkoutView] Failed to restart:', error);
+    logger.error('[AIWorkoutView] Failed to restart:', error);
 
     let errorMsg = t('ai_camera_error');
     const msg = error.message || '';
@@ -253,85 +276,91 @@ async function restartAIWithExercise(exerciseId) {
 /**
  * Start AI pose tracking
  */
-async function startAITracking(exerciseId) {
+async function startAITracking(exerciseId, aiConfig = null) {
   const statusText = document.getElementById('ai-status-text');
   const repCountEl = document.getElementById('ai-rep-count');
   const formScoreEl = document.getElementById('ai-form-score');
   const targetRepsEl = document.getElementById('ai-target-reps');
-  
+  let autoAdvanceTimeout = null;
+
   // Get exercise details to find target reps
   const { exercises } = getState();
-  const exercise = exercises.find(e => String(e.id) === String(exerciseId));
-  
+  const exercise = exercises.find((e) => String(e.id) === String(exerciseId));
+
   // Set target reps from exercise definition
   if (exercise && exercise.reps) {
     targetRepsEl.textContent = exercise.reps;
   } else {
     targetRepsEl.textContent = '-';
   }
-  
+
   // Start camera and pose detection
   const { video, canvas } = await aiFormService.start({
     exerciseId: exerciseId,
+    aiConfig,
     mode: 'reps',
     facingMode: 'user',
-    resolution: { width: 320, height: 240 }
+    resolution: { width: 320, height: 240 },
   });
-  
+
   // Update status immediately
   if (statusText) {
     statusText.textContent = t('ai_tracking_active');
     statusText.className = 'status-indicator active';
   }
-  
+
   // Set video in overlay
   aiFeedbackOverlay.setVideo(video);
-  
+
   // Set up callbacks
   aiFormService.setPoseCallback((data) => {
     aiFeedbackOverlay.setPoseData(data);
-    
+
     if (statusText) {
       statusText.textContent = data.isValid ? t('ai_tracking_active') : t('ai_tracking_lost');
       statusText.className = data.isValid ? 'status-indicator active' : 'status-indicator lost';
     }
   });
-  
+
   // Set up rep callback with auto-advance logic
   aiRepCallback = (count) => {
     repCountEl.textContent = count;
-    
+
     // Check auto-advance setting
     const autoAdvanceToggle = document.getElementById('ai-auto-advance-toggle');
     const autoAdvanceEnabled = autoAdvanceToggle?.checked || false;
-    
+
     // Voice cue for rep milestone
     if (count % 5 === 0 && count > 0) {
-      voiceCuesService.speak(`Rep ${count}`);
+      voiceCuesService.speak(t('voice_cue.rep', { count }));
     }
-    
+
     // Check if auto-advance is enabled and target reps reached
     const targetReps = parseInt(targetRepsEl.textContent);
     if (autoAdvanceEnabled && targetReps && count >= targetReps) {
       show(t('toast.ai_reps_completed', { count: targetReps }));
-      
-      // Auto-navigate back to active workout to advance
-      setTimeout(() => {
+
+      // Auto-navigate back to active workout to advance (tracked for cleanup)
+      if (autoAdvanceTimeout) clearTimeout(autoAdvanceTimeout);
+      autoAdvanceTimeout = setTimeout(() => {
+        autoAdvanceTimeout = null;
         window.location.hash = '#active-workout';
       }, 1000);
     }
   };
-  
+
   aiFormService.setRepCallback(aiRepCallback);
-  
+
   aiFormService.setFormCallback((violation) => {
-    const message = violation.message_en || violation.message;
+    const locale = (localStorage.getItem('locale') || 'en').toLowerCase();
+    const message =
+      violation[`message_${locale}`] || violation.message_en || violation.message || '';
     show(message);
     voiceCuesService.speak(message);
-    
+
     aiFeedbackOverlay.setViolations([violation]);
   });
-  
+
   // Update form score periodically
   const formScoreInterval = setInterval(() => {
     const stats = aiFormService.getStats();
@@ -340,14 +369,18 @@ async function startAITracking(exerciseId) {
     }
     aiFeedbackOverlay.setFormScore(stats.avgFormScore);
   }, 500);
-  
+
   // Cleanup on view exit
   aiViewCleanup = () => {
+    if (autoAdvanceTimeout) {
+      clearTimeout(autoAdvanceTimeout);
+      autoAdvanceTimeout = null;
+    }
     clearInterval(formScoreInterval);
     aiFormService.stop();
     aiFeedbackOverlay.destroy();
   };
-  
+
   // Return cleanup function for use after loading overlay removal
   return aiViewCleanup;
 }
@@ -366,5 +399,5 @@ function stopAITracking() {
 // Export in the pattern expected by ErrorBoundaryService.wrapView
 export default {
   render,
-  stopAITracking
+  stopAITracking,
 };

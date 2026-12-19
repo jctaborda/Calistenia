@@ -1,4 +1,9 @@
-import { EXERCISE_NAME_MAX_LENGTH, DESCRIPTION_MAX_LENGTH, NUMERIC_INPUT_MAX, TOAST_TIMEOUTS } from '../constants.js';
+import {
+  EXERCISE_NAME_MAX_LENGTH,
+  DESCRIPTION_MAX_LENGTH,
+  NUMERIC_INPUT_MAX,
+  TOAST_TIMEOUTS,
+} from '../constants.js';
 import { t } from '../i18n.js';
 /**
  * ValidationService - Provides comprehensive form validation utilities
@@ -15,21 +20,21 @@ export class ValidationService {
     if (!value || value.trim().length === 0) {
       return { valid: false, error: t('validation.name_required') };
     }
-    
+
     if (value.trim().length < 2) {
       return { valid: false, error: t('validation.name_min') };
     }
-    
+
     if (value.length > EXERCISE_NAME_MAX_LENGTH) {
       return { valid: false, error: t('validation.name_max', { max: EXERCISE_NAME_MAX_LENGTH }) };
     }
-    
+
     // Prevent HTML injection: names are plain text, so angle brackets are
     // never legitimate (blocks `<script>`, `<img onerror=...>`, etc.)
     if (/[<>]/.test(value)) {
       return { valid: false, error: t('validation.invalid_chars') };
     }
-    
+
     return { valid: true, error: null };
   }
 
@@ -42,17 +47,20 @@ export class ValidationService {
     if (!value || value.trim().length === 0) {
       return { valid: true, error: null }; // Optional field
     }
-    
+
     if (value.length > DESCRIPTION_MAX_LENGTH) {
-      return { valid: false, error: t('validation.description_max', { max: DESCRIPTION_MAX_LENGTH }) };
+      return {
+        valid: false,
+        error: t('validation.description_max', { max: DESCRIPTION_MAX_LENGTH }),
+      };
     }
-    
+
     // Prevent HTML injection: descriptions are plain text, so angle brackets
     // are never legitimate (blocks `<script>`, `<img onerror=...>`, etc.)
     if (/[<>]/.test(value)) {
       return { valid: false, error: t('validation.invalid_chars') };
     }
-    
+
     return { valid: true, error: null };
   }
 
@@ -75,7 +83,7 @@ export class ValidationService {
     if (!url || url === null || url === undefined || String(url).length === 0) {
       return { valid: true, error: null };
     }
-    
+
     // Check if it's a valid absolute URL (http://, https://)
     try {
       if (String(url).startsWith('http://') || String(url).startsWith('https://')) {
@@ -94,7 +102,7 @@ export class ValidationService {
     // which browsers would resolve against the current scheme. Query strings,
     // fragments, spaces, backslashes and angle brackets are all rejected.
     const relativePathPattern = /^(?!\/\/)\/?(?:\.{1,2}\/)?[a-zA-Z0-9][a-zA-Z0-9._\-/]*$/;
-    
+
     if (relativePathPattern.test(url)) {
       return { valid: true, error: null };
     }
@@ -164,7 +172,7 @@ export class ValidationService {
 
     return {
       valid: !hasErrors,
-      errors
+      errors,
     };
   }
 
@@ -181,7 +189,7 @@ export class ValidationService {
     // Strict numeric check: reject partial numbers like '12abc' that
     // parseFloat would silently accept as 12.
     const num = Number(String(value).trim());
-    
+
     if (!Number.isFinite(num)) {
       return { valid: false, error: t('validation.number_invalid') };
     }
@@ -204,7 +212,7 @@ export class ValidationService {
    */
   static sanitizeText(text) {
     if (typeof text !== 'string') return '';
-    
+
     // Create a temporary div element
     const div = document.createElement('div');
     // Set textContent to escape all HTML entities automatically
@@ -223,7 +231,8 @@ export class ValidationService {
 
     // Only sanitize string fields; preserve non-string/non-array values
     // instead of blanking them so data is never silently corrupted.
-    const sanitizeString = (value) => (typeof value === 'string' ? this.sanitizeText(value) : value);
+    const sanitizeString = (value) =>
+      typeof value === 'string' ? this.sanitizeText(value) : value;
 
     return {
       ...exercise,
@@ -237,7 +246,7 @@ export class ValidationService {
         : exercise.formCues,
       commonMistakes: Array.isArray(exercise.commonMistakes)
         ? exercise.commonMistakes.map((mistake) => this.sanitizeText(mistake))
-        : exercise.commonMistakes
+        : exercise.commonMistakes,
     };
   }
 
@@ -296,13 +305,13 @@ export class ValidationService {
       showMessage(message, 'error');
       return;
     }
-    
+
     // Remove existing error message
     const existingError = parent.querySelector('.error-message');
     if (existingError) {
       existingError.remove();
     }
-    
+
     // Add error message element
     const errorMsg = document.createElement('div');
     errorMsg.className = 'error-message';
@@ -330,10 +339,10 @@ export class ValidationService {
    */
   static clearAllErrors() {
     const errorMessages = document.querySelectorAll('.error-message');
-    errorMessages.forEach(el => el.remove());
-    
+    errorMessages.forEach((el) => el.remove());
+
     const inputs = document.querySelectorAll('input.error, select.error, textarea.error');
-    inputs.forEach(el => el.classList.remove('error'));
+    inputs.forEach((el) => el.classList.remove('error'));
   }
 }
 
@@ -346,7 +355,7 @@ function showMessage(text, type) {
     msgEl.textContent = text;
     msgEl.className = `message ${type}`;
     msgEl.style.display = 'block';
-    
+
     setTimeout(() => {
       msgEl.style.display = 'none';
     }, TOAST_TIMEOUTS.info);

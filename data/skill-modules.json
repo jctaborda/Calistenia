@@ -5,20 +5,7 @@
       "name": "Push-Up Progression",
       "description": "Master the foundational push-up movement from basic to advanced variations",
       "difficulty": "beginner",
-      "exercises": [
-        6,
-        1,
-        2,
-        3,
-        7,
-        9,
-        37,
-        5,
-        4,
-        8,
-        31,
-        10
-      ],
+      "exercises": [6, 1, 2, 3, 7, 9, 37, 5, 4, 8, 31, 10],
       "category": "Chest",
       "prerequisites": []
     },
@@ -28,16 +15,8 @@
       "description": "Build upper body pushing strength with dip variations",
       "difficulty": "intermediate",
       "category": "Push",
-      "exercises": [
-        117,
-        34,
-        32,
-        33,
-        36
-      ],
-      "prerequisites": [
-        1
-      ]
+      "exercises": [117, 34, 32, 33, 36],
+      "prerequisites": [1]
     },
     {
       "id": 3,
@@ -45,41 +24,17 @@
       "description": "Learn to balance on your hands with progressive drills",
       "difficulty": "intermediate",
       "category": "Push",
-      "exercises": [
-        25,
-        30,
-        26,
-        23,
-        24
-      ],
-      "prerequisites": [
-        1
-      ]
+      "exercises": [25, 30, 26, 23, 24],
+      "prerequisites": [1]
     },
     {
       "id": 4,
       "name": "Pull-Up Progression",
       "description": "From dead hangs to advanced pull variations",
       "difficulty": "intermediate",
-      "exercises": [
-        42,
-        44,
-        20,
-        11,
-        12,
-        13,
-        119,
-        19,
-        39,
-        14,
-        40,
-        21,
-        22
-      ],
+      "exercises": [42, 44, 20, 11, 12, 13, 119, 19, 39, 14, 40, 21, 22],
       "category": "Back",
-      "prerequisites": [
-        1
-      ]
+      "prerequisites": [1]
     },
     {
       "id": 5,
@@ -88,30 +43,8 @@
       "difficulty": "beginner",
       "category": "Core",
       "exercises": [
-        45,
-        59,
-        61,
-        125,
-        53,
-        124,
-        121,
-        46,
-        62,
-        109,
-        54,
-        65,
-        127,
-        123,
-        55,
-        122,
-        66,
-        48,
-        52,
-        60,
-        126,
-        58,
-        49,
-        56
+        45, 59, 61, 125, 53, 124, 121, 46, 62, 109, 54, 65, 127, 123, 55, 122, 66, 48, 52, 60, 126,
+        58, 49, 56
       ],
       "prerequisites": []
     },
@@ -120,37 +53,18 @@
       "name": "Planche Progression",
       "description": "Build the strength for this advanced static skill",
       "difficulty": "advanced",
-      "exercises": [
-        115,
-        116,
-        28,
-        29,
-        27
-      ],
+      "exercises": [115, 116, 28, 29, 27],
       "category": "Shoulders",
-      "prerequisites": [
-        1,
-        5
-      ]
+      "prerequisites": [1, 5]
     },
     {
       "id": 7,
       "name": "Front Lever Progression",
       "description": "Develop horizontal pulling strength",
       "difficulty": "advanced",
-      "exercises": [
-        49,
-        18,
-        107,
-        114,
-        16,
-        17
-      ],
+      "exercises": [49, 18, 107, 114, 16, 17],
       "category": "Back",
-      "prerequisites": [
-        4,
-        5
-      ]
+      "prerequisites": [4, 5]
     }
   ]
 }

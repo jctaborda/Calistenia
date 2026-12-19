@@ -5,12 +5,12 @@ export const TOAST_TIMEOUTS = {
   info: 5000,
   success: 3000,
   warning: 5000,
-  error: 8000
+  error: 8000,
 };
 
 // Undo service constants
 export const UNDO_RETENTION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-export const UNDO_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;    // 1 hour
+export const UNDO_CLEANUP_INTERVAL_MS = 60 * 60 * 1000; // 1 hour
 export const UNDO_TOAST_DURATION_MS = 8000;
 
 // Error boundary constants

@@ -23,10 +23,19 @@ export function normalizeArray(value) {
  */
 export function generateNextId(items, idKey = 'id') {
   const numericIds = items
-    .filter(item => typeof item[idKey] === 'number')
-    .map(item => item[idKey]);
-  
-  return numericIds.length > 0 
-    ? Math.max(...numericIds) + 1
-    : 1;
+    .filter((item) => typeof item[idKey] === 'number')
+    .map((item) => item[idKey]);
+
+  return numericIds.length > 0 ? Math.max(...numericIds) + 1 : 1;
+}
+
+/**
+ * Generate a unique workout ID incorporating a timestamp and random suffix.
+ * Format: workout-<timestamp>-<random>.
+ * @returns {string}
+ */
+export function generateWorkoutId() {
+  const timestamp = Date.now();
+  const random = Math.random().toString(36).slice(2, 10) || '0';
+  return `workout-${timestamp}-${random}`;
 }

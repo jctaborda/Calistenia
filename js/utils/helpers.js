@@ -12,7 +12,7 @@ export function getDifficultyColor(difficulty) {
     3: 'advanced',
     beginner: 'beginner',
     intermediate: 'intermediate',
-    advanced: 'advanced'
+    advanced: 'advanced',
   };
 
   let value = difficulty;
@@ -37,7 +37,7 @@ export function getDifficultyClass(exerciseId, exercises) {
     return '';
   }
 
-  const exercise = exercises.find(e => String(e.id) === String(exerciseId));
+  const exercise = exercises.find((e) => String(e.id) === String(exerciseId));
   if (!exercise || !exercise.difficulty) {
     return '';
   }
@@ -55,14 +55,14 @@ export function isModuleCompleted(exercises, history) {
   if (!Array.isArray(exercises) || exercises.length === 0) {
     return false;
   }
-  
+
   if (!Array.isArray(history) || history.length === 0) {
     return false;
   }
-  
+
   // Get all exercise IDs from the module
-  const moduleExerciseIds = exercises.map(ex => String(ex.exerciseId));
-  
+  const moduleExerciseIds = exercises.map((ex) => String(ex.exerciseId));
+
   // Collect all exercise IDs completed across every workout
   const completedExerciseIds = new Set();
   for (const workout of history) {
@@ -71,8 +71,8 @@ export function isModuleCompleted(exercises, history) {
       completedExerciseIds.add(String(id));
     }
   }
-  
-  return moduleExerciseIds.every(exId => completedExerciseIds.has(exId));
+
+  return moduleExerciseIds.every((exId) => completedExerciseIds.has(exId));
 }
 
 /**
@@ -85,19 +85,19 @@ export function isExerciseCompleted(exerciseId, history) {
   if (!exerciseId || !Array.isArray(history) || history.length === 0) {
     return false;
   }
-  
+
   // Normalize exerciseId to string for consistent comparison
   const normalizedId = String(exerciseId);
-  
+
   for (const workout of history) {
     if (!workout.progress) continue;
-    
+
     // Check if this exercise was completed in this workout
-    const completedExerciseIds = Object.keys(workout.progress).map(id => String(id));
+    const completedExerciseIds = Object.keys(workout.progress).map((id) => String(id));
     if (completedExerciseIds.includes(normalizedId)) {
       return true;
     }
   }
-  
+
   return false;
 }

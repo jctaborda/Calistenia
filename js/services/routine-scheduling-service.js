@@ -27,7 +27,7 @@ export class RoutineSchedulingService {
    */
   async scheduleWorkout(routine, scheduledDate = null, dayOfWeek = null, recurring = false) {
     const { routines } = await this.getState();
-    const routineToSchedule = routines.find(r => r.id === routine.id) || routine;
+    const routineToSchedule = routines.find((r) => r.id === routine.id) || routine;
 
     const schedule = {
       id: Date.now(),
@@ -38,7 +38,7 @@ export class RoutineSchedulingService {
       recurring: recurring,
       notified: false,
       completed: false,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
 
     this.scheduledWorkouts.push(schedule);
@@ -58,7 +58,7 @@ export class RoutineSchedulingService {
    */
   async setReminder(schedule) {
     const { notificationService } = await import('./notification-service.js');
-    
+
     if (!notificationService.areNotificationsEnabled()) return;
 
     const now = new Date();
@@ -74,7 +74,7 @@ export class RoutineSchedulingService {
     // Schedule notification via Service Worker
     notificationService.scheduleRoutineReminder(delaySeconds, {
       id: schedule.routineId,
-      name: schedule.routineName
+      name: schedule.routineName,
     });
   }
 
@@ -84,7 +84,7 @@ export class RoutineSchedulingService {
    */
   async notifyScheduledWorkout(schedule) {
     const { notificationService } = await import('./notification-service.js');
-    
+
     notificationService.sendScheduledWorkoutReminder(
       { id: schedule.routineId, name: schedule.routineName },
       schedule.scheduledDate
@@ -100,7 +100,7 @@ export class RoutineSchedulingService {
    * @param {number} scheduleId - ID of schedule to cancel
    */
   cancelSchedule(scheduleId) {
-    const index = this.scheduledWorkouts.findIndex(s => s.id === scheduleId);
+    const index = this.scheduledWorkouts.findIndex((s) => s.id === scheduleId);
     if (index !== -1) {
       const schedule = this.scheduledWorkouts[index];
       this.scheduledWorkouts.splice(index, 1);
@@ -108,9 +108,13 @@ export class RoutineSchedulingService {
 
       // Cancel any pending notification scheduled for this routine
       if (!schedule.recurring && schedule.scheduledDate) {
-        import('./notification-service.js').then(({ notificationService }) => {
-          notificationService.cancelScheduledNotification(`routine-reminder-${schedule.routineId}`);
-        }).catch(() => {});
+        import('./notification-service.js')
+          .then(({ notificationService }) => {
+            notificationService.cancelScheduledNotification(
+              `routine-reminder-${schedule.routineId}`
+            );
+          })
+          .catch(() => {});
       }
 
       return true;
@@ -123,7 +127,7 @@ export class RoutineSchedulingService {
    * @param {number} scheduleId - ID of schedule to complete
    */
   completeSchedule(scheduleId) {
-    const schedule = this.scheduledWorkouts.find(s => s.id === scheduleId);
+    const schedule = this.scheduledWorkouts.find((s) => s.id === scheduleId);
     if (schedule) {
       schedule.completed = true;
       schedule.completedAt = new Date().toISOString();
@@ -141,7 +145,7 @@ export class RoutineSchedulingService {
   getUpcomingSchedules(limit = 10) {
     const now = new Date();
     const upcoming = this.scheduledWorkouts
-      .filter(s => !s.completed && new Date(s.scheduledDate) >= now)
+      .filter((s) => !s.completed && new Date(s.scheduledDate) >= now)
       .sort((a, b) => new Date(a.scheduledDate) - new Date(b.scheduledDate))
       .slice(0, limit);
 
@@ -156,7 +160,7 @@ export class RoutineSchedulingService {
   getPastSchedules(limit = 20) {
     const now = new Date();
     const past = this.scheduledWorkouts
-      .filter(s => new Date(s.scheduledDate) < now)
+      .filter((s) => new Date(s.scheduledDate) < now)
       .sort((a, b) => new Date(b.scheduledDate) - new Date(a.scheduledDate))
       .slice(0, limit);
 
@@ -178,7 +182,7 @@ export class RoutineSchedulingService {
    */
   getSchedulesForDay(date) {
     const dayKey = date.toDateString();
-    return this.scheduledWorkouts.filter(s => {
+    return this.scheduledWorkouts.filter((s) => {
       if (s.recurring && s.dayOfWeek !== null) {
         return date.getDay() === s.dayOfWeek && !s.completed;
       }
@@ -191,7 +195,7 @@ export class RoutineSchedulingService {
    * @returns {Array} Recurring schedules
    */
   getRecurringSchedules() {
-    return this.scheduledWorkouts.filter(s => s.recurring && !s.completed);
+    return this.scheduledWorkouts.filter((s) => s.recurring && !s.completed);
   }
 
   /**
@@ -232,7 +236,11 @@ export class RoutineSchedulingService {
       if (schedule.completed) continue;
 
       // Recurring schedules should remind once per day, not once ever
-      if (schedule.recurring && schedule.notified && schedule.notifiedDate !== new Date().toDateString()) {
+      if (
+        schedule.recurring &&
+        schedule.notified &&
+        schedule.notifiedDate !== new Date().toDateString()
+      ) {
         schedule.notified = false;
         delete schedule.notifiedDate;
       }
@@ -289,9 +297,9 @@ export class RoutineSchedulingService {
    */
   cleanupOldSchedules(months = 3) {
     const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - (months * 30));
+    cutoffDate.setDate(cutoffDate.getDate() - months * 30);
 
-    this.scheduledWorkouts = this.scheduledWorkouts.filter(s => {
+    this.scheduledWorkouts = this.scheduledWorkouts.filter((s) => {
       const completedAt = s.completedAt ? new Date(s.completedAt) : new Date(s.scheduledDate);
       return !s.completed || completedAt >= cutoffDate;
     });
@@ -312,7 +320,7 @@ export class RoutineSchedulingService {
     const startingDay = firstDay.getDay();
 
     const calendar = {};
-    
+
     // Initialize all days
     for (let i = 1; i <= daysInMonth; i++) {
       const date = new Date(year, month, i);
@@ -320,12 +328,12 @@ export class RoutineSchedulingService {
         date: date.toISOString().split('T')[0],
         schedules: [],
         isToday: date.toDateString() === new Date().toDateString(),
-        isPast: date < new Date()
+        isPast: date < new Date(),
       };
     }
 
     // Add schedules to calendar days
-    this.scheduledWorkouts.forEach(schedule => {
+    this.scheduledWorkouts.forEach((schedule) => {
       if (schedule.recurring && schedule.dayOfWeek !== null) {
         // Add to all occurrences of this day of week in the month
         for (let i = 1; i <= daysInMonth; i++) {
@@ -333,13 +341,17 @@ export class RoutineSchedulingService {
           if (date.getDay() === schedule.dayOfWeek && !schedule.completed) {
             calendar[i].schedules.push({
               ...schedule,
-              actualDate: date.toISOString().split('T')[0]
+              actualDate: date.toISOString().split('T')[0],
             });
           }
         }
       } else {
         const scheduleDate = new Date(schedule.scheduledDate);
-        if (scheduleDate.getMonth() === month && scheduleDate.getFullYear() === year && !schedule.completed) {
+        if (
+          scheduleDate.getMonth() === month &&
+          scheduleDate.getFullYear() === year &&
+          !schedule.completed
+        ) {
           const day = scheduleDate.getDate();
           calendar[day].schedules.push(schedule);
         }
@@ -351,7 +363,7 @@ export class RoutineSchedulingService {
       month,
       days: daysInMonth,
       startingDay,
-      calendar
+      calendar,
     };
   }
 
@@ -361,17 +373,20 @@ export class RoutineSchedulingService {
    */
   async getStatistics() {
     const now = new Date();
-    const completed = this.scheduledWorkouts.filter(s => s.completed);
+    const completed = this.scheduledWorkouts.filter((s) => s.completed);
     const upcoming = this.getUpcomingSchedules();
     const recurring = this.getRecurringSchedules();
 
     // Calculate completion rate
-    const totalScheduled = this.scheduledWorkouts.filter(s => 
-      new Date(s.scheduledDate) < now
-    );
-    const completionRate = totalScheduled.length > 0 
-      ? Math.round((completed.filter(c => new Date(c.scheduledDate) < now).length / totalScheduled.length) * 100)
-      : 0;
+    const totalScheduled = this.scheduledWorkouts.filter((s) => new Date(s.scheduledDate) < now);
+    const completionRate =
+      totalScheduled.length > 0
+        ? Math.round(
+            (completed.filter((c) => new Date(c.scheduledDate) < now).length /
+              totalScheduled.length) *
+              100
+          )
+        : 0;
 
     return {
       totalScheduled: this.scheduledWorkouts.length,
@@ -379,10 +394,10 @@ export class RoutineSchedulingService {
       completed: completed.length,
       recurring: recurring.length,
       completionRate,
-      thisMonth: completed.filter(c => {
+      thisMonth: completed.filter((c) => {
         const date = new Date(c.completedAt || c.scheduledDate);
         return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
-      }).length
+      }).length,
     };
   }
 }

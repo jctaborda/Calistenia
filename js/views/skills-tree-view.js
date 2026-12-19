@@ -2,7 +2,11 @@
 import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { getState } from '../services/state.js';
-import { loadAllExercises, loadAllCategories, loadAllDifficulties } from '../services/data-cache.js';
+import {
+  loadAllExercises,
+  loadAllCategories,
+  loadAllDifficulties,
+} from '../services/data-cache.js';
 import { fetchSkillModules } from '../services/api.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { isExerciseCompleted } from '../utils/helpers.js';
@@ -33,28 +37,28 @@ export async function renderSkillsTreeView() {
     // Create lookup maps for reference data
     const categoriesMap = {};
     const difficultiesMap = {};
-    (categories || []).forEach(cat => {
+    (categories || []).forEach((cat) => {
       categoriesMap[cat.id] = cat.name;
     });
-    (difficulties || []).forEach(diff => {
+    (difficulties || []).forEach((diff) => {
       difficultiesMap[String(diff.id)] = diff.name;
       difficultiesMap[diff.id] = diff.name;
     });
 
     // Build module exercise set for per-module progress
     const moduleExerciseMap = {};
-    modulesData.forEach(mod => {
+    modulesData.forEach((mod) => {
       moduleExerciseMap[mod.id] = {
         exerciseIds: new Set(mod.exercises || []),
         prerequisites: mod.prerequisites || [],
-        name: mod.name
+        name: mod.name,
       };
     });
 
     // Find which modules each exercise belongs to
     const exerciseToModules = {};
-    modulesData.forEach(mod => {
-      (mod.exercises || []).forEach(exId => {
+    modulesData.forEach((mod) => {
+      (mod.exercises || []).forEach((exId) => {
         if (!exerciseToModules[exId]) exerciseToModules[exId] = [];
         exerciseToModules[exId].push(mod);
       });
@@ -62,25 +66,34 @@ export async function renderSkillsTreeView() {
 
     // Transform exercises array into nodes format for tree visualization
     exercisesData = {
-      nodes: exercisesArray.map(ex => {
+      nodes: exercisesArray.map((ex) => {
         const categoryIds = ex.categories || [];
         const difficultyIds = ex.difficulty || [];
 
-        const categoryName = categoryIds.length > 0
-          ? categoriesMap[categoryIds[0]] || t('skills_tree.undefined')
-          : t('skills_tree.undefined');
+        const categoryName =
+          categoryIds.length > 0
+            ? categoriesMap[categoryIds[0]] || t('skills_tree.undefined')
+            : t('skills_tree.undefined');
 
         // Fix #9: Normalize difficulty string matching (type-safe)
-        const difficultyName = difficultyIds.length > 0
-          ? difficultiesMap[String(difficultyIds[0])] || difficultiesMap[difficultyIds[0]] || 'intermediate'
-          : 'intermediate';
+        const difficultyName =
+          difficultyIds.length > 0
+            ? difficultiesMap[String(difficultyIds[0])] ||
+              difficultiesMap[difficultyIds[0]] ||
+              'intermediate'
+            : 'intermediate';
 
         // Fix #7: Per-module progress for this exercise
         const associatedModules = exerciseToModules[ex.id] || [];
-        const moduleProgress = associatedModules.map(mod => {
+        const moduleProgress = associatedModules.map((mod) => {
           const modExercises = moduleExerciseMap[mod.id].exerciseIds;
-          const completedCount = [...modExercises].filter(eId => isExerciseCompleted(eId, history)).length;
-          return { moduleId: mod.id, progress: Math.round((completedCount / modExercises.size) * 100) };
+          const completedCount = [...modExercises].filter((eId) =>
+            isExerciseCompleted(eId, history)
+          ).length;
+          return {
+            moduleId: mod.id,
+            progress: Math.round((completedCount / modExercises.size) * 100),
+          };
         });
 
         return {
@@ -94,15 +107,17 @@ export async function renderSkillsTreeView() {
           unlocks: ex.progressions || [],
           description: ex.description || '',
           moduleProgress: moduleProgress,
-          associatedModuleIds: associatedModules.map(m => m.id)
+          associatedModuleIds: associatedModules.map((m) => m.id),
         };
-      })
+      }),
     };
   } catch (error) {
     console.error('Skills tree render error:', error);
     const mainEl = document.getElementById('app');
     if (mainEl) {
-      mainEl.innerHTML = renderHeader() + `
+      mainEl.innerHTML =
+        renderHeader() +
+        `
       <div class="card">
         <h1>${t('skills_tree.title')}</h1>
         <p class="error-message">${t('skills_tree.load_error')}</p>
@@ -112,12 +127,10 @@ export async function renderSkillsTreeView() {
     return;
   }
 
-
-
   function getNodeProgress(node) {
     if (node.prerequisites && node.prerequisites.length > 0) {
       for (const prereqId of node.prerequisites) {
-        const prereqNode = exercisesData.nodes.find(n => n.exerciseId === prereqId);
+        const prereqNode = exercisesData.nodes.find((n) => n.exerciseId === prereqId);
         if (!prereqNode) continue;
         if (prereqNode.exerciseId && !isExerciseCompleted(prereqNode.exerciseId, history)) {
           return 0;
@@ -132,13 +145,13 @@ export async function renderSkillsTreeView() {
 
   function findNextExercises() {
     const nextExercises = new Set();
-    modulesData.forEach(mod => {
+    modulesData.forEach((mod) => {
       const exerciseIds = mod.exercises || [];
       for (const exId of exerciseIds) {
-        const node = exercisesData.nodes.find(n => n.exerciseId === exId);
+        const node = exercisesData.nodes.find((n) => n.exerciseId === exId);
         if (!node) continue;
-        const prereqsDone = node.prerequisites.every(prereqId => {
-          const prereqNode = exercisesData.nodes.find(n => n.exerciseId === prereqId);
+        const prereqsDone = node.prerequisites.every((prereqId) => {
+          const prereqNode = exercisesData.nodes.find((n) => n.exerciseId === prereqId);
           return !prereqNode || isExerciseCompleted(prereqNode.exerciseId, history);
         });
         if (prereqsDone && !isExerciseCompleted(exId, history)) {
@@ -153,7 +166,7 @@ export async function renderSkillsTreeView() {
   const nextExercises = findNextExercises();
 
   // Calculate overall progress
-  const completedNodes = exercisesData.nodes.filter(node => getNodeProgress(node) === 1).length;
+  const completedNodes = exercisesData.nodes.filter((node) => getNodeProgress(node) === 1).length;
   const totalNodes = exercisesData.nodes.length;
   const overallProgress = totalNodes > 0 ? Math.round((completedNodes / totalNodes) * 100) : 0;
 
@@ -163,12 +176,13 @@ export async function renderSkillsTreeView() {
   let searchQuery = '';
 
   function getFilteredNodes() {
-    return exercisesData.nodes.filter(node => {
+    return exercisesData.nodes.filter((node) => {
       if (activeCategoryFilter && node.category !== activeCategoryFilter) return false;
       if (activeDifficultyFilter && node.difficulty !== activeDifficultyFilter) return false;
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
-        if (!node.name.toLowerCase().includes(q) && !node.category.toLowerCase().includes(q)) return false;
+        if (!node.name.toLowerCase().includes(q) && !node.category.toLowerCase().includes(q))
+          return false;
       }
       return true;
     });
@@ -178,7 +192,9 @@ export async function renderSkillsTreeView() {
   function renderTreeVisualization() {
     const filteredNodes = getFilteredNodes();
     const nodeMap = {};
-    filteredNodes.forEach(n => { nodeMap[n.exerciseId] = n; });
+    filteredNodes.forEach((n) => {
+      nodeMap[n.exerciseId] = n;
+    });
 
     // Compute depth = longest path from any root (node with no prereqs) to this node
     // Using memoization with cycle detection (prereq cycles break recursion)
@@ -208,18 +224,18 @@ export async function renderSkillsTreeView() {
       depthCache[nodeId] = maxD + 1;
       return depthCache[nodeId];
     }
-    filteredNodes.forEach(n => computeDepth(n.exerciseId));
+    filteredNodes.forEach((n) => computeDepth(n.exerciseId));
 
     // Group nodes by depth level
     const depthGroups = {};
-    filteredNodes.forEach(node => {
+    filteredNodes.forEach((node) => {
       const d = depthCache[node.exerciseId] || 0;
       if (!depthGroups[d]) depthGroups[d] = [];
       depthGroups[d].push(node);
     });
 
     // Sort each group: completed first, then by name
-    Object.values(depthGroups).forEach(group => {
+    Object.values(depthGroups).forEach((group) => {
       group.sort((a, b) => {
         const aDone = getNodeProgress(a) === 1;
         const bDone = getNodeProgress(b) === 1;
@@ -234,7 +250,9 @@ export async function renderSkillsTreeView() {
     const MODULE_GAP = 30;
     const PADDING = 40;
 
-    const depthKeys = Object.keys(depthGroups).map(Number).sort((a, b) => a - b);
+    const depthKeys = Object.keys(depthGroups)
+      .map(Number)
+      .sort((a, b) => a - b);
     const maxDepth = depthKeys.length > 0 ? depthKeys[depthKeys.length - 1] : 0;
 
     // Calculate SVG dimensions with room for all nodes
@@ -247,7 +265,7 @@ export async function renderSkillsTreeView() {
     // Assign each node to module clusters for better grouping
     // Nodes are grouped by their associated module so related exercises stay close
     const nodeModuleAssignment = {};
-    filteredNodes.forEach(node => {
+    filteredNodes.forEach((node) => {
       const moduleIds = node.associatedModuleIds || [];
       if (moduleIds.length > 0) {
         // Assign to the module with the highest progress (most "anchored" module)
@@ -265,13 +283,13 @@ export async function renderSkillsTreeView() {
     function generateNodesSVG() {
       const svgNodes = [];
 
-      depthKeys.forEach(depth => {
+      depthKeys.forEach((depth) => {
         const group = depthGroups[depth];
 
         // Group nodes by module at this depth level
         const moduleGroups = {};
         const orphans = [];
-        group.forEach(node => {
+        group.forEach((node) => {
           const modId = nodeModuleAssignment[node.exerciseId];
           if (modId) {
             if (!moduleGroups[modId]) moduleGroups[modId] = [];
@@ -283,8 +301,12 @@ export async function renderSkillsTreeView() {
 
         // Sort modules by their average progress (descending) so most-advanced modules are first
         const moduleOrder = Object.keys(moduleGroups).sort((a, b) => {
-          const aProg = moduleGroups[a].reduce((s, n) => s + (getNodeProgress(n) || 0), 0) / moduleGroups[a].length;
-          const bProg = moduleGroups[b].reduce((s, n) => s + (getNodeProgress(n) || 0), 0) / moduleGroups[b].length;
+          const aProg =
+            moduleGroups[a].reduce((s, n) => s + (getNodeProgress(n) || 0), 0) /
+            moduleGroups[a].length;
+          const bProg =
+            moduleGroups[b].reduce((s, n) => s + (getNodeProgress(n) || 0), 0) /
+            moduleGroups[b].length;
           return bProg - aProg;
         });
 
@@ -292,7 +314,7 @@ export async function renderSkillsTreeView() {
         let yOffset = PADDING;
 
         // Place module groups
-        moduleOrder.forEach(modId => {
+        moduleOrder.forEach((modId) => {
           const modNodes = moduleGroups[modId];
           // Sort: completed first, then by name
           modNodes.sort((a, b) => {
@@ -323,23 +345,27 @@ export async function renderSkillsTreeView() {
         });
 
         // Now generate SVG elements for all nodes at this depth
-        group.forEach(node => {
+        group.forEach((node) => {
           const pos = nodePositions[node.exerciseId];
           if (!pos) return;
           const { x, y } = pos;
 
           const progress = getNodeProgress(node);
           const isCompleted = progress === 1;
-          const canUnlock = node.prerequisites.every(prereqId => {
+          const canUnlock = node.prerequisites.every((prereqId) => {
             const prereqNode = nodeMap[prereqId];
             if (!prereqNode) return true;
             return getNodeProgress(prereqNode) === 1;
           });
           const isNext = nextExercises.has(node.exerciseId);
 
-          const overallModuleProgress = node.moduleProgress.length > 0
-            ? Math.round(node.moduleProgress.reduce((sum, m) => sum + m.progress, 0) / node.moduleProgress.length)
-            : 0;
+          const overallModuleProgress =
+            node.moduleProgress.length > 0
+              ? Math.round(
+                  node.moduleProgress.reduce((sum, m) => sum + m.progress, 0) /
+                    node.moduleProgress.length
+                )
+              : 0;
 
           let strokeColor, fillColor;
           if (isCompleted) {
@@ -349,10 +375,12 @@ export async function renderSkillsTreeView() {
             strokeColor = 'var(--warning-dark, #FF9800)';
             fillColor = 'var(--unlock-bg, #FFF3E0)';
           } else {
-            const prereqStatus = node.prerequisites && node.prerequisites.some(prereqId => {
-              const prereqNode = nodeMap[prereqId];
-              return prereqNode && getNodeProgress(prereqNode) !== 1;
-            });
+            const prereqStatus =
+              node.prerequisites &&
+              node.prerequisites.some((prereqId) => {
+                const prereqNode = nodeMap[prereqId];
+                return prereqNode && getNodeProgress(prereqNode) !== 1;
+              });
             strokeColor = prereqStatus ? 'var(--gray-500, #9E9E9E)' : 'var(--btn-view, #2196F3)';
             fillColor = 'var(--prereq-bg, #E3F2FD)';
           }
@@ -360,27 +388,36 @@ export async function renderSkillsTreeView() {
           const radius = 20;
           const labelY = y + 45;
 
-          const tooltipData = `data-tooltip-name="${escapeHtml(node.name)}" data-tooltip-category="${escapeHtml(node.category)}" data-tooltip-module-progress="${node.moduleProgress.map(m => m.progress).join(', ')}"`;
+          const tooltipData = `data-tooltip-name="${escapeHtml(node.name)}" data-tooltip-category="${escapeHtml(node.category)}" data-tooltip-module-progress="${node.moduleProgress.map((m) => m.progress).join(', ')}"`;
 
-          const pulseRing = isNext ? `
+          const pulseRing = isNext
+            ? `
             <circle cx="${x}" cy="${y}" r="${radius + 8}" fill="none" stroke="var(--warning-dark, #FF9800)" stroke-width="2" stroke-dasharray="4,3">
               <animate attributeName="r" values="${radius + 4};${radius + 10};${radius + 4}" dur="2s" repeatCount="indefinite"/>
               <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/>
             </circle>
-          ` : '';
+          `
+            : '';
 
-          const progressRing = !isCompleted && node.moduleProgress.length > 0 ? `
+          const progressRing =
+            !isCompleted && node.moduleProgress.length > 0
+              ? `
             <circle cx="${x}" cy="${y}" r="${radius - 4}" fill="none" stroke="var(--btn-view, #2196F3)" stroke-width="2"
-              stroke-dasharray="${Math.round(overallModuleProgress / 100 * 2 * Math.PI * (radius - 4))} ${2 * Math.PI * (radius - 4)}"
+              stroke-dasharray="${Math.round((overallModuleProgress / 100) * 2 * Math.PI * (radius - 4))} ${2 * Math.PI * (radius - 4)}"
               transform="rotate(-90 ${x} ${y})"
               opacity="0.6"/>
-          ` : '';
+          `
+              : '';
 
           svgNodes.push(`
             <g class="node" data-node-id="${node.exerciseId}" ${tooltipData}>
-              ${isCompleted ? `
+              ${
+                isCompleted
+                  ? `
                 <circle cx="${x}" cy="${y}" r="${radius + 5}" fill="none" stroke="var(--btn-start, #4CAF50)" stroke-width="3"/>
-              ` : ''}
+              `
+                  : ''
+              }
               ${pulseRing}
               <circle
                 cx="${x}"
@@ -392,11 +429,17 @@ export async function renderSkillsTreeView() {
                 class="progress-circle"
               />
               ${progressRing}
-              ${isCompleted ? `
+              ${
+                isCompleted
+                  ? `
                 <text x="${x}" y="${y + 3}" text-anchor="middle" font-size="12" fill="var(--btn-start, #4CAF50)" font-weight="bold">✅</text>
-              ` : isNext ? `
+              `
+                  : isNext
+                    ? `
                 <text x="${x}" y="${y + 3}" text-anchor="middle" font-size="10" fill="var(--warning-dark, #FF9800)" font-weight="bold">→</text>
-              ` : ''}
+              `
+                    : ''
+              }
               <text
                 x="${x}"
                 y="${labelY}"
@@ -420,12 +463,12 @@ export async function renderSkillsTreeView() {
       const connectionLines = [];
 
       // Exercise-level prerequisite lines (curved bezier)
-      filteredNodes.forEach(node => {
+      filteredNodes.forEach((node) => {
         if (!node.prerequisites || node.prerequisites.length === 0) return;
         const targetPos = nodePositions[node.exerciseId];
         if (!targetPos) return;
 
-        node.prerequisites.forEach(prereqId => {
+        node.prerequisites.forEach((prereqId) => {
           const sourcePos = nodePositions[prereqId];
           if (!sourcePos) return;
 
@@ -436,7 +479,8 @@ export async function renderSkillsTreeView() {
           const cp2x = targetPos.x - dx * 0.5;
           const cp2y = targetPos.y;
 
-          const isCompleted = isExerciseCompleted(node.exerciseId, history) && isExerciseCompleted(prereqId, history);
+          const isCompleted =
+            isExerciseCompleted(node.exerciseId, history) && isExerciseCompleted(prereqId, history);
 
           connectionLines.push(`
             <path
@@ -451,8 +495,6 @@ export async function renderSkillsTreeView() {
         });
       });
 
-
-
       return connectionLines.join('');
     }
 
@@ -460,14 +502,14 @@ export async function renderSkillsTreeView() {
       width: svgWidth,
       height: svgHeight,
       nodes: generateNodesSVG(),
-      connections: generateConnectionsSVG()
+      connections: generateConnectionsSVG(),
     };
   }
 
   const treeLayout = renderTreeVisualization();
 
   // Get unique categories for filter
-  const allCategories = [...new Set(exercisesData.nodes.map(n => n.category))].sort();
+  const allCategories = [...new Set(exercisesData.nodes.map((n) => n.category))].sort();
 
   // Remove any existing event listeners to prevent duplicates (memory leak fix)
   if (main.dataset.skillsTreeViewListener === 'true') {
@@ -476,7 +518,7 @@ export async function renderSkillsTreeView() {
       main._handlePanZoomCleanup();
       delete main._handlePanZoomCleanup;
     }
-    
+
     document.removeEventListener('keydown', main._handleSkillsTreeKeydown);
     const svg = document.getElementById('skills-tree-svg');
     if (svg) {
@@ -487,7 +529,7 @@ export async function renderSkillsTreeView() {
     const categoryFilter = document.getElementById('tree-category-filter');
     const difficultyFilter = document.getElementById('tree-difficulty-filter');
     const resetBtn = document.getElementById('tree-reset-filters');
-    
+
     if (searchInput && main._handleTreeSearchInput) {
       searchInput.removeEventListener('input', main._handleTreeSearchInput);
     }
@@ -500,7 +542,7 @@ export async function renderSkillsTreeView() {
     if (resetBtn && main._handleTreeResetClick) {
       resetBtn.removeEventListener('click', main._handleTreeResetClick);
     }
-    
+
     delete main.dataset.skillsTreeViewListener;
     delete main._handleSkillsTreeKeydown;
     delete main._handleSkillsTreeSvgClick;
@@ -510,11 +552,13 @@ export async function renderSkillsTreeView() {
     delete main._handleTreeResetClick;
   }
 
-  main.innerHTML = renderHeader() + `
+  main.innerHTML =
+    renderHeader() +
+    `
     <div class="card">
       <div class="flex-between mb-1rem">
         <h1>${t('skills_tree.exercise_progression')}</h1>
-        <span style="font-size: 1.5rem; font-weight: bold; color: ${overallProgress >= 80 ? 'var(--btn-start, #4CAF50)' : 'var(--btn-view, #2196F3)'}">
+        <span class="overall-progress ${overallProgress >= 80 ? 'overall-progress--high' : 'overall-progress--normal'}">
           ${t('skills_tree.progress_label', { percent: overallProgress, completed: completedNodes, total: totalNodes })}
         </span>
       </div>
@@ -524,7 +568,7 @@ export async function renderSkillsTreeView() {
         <input type="text" id="tree-search" placeholder="${t('exercises.search') || 'Search exercises...'}" class="tree-filter-control">
         <select id="tree-category-filter" class="tree-filter-select">
           <option value="">${t('skills_tree.all_categories') || 'All Categories'}</option>
-          ${allCategories.map(cat => `<option value="${cat}">${cat}</option>`).join('')}
+          ${allCategories.map((cat) => `<option value="${cat}">${cat}</option>`).join('')}
         </select>
         <select id="tree-difficulty-filter" class="tree-filter-select">
           <option value="">${t('skills_tree.all_difficulties') || 'All Difficulties'}</option>
@@ -606,7 +650,7 @@ export async function renderSkillsTreeView() {
   }
 
   function clearFocus() {
-    document.querySelectorAll('.node[tabindex="0"]').forEach(el => {
+    document.querySelectorAll('.node[tabindex="0"]').forEach((el) => {
       el.removeAttribute('tabindex');
       el.classList.remove('node-focused');
     });
@@ -693,20 +737,20 @@ export async function renderSkillsTreeView() {
   if (categoryFilter) categoryFilter.addEventListener('change', handleCategoryChange);
   if (difficultyFilter) difficultyFilter.addEventListener('change', handleDifficultyChange);
   if (resetBtn) resetBtn.addEventListener('click', handleResetClick);
-  
+
   // Store handlers on main element for cleanup
   main._handleTreeSearchInput = handleSearchInput;
   main._handleTreeCategoryChange = handleCategoryChange;
   main._handleTreeDifficultyChange = handleDifficultyChange;
   main._handleTreeResetClick = handleResetClick;
-  
+
   // ==================== Pan/Zoom Functionality ====================
   const viewport = document.getElementById('skills-tree-viewport');
   const viewportInner = document.getElementById('skills-tree-viewport-inner');
   const zoomInBtn = document.getElementById('zoom-in-btn');
   const zoomOutBtn = document.getElementById('zoom-out-btn');
   const resetViewBtn = document.getElementById('reset-view-btn');
-  
+
   // Pan/Zoom state
   let scale = 1;
   let panX = 0;
@@ -714,26 +758,26 @@ export async function renderSkillsTreeView() {
   let isPanning = false;
   let startX = 0;
   let startY = 0;
-  
+
   // Apply transform to viewport inner
   function applyTransform() {
     if (viewportInner) {
       viewportInner.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
     }
   }
-  
+
   // Zoom in
   function zoomIn() {
     scale = Math.min(scale * 1.2, 3); // Max zoom 3x
     applyTransform();
   }
-  
+
   // Zoom out
   function zoomOut() {
     scale = Math.max(scale / 1.2, 0.3); // Min zoom 0.3x
     applyTransform();
   }
-  
+
   // Reset view
   function resetView() {
     scale = 1;
@@ -741,16 +785,15 @@ export async function renderSkillsTreeView() {
     panY = 0;
     applyTransform();
   }
-  
+
   // Mouse/Touch pan handlers
   function onPointerDown(e) {
     isPanning = true;
     startX = e.clientX - panX;
     startY = e.clientY - panY;
-    viewport.style.cursor = 'grabbing';
     e.preventDefault();
   }
-  
+
   function onPointerMove(e) {
     if (!isPanning) return;
     panX = e.clientX - startX;
@@ -758,16 +801,15 @@ export async function renderSkillsTreeView() {
     applyTransform();
     e.preventDefault();
   }
-  
+
   function onPointerUp() {
     isPanning = false;
-    viewport.style.cursor = 'grab';
   }
-  
+
   // Zoom with mouse wheel
   function onWheel(e) {
     e.preventDefault();
-    
+
     const zoomFactor = 0.1;
     if (e.deltaY < 0) {
       // Zoom in
@@ -776,11 +818,11 @@ export async function renderSkillsTreeView() {
       // Zoom out
       scale = Math.max(scale * (1 - zoomFactor), 0.3);
     }
-    
+
     // Zoom towards mouse position (simple center zoom for now)
     applyTransform();
   }
-  
+
   // Attach pan/zoom event listeners
   if (viewportInner) {
     viewportInner.addEventListener('pointerdown', onPointerDown);
@@ -788,18 +830,12 @@ export async function renderSkillsTreeView() {
     document.addEventListener('pointerup', onPointerUp);
     viewport.addEventListener('wheel', onWheel, { passive: false });
   }
-  
+
   // Button click handlers
   if (zoomInBtn) zoomInBtn.addEventListener('click', zoomIn);
   if (zoomOutBtn) zoomOutBtn.addEventListener('click', zoomOut);
   if (resetViewBtn) resetViewBtn.addEventListener('click', resetView);
-  
-  // Initial cursor state
-  if (viewport) {
-    viewport.style.cursor = 'grab';
-    viewport.style.cursor = 'grab';
-  }
-  
+
   // Cleanup pan/zoom handlers
   const cleanupPanZoom = () => {
     if (viewportInner) {
@@ -811,16 +847,10 @@ export async function renderSkillsTreeView() {
       viewport.removeEventListener('wheel', onWheel);
     }
   };
-  
+
   // Store cleanup function
   main._handlePanZoomCleanup = cleanupPanZoom;
-  
-  // Store handlers on main element for cleanup
-  main._handleTreeSearchInput = handleSearchInput;
-  main._handleTreeCategoryChange = handleCategoryChange;
-  main._handleTreeDifficultyChange = handleDifficultyChange;
-  main._handleTreeResetClick = handleResetClick;
-  
+
   // Mark that listeners have been added
   main.dataset.skillsTreeViewListener = 'true';
 }

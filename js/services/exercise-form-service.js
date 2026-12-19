@@ -4,29 +4,38 @@
 import { escapeHtml } from '../utils/html-helpers.js';
 import { show } from './toast-service.js';
 import { showConfirmation } from './confirmation-modal.js';
-import { loadExercises as loadExercisesFromStorage, saveExercises as saveExercisesToStorage } from './storage.js';
+import { t } from '../i18n.js';
+import { logger } from '../utils/logger.js';
+import { ValidationService } from './validation.js';
+import { saveExercises as saveExercisesToStorage } from './storage.js';
+
+function showErrorWithDetails(messageKey, error) {
+  const message = t(messageKey);
+  const details = error && error.message ? String(error.message) : '';
+  show(details ? t('exercise_form.with_details', { message, details }) : message, 'error');
+}
 
 export async function initExerciseForm(editId, setStateFn) {
-  const references = { 
-    categories: [], 
-    muscles: [], 
-    equipment: [], 
+  const references = {
+    categories: [],
+    muscles: [],
+    equipment: [],
     difficulties: [],
-    exercises: [] 
+    exercises: [],
   };
-  
+
   let editingExerciseId = null;
-  
+
   // Dynamic list management counters
   let formCueItems = 0;
   let mistakeItems = 0;
-  
+
   // Setup event listeners
   setupFormListeners(setStateFn);
-  
+
   // Load all data first
   await loadReferences();
-  
+
   // If editing, load the exercise and populate the form
   if (editId) {
     sessionStorage.removeItem('editingExerciseId');
@@ -37,10 +46,14 @@ export async function initExerciseForm(editId, setStateFn) {
 
   function setupFormListeners(setStateFn) {
     // Single form handles both add and edit
-    document.getElementById('exerciseForm')?.addEventListener('submit', handleExerciseSubmit.bind(null, setStateFn));
-    document.getElementById('deleteBtn')?.addEventListener('click', handleDeleteExercise.bind(null, setStateFn));
+    document
+      .getElementById('exerciseForm')
+      ?.addEventListener('submit', handleExerciseSubmit.bind(null, setStateFn));
+    document
+      .getElementById('deleteBtn')
+      ?.addEventListener('click', handleDeleteExercise.bind(null, setStateFn));
     document.getElementById('cancelEditBtn')?.addEventListener('click', cancelEdit);
-    
+
     // Dynamic list event delegation
     setupDynamicListEvents();
   }
@@ -49,126 +62,141 @@ export async function initExerciseForm(editId, setStateFn) {
     try {
       const dataCache = await import('./data-cache.js');
       await dataCache.initializeDataCache();
-      
+
       references.categories = await dataCache.loadAllCategories();
       references.muscles = await dataCache.loadAllMuscles();
       references.equipment = await dataCache.loadAllEquipment();
       references.difficulties = await dataCache.loadAllDifficulties();
-      
+
       // FIX: Use data-cache for exercises instead of bypassing to IndexedDB
       references.exercises = await dataCache.loadAllExercises();
-      
+
       populateEquipmentCheckboxes();
       populateCategoryCheckboxes();
       populateMuscleCheckboxes();
       populateDifficultySelects(references.difficulties);
       populateExerciseSelects(references.exercises);
-      
     } catch (error) {
-      show('Error loading reference data: ' + error.message, 'error');
+      showErrorWithDetails('exercise_form.error_loading_reference_data', error);
     }
   }
 
   function populateExerciseSelects(exercises) {
-    const exerciseOptions = exercises.map(ex => 
-      `<option value="${ex.id}">${escapeHtml(ex.name)}</option>`
-    ).join('');
-    
+    const exerciseOptions = exercises
+      .map((ex) => `<option value="${ex.id}">${escapeHtml(ex.name)}</option>`)
+      .join('');
+
     const prereqSelect = document.getElementById('prerequisites');
     if (prereqSelect) {
-      prereqSelect.innerHTML = '<option value="">-- Select Prerequisites --</option>' + exerciseOptions;
+      prereqSelect.innerHTML =
+        `<option value="">${t('exercise_form.select_prereq')}</option>` + exerciseOptions;
     }
-    
+
     const progSelect = document.getElementById('progressions');
     if (progSelect) {
-      progSelect.innerHTML = '<option value="">-- Select Progressions --</option>' + exerciseOptions;
+      progSelect.innerHTML =
+        `<option value="">${t('exercise_form.select_progressions')}</option>` + exerciseOptions;
     }
   }
 
   function populateEquipmentCheckboxes() {
     const container = document.getElementById('equipment-container');
     if (container) {
-      container.innerHTML = references.equipment.map(eq => 
-        `<label class="checkbox-item">
+      container.innerHTML = references.equipment
+        .map(
+          (eq) =>
+            `<label class="checkbox-item">
           <input type="checkbox" name="equipment" value="${escapeHtml(String(eq.id))}">
           ${escapeHtml(eq.name)}
         </label>`
-      ).join('');
+        )
+        .join('');
     }
   }
 
   function populateCategoryCheckboxes() {
     const container = document.getElementById('categories-container');
     if (container) {
-      container.innerHTML = references.categories.map(cat => 
-        `<label class="checkbox-item">
+      container.innerHTML = references.categories
+        .map(
+          (cat) =>
+            `<label class="checkbox-item">
           <input type="checkbox" name="categories" value="${escapeHtml(String(cat.id))}">
           ${escapeHtml(cat.name)}
         </label>`
-      ).join('');
+        )
+        .join('');
     }
   }
 
   function populateMuscleCheckboxes() {
     const musclesContainer = document.getElementById('muscles-container');
     if (musclesContainer) {
-      musclesContainer.innerHTML = references.muscles.map(mus => 
-        `<label class="checkbox-item">
+      musclesContainer.innerHTML = references.muscles
+        .map(
+          (mus) =>
+            `<label class="checkbox-item">
           <input type="checkbox" name="muscles" value="${escapeHtml(String(mus.id))}">
           ${escapeHtml(mus.name_en || mus.name)}
         </label>`
-      ).join('');
+        )
+        .join('');
     }
 
     const secondaryContainer = document.getElementById('muscles_secondary-container');
     if (secondaryContainer) {
-      secondaryContainer.innerHTML = references.muscles.map(mus => 
-        `<label class="checkbox-item">
+      secondaryContainer.innerHTML = references.muscles
+        .map(
+          (mus) =>
+            `<label class="checkbox-item">
           <input type="checkbox" name="muscles_secondary" value="${escapeHtml(String(mus.id))}">
           ${escapeHtml(mus.name_en || mus.name)}
         </label>`
-      ).join('');
+        )
+        .join('');
     }
   }
 
   function populateDifficultySelects(difficulties) {
-    const difficultyOptions = difficulties.map(d => 
-      `<option value="${escapeHtml(String(d.id))}">${escapeHtml(d.label || d.name)}</option>`
-    ).join('');
-    
+    const difficultyOptions = difficulties
+      .map(
+        (d) =>
+          `<option value="${escapeHtml(String(d.id))}">${escapeHtml(d.label || d.name)}</option>`
+      )
+      .join('');
+
     const select = document.getElementById('difficulty');
     if (select) {
-      select.innerHTML = '<option value="">Select Difficulty...</option>' + difficultyOptions;
+      select.innerHTML =
+        `<option value="">${t('exercise_form.select_difficulty')}</option>` + difficultyOptions;
     }
   }
 
   async function loadExerciseForEditById(exerciseId) {
     try {
       // Step 1: Check in-memory references (try both string and numeric comparison)
-      let exercise = references.exercises.find(ex =>
-        String(ex.id) === String(exerciseId) ||
-        Number(ex.id) === Number(exerciseId)
+      let exercise = references.exercises.find(
+        (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId)
       );
-      
+
       if (!exercise) {
         // Step 2: Try IndexedDB directly
         const { getExerciseById } = await import('../services/database.js');
         exercise = await getExerciseById(exerciseId);
       }
-      
+
       if (!exercise) {
         // Step 3: Load exercises from IndexedDB fresh (in case loadReferences didn't get user data)
         const { exercisesLoad } = await import('../services/database.js');
         const allExercises = await exercisesLoad();
-        exercise = allExercises.find(ex =>
-          String(ex.id) === String(exerciseId) ||
-          Number(ex.id) === Number(exerciseId)
+        exercise = allExercises.find(
+          (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId)
         );
         if (exercise) {
           references.exercises = allExercises;
         }
       }
-      
+
       if (!exercise) {
         // Step 4: Load from data.json file (fallback)
         const { getDataFilename } = await import('./data-cache.js');
@@ -176,83 +204,88 @@ export async function initExerciseForm(editId, setStateFn) {
         const resp = await fetch(filename);
         if (resp.ok) {
           const data = await resp.json();
-          exercise = data.exercises?.find(ex =>
-            String(ex.id) === String(exerciseId) ||
-            Number(ex.id) === Number(exerciseId)
+          exercise = data.exercises?.find(
+            (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId)
           );
           if (exercise) {
-            const idx = references.exercises.findIndex(e =>
-              String(e.id) === String(exercise.id) || Number(e.id) === Number(exercise.id)
+            const idx = references.exercises.findIndex(
+              (e) => String(e.id) === String(exercise.id) || Number(e.id) === Number(exercise.id)
             );
             if (idx === -1) references.exercises.push(exercise);
             else references.exercises[idx] = exercise;
           }
         }
       }
-      
+
       if (!exercise) {
-        console.error('[ExerciseForm] Could not find exercise with ID:', exerciseId, 'in IndexedDB or data.json');
-        throw new Error('Exercise not found');
+        logger.error(
+          '[ExerciseForm] Could not find exercise with ID:',
+          exerciseId,
+          'in IndexedDB or data.json'
+        );
+        throw new Error(t('exercise_form.exercise_not_found'));
       }
-      
+
       editingExerciseId = exercise.id;
-      
+
       // Fill text fields
       const name = document.getElementById('name');
       const description = document.getElementById('description');
       const skill = document.getElementById('skill');
       const image_url = document.getElementById('image_url');
       const video_url = document.getElementById('video_url');
-      
+
       if (name) name.value = exercise.name || '';
       if (description) description.value = exercise.description || '';
       if (skill) skill.value = exercise.skill || '';
       if (image_url) image_url.value = exercise.image_url || '';
       if (video_url) video_url.value = exercise.video_url || '';
-      
+
       // Set difficulty select
       const difficulty = document.getElementById('difficulty');
       if (difficulty) {
-        const firstDifficulty = (exercise.difficulty && exercise.difficulty[0]) ? exercise.difficulty[0] : '';
+        const firstDifficulty =
+          exercise.difficulty && exercise.difficulty[0] ? exercise.difficulty[0] : '';
         difficulty.value = firstDifficulty;
       }
-      
+
       // Check checkboxes
-      const equipmentIds = Array.isArray(exercise.equipment) ? exercise.equipment : [exercise.equipment];
+      const equipmentIds = Array.isArray(exercise.equipment)
+        ? exercise.equipment
+        : [exercise.equipment];
       checkCheckboxes('equipment', equipmentIds);
-      
+
       checkCheckboxes('categories', exercise.categories || []);
       checkCheckboxes('muscles', exercise.muscles || []);
       checkCheckboxes('muscles_secondary', exercise.muscles_secondary || []);
-      
+
       // Set prerequisites select
       const prereqIds = Array.isArray(exercise.prerequisites) ? exercise.prerequisites : [];
       const prereqSelect = document.getElementById('prerequisites');
       if (prereqSelect) {
-        Array.from(prereqSelect.options).forEach(opt => {
+        Array.from(prereqSelect.options).forEach((opt) => {
           opt.selected = prereqIds.includes(parseInt(opt.value));
         });
       }
-      
+
       // Set progressions select
       const progIds = Array.isArray(exercise.progressions) ? exercise.progressions : [];
       const progSelect = document.getElementById('progressions');
       if (progSelect) {
-        Array.from(progSelect.options).forEach(opt => {
+        Array.from(progSelect.options).forEach((opt) => {
           opt.selected = progIds.includes(parseInt(opt.value));
         });
       }
-      
+
       // Load formCues dynamic list
       const formCues = Array.isArray(exercise.formCues) ? exercise.formCues : [];
       formCueItems = loadDynamicList('formCuesContainer', formCueItems, formCues);
-      
+
       // Load commonMistakes dynamic list
       const mistakes = Array.isArray(exercise.commonMistakes) ? exercise.commonMistakes : [];
       mistakeItems = loadDynamicList('commonMistakesContainer', mistakeItems, mistakes);
-      
     } catch (error) {
-      show('Error loading exercise: ' + error.message, 'error');
+      showErrorWithDetails('exercise_form.error_loading_exercise', error);
     }
   }
 
@@ -260,26 +293,26 @@ export async function initExerciseForm(editId, setStateFn) {
     const container = document.getElementById(name + '-container');
     if (!container) return;
     const checkboxes = container.querySelectorAll('input[type="checkbox"]');
-    checkboxes.forEach(cb => {
+    checkboxes.forEach((cb) => {
       const cbId = String(cb.value);
-      cb.checked = values.some(v => String(v) === cbId);
+      cb.checked = values.some((v) => String(v) === cbId);
     });
   }
 
   function loadDynamicList(containerId, itemCounter, values) {
     const container = document.getElementById(containerId);
     if (!container) return itemCounter;
-    
+
     container.innerHTML = '';
-    
+
     if (values && values.length > 0) {
-      values.forEach(value => {
+      values.forEach((value) => {
         itemCounter = addItemToContainer(container, itemCounter, value);
       });
     } else {
       itemCounter = addItemToContainer(container, itemCounter, '');
     }
-    
+
     return itemCounter;
   }
 
@@ -289,8 +322,8 @@ export async function initExerciseForm(editId, setStateFn) {
     itemDiv.className = 'dynamic-list-item';
     itemDiv.id = itemId;
     itemDiv.innerHTML = `
-      <input type="text" class="dynamic-list-input" value="${escapeHtml(value)}" placeholder="Enter item...">
-      <button type="button" class="btn btn-danger btn-sm remove-item" title="Remove">✕</button>
+      <input type="text" class="dynamic-list-input" value="${escapeHtml(value)}" placeholder="${escapeHtml(t('exercise_form.item_placeholder'))}">
+      <button type="button" class="btn btn-danger btn-sm remove-item" title="${escapeHtml(t('exercise_form.remove'))}">✕</button>
     `;
     container.appendChild(itemDiv);
     return counter;
@@ -300,13 +333,13 @@ export async function initExerciseForm(editId, setStateFn) {
     // Event delegation for dynamic list items
     const formCuesContainer = document.getElementById('formCuesContainer');
     const mistakesContainer = document.getElementById('commonMistakesContainer');
-    
-    [formCuesContainer, mistakesContainer].forEach(container => {
+
+    [formCuesContainer, mistakesContainer].forEach((container) => {
       if (!container) return;
-      
+
       const addButtonId = container.id === 'formCuesContainer' ? 'addFormCueBtn' : 'addMistakeBtn';
       const addBtn = document.getElementById(addButtonId);
-      
+
       if (addBtn) {
         addBtn.addEventListener('click', () => {
           const currentItems = container.querySelectorAll('.dynamic-list-item');
@@ -314,7 +347,7 @@ export async function initExerciseForm(editId, setStateFn) {
           addItemToContainer(container, counter, '');
         });
       }
-      
+
       container.addEventListener('click', (e) => {
         if (e.target.classList.contains('remove-item')) {
           const item = e.target.closest('.dynamic-list-item');
@@ -336,13 +369,13 @@ export async function initExerciseForm(editId, setStateFn) {
     const container = document.getElementById(name + '-container');
     if (!container) return [];
     const checkboxes = container.querySelectorAll('input[type="checkbox"]:checked');
-    return Array.from(checkboxes).map(cb => parseInt(cb.value));
+    return Array.from(checkboxes).map((cb) => parseInt(cb.value));
   }
 
   function getMultiSelectValues(selectId) {
     const select = document.getElementById(selectId);
     if (!select) return [];
-    return Array.from(select.selectedOptions).map(opt => parseInt(opt.value));
+    return Array.from(select.selectedOptions).map((opt) => parseInt(opt.value));
   }
 
   function getDynamicListValues(containerId) {
@@ -350,123 +383,132 @@ export async function initExerciseForm(editId, setStateFn) {
     if (!container) return [];
     const inputs = container.querySelectorAll('.dynamic-list-input');
     return Array.from(inputs)
-      .map(input => input.value.trim())
-      .filter(value => value.length > 0);
+      .map((input) => input.value.trim())
+      .filter((value) => value.length > 0);
   }
 
   async function handleExerciseSubmit(setStateFn, e) {
     e.preventDefault();
-    
+
     const formData = new FormData(e.target);
     const data = Object.fromEntries(formData.entries());
-    
+
     // Validate form data before processing
     try {
-      const validationService = await import('./validation.js');
-      const validationResult = validationService.ValidationService.validateExerciseForm(formData);
-      
+      const validationResult = ValidationService.validateExerciseForm(formData);
+
       if (!validationResult.valid) {
-        validationService.ValidationService.clearAllErrors();
-        Object.keys(validationResult.errors).forEach(fieldName => {
-          validationService.ValidationService.showError(fieldName, validationResult.errors[fieldName]);
+        ValidationService.clearAllErrors();
+        Object.keys(validationResult.errors).forEach((fieldName) => {
+          ValidationService.showError(fieldName, validationResult.errors[fieldName]);
         });
         return;
       }
     } catch (err) {
-      console.error('Validation service not available:', err);
-      show('Validation service unavailable. Please refresh and try again.', 'error');
+      logger.error('Validation failed:', err);
+      show(t('exercise_form.validation_unavailable'), 'error');
       return;
     }
-    
+
     data.categories = getCheckedValues('categories');
     data.muscles = getCheckedValues('muscles');
     data.muscles_secondary = getCheckedValues('muscles_secondary');
-    
+
     const equipmentIds = getCheckedValues('equipment');
-    data.equipment = Array.isArray(equipmentIds) ? equipmentIds : (equipmentIds ? [equipmentIds] : []);
-    
+    data.equipment = Array.isArray(equipmentIds)
+      ? equipmentIds
+      : equipmentIds
+        ? [equipmentIds]
+        : [];
+
     const prereqSelect = document.getElementById('prerequisites');
-    data.prerequisites = prereqSelect 
-      ? Array.from(prereqSelect.selectedOptions).map(opt => parseInt(opt.value))
+    data.prerequisites = prereqSelect
+      ? Array.from(prereqSelect.selectedOptions).map((opt) => parseInt(opt.value))
       : [];
     const progSelect = document.getElementById('progressions');
-    data.progressions = progSelect 
-      ? Array.from(progSelect.selectedOptions).map(opt => parseInt(opt.value))
+    data.progressions = progSelect
+      ? Array.from(progSelect.selectedOptions).map((opt) => parseInt(opt.value))
       : [];
-    
+
     data.formCues = getDynamicListValues('formCuesContainer');
     data.commonMistakes = getDynamicListValues('commonMistakesContainer');
-    
+
     const difficultyValue = formData.get('difficulty');
     data.difficulty = difficultyValue ? [parseInt(difficultyValue)] : [];
-    
+
     if (editingExerciseId) {
       // EDIT mode
       data.id = editingExerciseId;
-      
+
       try {
-        const index = references.exercises.findIndex(ex => String(ex.id) === String(editingExerciseId));
+        const index = references.exercises.findIndex(
+          (ex) => String(ex.id) === String(editingExerciseId)
+        );
         if (index === -1) {
-          throw new Error('Exercise not found with ID: ' + editingExerciseId);
+          throw new Error(t('exercise_form.exercise_not_found_id', { id: editingExerciseId }));
         }
-        
+
         references.exercises[index] = data;
-        
+
         await saveExercisesToStorage(references.exercises);
-        
+
         setStateFn({ exercises: references.exercises });
-        
-        show('Exercise updated successfully!', 'success');
+
+        show(t('exercise_form.exercise_updated'), 'success');
         window.location.hash = '#exercises';
       } catch (error) {
-        show('Error updating exercise: ' + error.message, 'error');
+        showErrorWithDetails('exercise_form.error_updating', error);
       }
     } else {
       // ADD mode
       try {
         const numericIds = references.exercises
-          .map(ex => ex.id)
-          .filter(id => typeof id === 'number');
+          .map((ex) => ex.id)
+          .filter((id) => typeof id === 'number');
         const maxId = numericIds.length > 0 ? Math.max(...numericIds) : 0;
         data.id = maxId + 1;
-        
+
         references.exercises.push(data);
-        
+
         await saveExercisesToStorage(references.exercises);
-        
+
         setStateFn({ exercises: references.exercises });
-        
-        show(`Exercise added successfully! (ID: ${data.id})`, 'success');
+
+        show(t('exercise_form.exercise_added', { id: data.id }), 'success');
         e.target.reset();
         window.location.hash = '#exercises';
       } catch (error) {
-        show('Error adding exercise: ' + error.message, 'error');
+        showErrorWithDetails('exercise_form.error_adding', error);
       }
     }
   }
 
   async function handleDeleteExercise(setStateFn, e) {
     if (!editingExerciseId) {
-      show('No exercise selected for deletion', 'error');
+      show(t('exercise_form.no_exercise_selected'), 'error');
       return;
     }
-    
-    const exercise = references.exercises.find(ex => String(ex.id) === String(editingExerciseId));
-    const confirmed = await showConfirmation(`Delete "${exercise?.name}"? This cannot be undone.`);
-    
+
+    const exercise = references.exercises.find((ex) => String(ex.id) === String(editingExerciseId));
+    const confirmed = await showConfirmation(
+      t('exercise_form.delete_confirm', { name: exercise?.name || '' })
+    );
+
     if (!confirmed) return;
-    
+
     try {
-      references.exercises = references.exercises.filter(ex => String(ex.id) !== String(editingExerciseId));
-      
+      references.exercises = references.exercises.filter(
+        (ex) => String(ex.id) !== String(editingExerciseId)
+      );
+
       await saveExercisesToStorage(references.exercises);
-      
+
       setStateFn({ exercises: references.exercises });
-      
-      show('Exercise deleted successfully!', 'success');
+
+      show(t('exercise_form.exercise_deleted'), 'success');
       window.location.hash = '#exercises';
     } catch (error) {
-      show('Error deleting exercise: ' + error.message, 'error');
+      showErrorWithDetails('exercise_form.error_deleting', error);
     }
   }
 

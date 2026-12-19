@@ -5,16 +5,29 @@
 import { storeAIConfigs, aiConfigsLoad } from './database.js';
 import { show } from './toast-service.js';
 import { getState } from './state.js';
+import { t } from '../i18n.js';
+import { logger } from '../utils/logger.js';
 
 const LANG_MAP = { es: 'ai-exercise-config-es.json', en: 'ai-exercise-config.json' };
 
 let aiConfigsCache = null;
+let aiConfigsCacheLocale = null;
 
 /**
  * Get locale from localStorage (avoids circular dependency with i18n.js)
  */
 function getLocale() {
-  return localStorage.getItem('locale') || 'en';
+  return (localStorage.getItem('locale') || 'en').toLowerCase();
+}
+
+/**
+ * Clear the in-memory AI config cache.
+ * Call this when the locale changes so the next lookup reloads the
+ * language-appropriate config set.
+ */
+export function invalidateAIConfigCache() {
+  aiConfigsCache = null;
+  aiConfigsCacheLocale = null;
 }
 
 /**
@@ -22,18 +35,19 @@ function getLocale() {
  * Returns an array of config objects, each keyed by exerciseId.
  */
 export async function loadAIConfigs() {
-  const locale = getLocale().toLowerCase();
+  const locale = getLocale();
 
   // Try IndexedDB first
   try {
     const cached = await aiConfigsLoad();
-    const myConfigs = locale === 'es' ? (cached?.es || []) : (cached?.en || []);
+    const myConfigs = locale === 'es' ? cached?.es || [] : cached?.en || [];
     if (myConfigs.length > 0) {
       aiConfigsCache = myConfigs;
+      aiConfigsCacheLocale = locale;
       return myConfigs;
     }
   } catch (error) {
-    console.error('[AIConfigService] Error loading from IndexedDB:', error);
+    logger.error('[AIConfigService] Error loading from IndexedDB:', error);
   }
 
   // Fall back to the language-appropriate JSON file, store in IndexedDB
@@ -47,6 +61,7 @@ export async function loadAIConfigs() {
 
     // Populate cache immediately so UI works even if IndexedDB write fails
     aiConfigsCache = configs;
+    aiConfigsCacheLocale = locale;
 
     // Best-effort: store in IndexedDB with bilingual support
     try {
@@ -56,16 +71,18 @@ export async function loadAIConfigs() {
       const enData = locale === 'es' ? existingEn : configs;
       const esData = locale === 'es' ? configs : existingEs;
 
-      await storeAIConfigs({ lang: 'en', configs: enData });
-      await storeAIConfigs({ lang: 'es', configs: esData });
+      await Promise.all([
+        storeAIConfigs({ lang: 'en', configs: enData }),
+        storeAIConfigs({ lang: 'es', configs: esData }),
+      ]);
     } catch (idbError) {
-      console.warn('[AIConfigService] Failed to cache configs in IndexedDB:', idbError);
+      logger.warn('[AIConfigService] Failed to cache configs in IndexedDB:', idbError);
     }
 
     return configs;
   } catch (error) {
-    console.error('[AIConfigService] Error loading from network:', error);
-    show('Failed to load AI exercise configurations.', 'warning');
+    logger.error('[AIConfigService] Error loading from network:', error);
+    show(t('ai_config_load_error'), 'warning');
     return [];
   }
 }
@@ -76,10 +93,12 @@ export async function loadAIConfigs() {
  * @returns {Object|null} The config object or null if not found
  */
 export function getAIConfig(exerciseId) {
+  const locale = getLocale();
+  if (aiConfigsCache && aiConfigsCacheLocale !== locale) {
+    invalidateAIConfigCache();
+  }
   const configs = aiConfigsCache || getState().aiConfigs || [];
-  return configs.find(
-    (c) => String(c.exerciseId) === String(exerciseId)
-  ) || null;
+  return configs.find((c) => String(c.exerciseId) === String(exerciseId)) || null;
 }
 
 /**

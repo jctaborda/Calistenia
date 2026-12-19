@@ -11,7 +11,7 @@ export class AIFeedbackOverlay {
     this.overlayCtx = null;
     this.animationId = null;
     this.videoElement = null; // Store video element reference
-    
+
     // Data callbacks
     this.poseData = null;
     this.repCount = 0;
@@ -20,7 +20,7 @@ export class AIFeedbackOverlay {
     this.mode = 'reps'; // 'reps' or 'time'
     this.elapsedTime = 0;
     this.needsRedraw = false; // Flag for deferred redraw
-    
+
     // Configuration
     this.skeletonColor = '#00FF00';
     this.violationColor = '#FF0000';
@@ -35,12 +35,12 @@ export class AIFeedbackOverlay {
     if (containerId) {
       this.container = document.getElementById(containerId);
     }
-    
+
     if (!this.container) {
       console.error('[AIFeedbackOverlay] Container not found');
       return;
     }
-    
+
     // Idempotency guard: remove previously created canvases (and their resize listener)
     // before appending a fresh pair so calling init() twice never stacks canvases.
     if (this.canvas || this.overlayCanvas) {
@@ -56,7 +56,7 @@ export class AIFeedbackOverlay {
     this.canvas.style.left = '0';
     this.canvas.style.zIndex = '5';
     this.canvas.style.visibility = 'visible';
-    
+
     // Create overlay canvas on top
     this.overlayCanvas = document.createElement('canvas');
     this.overlayCanvas.style.position = 'absolute';
@@ -67,16 +67,16 @@ export class AIFeedbackOverlay {
     this.overlayCanvas.style.pointerEvents = 'none';
     this.overlayCanvas.style.zIndex = '100'; // Increased from 10 to ensure it's on top
     this.overlayCanvas.style.visibility = 'visible';
-    
+
     this.container.appendChild(this.canvas);
     this.container.appendChild(this.overlayCanvas);
-    
+
     this.ctx = this.canvas.getContext('2d');
     this.overlayCtx = this.overlayCanvas.getContext('2d');
-    
+
     this.resizeHandler = () => this.resize();
     window.addEventListener('resize', this.resizeHandler);
-    
+
     setTimeout(() => {
       if (this.canvas.width === 0 || this.canvas.height === 0) {
         this.resize();
@@ -91,18 +91,18 @@ export class AIFeedbackOverlay {
     if (!this.container || !this.canvas || !this.overlayCanvas) {
       return;
     }
-    
+
     const rect = this.container.getBoundingClientRect();
-    
+
     // Ensure we have valid dimensions
     const width = rect.width > 0 ? rect.width : 480; // Default to 480px if 0
     const height = rect.height > 0 ? rect.height : 360; // Default to 360px if 0
-    
+
     this.canvas.width = width;
     this.canvas.height = height;
     this.overlayCanvas.width = width;
     this.overlayCanvas.height = height;
-    
+
     // Mark for redraw if we have pose data
     if (this.poseData) {
       this.needsRedraw = true;
@@ -114,10 +114,10 @@ export class AIFeedbackOverlay {
    */
   setVideo(video) {
     if (!video) return;
-    
+
     // Store video element reference
     this.videoElement = video;
-    
+
     // Set canvas sizes to match container, not video
     if (this.container) {
       const rect = this.container.getBoundingClientRect();
@@ -128,7 +128,7 @@ export class AIFeedbackOverlay {
       this.overlayCanvas.width = width;
       this.overlayCanvas.height = height;
     }
-    
+
     // Start animation loop for continuous rendering
     this.start();
   }
@@ -140,7 +140,7 @@ export class AIFeedbackOverlay {
     if (!data || !data.landmarks) {
       return;
     }
-    
+
     this.poseData = data;
     this.needsRedraw = true;
   }
@@ -198,21 +198,21 @@ export class AIFeedbackOverlay {
    */
   draw() {
     if (!this.overlayCtx || !this.ctx) return;
-    
+
     // Clear both canvases
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.overlayCtx.clearRect(0, 0, this.overlayCanvas.width, this.overlayCanvas.height);
-    
+
     // Draw video frame on main canvas
     if (this.videoElement) {
       this.ctx.drawImage(this.videoElement, 0, 0, this.canvas.width, this.canvas.height);
     }
-    
+
     // Draw pose skeleton if available
     if (this.poseData && this.poseData.landmarks) {
       this.drawSkeleton(this.poseData.landmarks);
     }
-    
+
     // Draw overlay information
     this.drawOverlay();
   }
@@ -222,12 +222,11 @@ export class AIFeedbackOverlay {
    */
   drawSkeleton(landmarks) {
     const ctx = this.overlayCtx;
-    const color = this.skeletonColor;
-    
+
     if (this.overlayCanvas.width === 0 || this.overlayCanvas.height === 0) {
       return;
     }
-    
+
     // Define connections (simplified skeleton)
     const connections = [
       [11, 12], // shoulders
@@ -241,37 +240,31 @@ export class AIFeedbackOverlay {
       [23, 25], // left hip to knee
       [25, 27], // left knee to ankle
       [24, 26], // right hip to knee
-      [26, 28]  // right knee to ankle
+      [26, 28], // right knee to ankle
     ];
-    
+
     ctx.lineWidth = 5; // Increased from 3 to 5 for better visibility
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    
+
     // Draw connections
     let drawnCount = 0;
     connections.forEach(([start, end]) => {
       const p1 = landmarks[start];
       const p2 = landmarks[end];
-      
+
       if (!p1 || !p2) {
         return;
       }
-      
+
       ctx.beginPath();
-      ctx.moveTo(
-        p1.x * this.overlayCanvas.width,
-        p1.y * this.overlayCanvas.height
-      );
-      ctx.lineTo(
-        p2.x * this.overlayCanvas.width,
-        p2.y * this.overlayCanvas.height
-      );
+      ctx.moveTo(p1.x * this.overlayCanvas.width, p1.y * this.overlayCanvas.height);
+      ctx.lineTo(p2.x * this.overlayCanvas.width, p2.y * this.overlayCanvas.height);
       ctx.strokeStyle = this.violations.length > 0 ? this.violationColor : this.skeletonColor;
       ctx.stroke();
       drawnCount++;
     });
-    
+
     ctx.fillStyle = '#00FF00';
     let circleCount = 0;
     landmarks.forEach((point, index) => {
@@ -299,13 +292,13 @@ export class AIFeedbackOverlay {
     const ctx = this.overlayCtx;
     const width = this.overlayCanvas.width;
     const height = this.overlayCanvas.height;
-    
+
     ctx.font = `bold ${this.fontSize}px Arial`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    
+
     let yOffset = 10;
-    
+
     // Rep counter or timer
     if (this.mode === 'reps') {
       // Large rep counter
@@ -315,7 +308,7 @@ export class AIFeedbackOverlay {
       ctx.shadowBlur = 4;
       ctx.fillText(this.repCount, width - 80, 10);
       ctx.shadowBlur = 0;
-      
+
       ctx.font = `bold ${16}px Arial`;
       ctx.fillStyle = '#FFFFFF';
       ctx.fillText('REPS', width - 60, 50);
@@ -324,7 +317,7 @@ export class AIFeedbackOverlay {
       const minutes = Math.floor(this.elapsedTime / 60);
       const seconds = Math.floor(this.elapsedTime % 60);
       const timeStr = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-      
+
       ctx.font = `bold ${60}px Arial`;
       ctx.fillStyle = '#FFFFFF';
       ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
@@ -332,35 +325,36 @@ export class AIFeedbackOverlay {
       ctx.fillText(timeStr, width / 2 - 60, 10);
       ctx.shadowBlur = 0;
     }
-    
+
     // Form score
     ctx.font = `bold ${16}px Arial`;
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'left';
     ctx.fillText(`${t('ai_form_score')}: ${this.formScore}%`, 10, yOffset);
     yOffset += 25;
-    
+
     // Confidence indicator
     if (this.poseData && this.poseData.isValid !== undefined) {
       const confidence = this.poseData.visibleCount || 0;
       const confidencePercent = Math.round((confidence / 33) * 100);
-      
+
       ctx.fillStyle = confidencePercent > 70 ? '#00FF00' : '#FFFF00';
       ctx.fillText(`${t('ai_confidence')}: ${confidencePercent}%`, 10, yOffset);
       yOffset += 25;
     }
-    
+
     // Violation messages
     if (this.violations.length > 0) {
       ctx.font = `bold ${14}px Arial`;
       ctx.fillStyle = '#FF0000';
       ctx.textAlign = 'center';
-      
+
       this.violations.slice(0, 2).forEach((violation, index) => {
-        const message = getLocale() === 'es'
-          ? (violation.message_es || violation.message_en || violation.message)
-          : (violation.message_en || violation.message);
-        const y = height - 60 + (index * 25);
+        const message =
+          getLocale() === 'es'
+            ? violation.message_es || violation.message_en || violation.message
+            : violation.message_en || violation.message;
+        const y = height - 60 + index * 25;
         ctx.fillText(message, width / 2, y);
       });
     }
@@ -371,7 +365,7 @@ export class AIFeedbackOverlay {
    */
   start() {
     if (this.animationId) return;
-    
+
     const animate = () => {
       // Only draw if state changed or if we're in a "live" mode (e.g., showing video)
       // This prevents redundant draws when nothing has changed
@@ -381,7 +375,7 @@ export class AIFeedbackOverlay {
       }
       this.animationId = requestAnimationFrame(animate);
     };
-    
+
     animate();
   }
 
@@ -410,7 +404,7 @@ export class AIFeedbackOverlay {
   destroy() {
     this.stop();
     this.clear();
-    
+
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = null;
@@ -422,7 +416,7 @@ export class AIFeedbackOverlay {
     if (this.overlayCanvas && this.overlayCanvas.parentNode) {
       this.overlayCanvas.parentNode.removeChild(this.overlayCanvas);
     }
-    
+
     this.canvas = null;
     this.overlayCanvas = null;
     this.ctx = null;

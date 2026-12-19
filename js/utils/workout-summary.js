@@ -42,19 +42,19 @@ export function formatWorkoutSummary(workout) {
  */
 export function getExerciseProgressData(exerciseId, history) {
   return (history || [])
-    .filter(w => w.progress && Array.isArray(w.progress[exerciseId]))
-    .map(w => {
+    .filter((w) => w.progress && Array.isArray(w.progress[exerciseId]))
+    .map((w) => {
       const repsArray = w.progress[exerciseId];
       const totalReps = repsArray.reduce((sum, reps) => sum + reps, 0);
 
       // Calculate volume if weight data available
       let totalVolume = 0;
       if (w.exercises) {
-        const exercise = w.exercises.find(ex => ex.exerciseId === exerciseId);
+        const exercise = w.exercises.find((ex) => ex.exerciseId === exerciseId);
         if (exercise && Array.isArray(exercise.actualRepsWithWeight)) {
-          exercise.actualRepsWithWeight.forEach(set => {
+          exercise.actualRepsWithWeight.forEach((set) => {
             const reps = typeof set === 'object' ? set.reps : set;
-            const weight = typeof set === 'object' ? (set.weight || 0) : 0;
+            const weight = typeof set === 'object' ? set.weight || 0 : 0;
             totalVolume += reps * weight;
           });
         }
@@ -63,7 +63,7 @@ export function getExerciseProgressData(exerciseId, history) {
       return {
         date: w.date,
         totalReps,
-        totalVolume
+        totalVolume,
       };
     });
 }
