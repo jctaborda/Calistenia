@@ -38,10 +38,7 @@ function extractTranslations(content) {
     if (currentKey !== null && currentValue !== '' && /["'](?:,)?\s*$/.test(currentValue)) {
       currentValue = currentValue.replace(/["'](?:,)?\s*$/, '');
       // Unescape common escape sequences
-      currentValue = currentValue
-        .replace(/\\'/g, "'")
-        .replace(/\\"/g, '"')
-        .replace(/\\\\/g, '\\');
+      currentValue = currentValue.replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/\\\\/g, '\\');
       translations[currentKey] = currentValue;
       currentKey = null;
       currentValue = '';
@@ -74,24 +71,24 @@ const esTranslations = extractTranslations(esContent);
  */
 function getAllKeys(obj, prefix = '') {
   let keys = [];
-  
+
   for (const [key, value] of Object.entries(obj)) {
     const fullKey = prefix ? `${prefix}.${key}` : key;
-    
+
     if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
       keys = keys.concat(getAllKeys(value, fullKey));
     } else {
       keys.push(fullKey);
     }
   }
-  
+
   return keys;
 }
 
 describe('i18n Key Parity', () => {
   describe('English vs Spanish translations', () => {
     let enKeys, esKeys;
-    
+
     beforeEach(() => {
       enKeys = new Set(getAllKeys(enTranslations));
       esKeys = new Set(getAllKeys(esTranslations));
@@ -102,23 +99,23 @@ describe('i18n Key Parity', () => {
     });
 
     it('should have all English keys present in Spanish', () => {
-      const missingFromEs = [...enKeys].filter(key => !esKeys.has(key));
-      
+      const missingFromEs = [...enKeys].filter((key) => !esKeys.has(key));
+
       if (missingFromEs.length > 0) {
         console.warn('⚠️ Missing Spanish keys:', missingFromEs);
       }
-      
+
       // Note: This is a warning, not a failure, as adding translations is a separate task
       expect(missingFromEs).toHaveLength(0);
     });
 
     it('should have all Spanish keys present in English', () => {
-      const missingFromEn = [...esKeys].filter(key => !enKeys.has(key));
-      
+      const missingFromEn = [...esKeys].filter((key) => !enKeys.has(key));
+
       if (missingFromEn.length > 0) {
         console.warn('⚠️ Missing English keys:', missingFromEn);
       }
-      
+
       // Note: This is a warning, not a failure, as adding translations is a separate task
       expect(missingFromEn).toHaveLength(0);
     });
@@ -129,7 +126,7 @@ describe('i18n Key Parity', () => {
         expect(enTranslations[key]).not.toBe('');
         expect(typeof enTranslations[key]).toBe('string');
       }
-      
+
       for (const key of esKeys) {
         expect(esTranslations[key]).toBeDefined();
         expect(esTranslations[key]).not.toBe('');
@@ -146,9 +143,9 @@ describe('i18n Key Parity', () => {
         'home.welcome',
         'routines.title',
         'exercises.title',
-        'profile.title'
+        'profile.title',
       ];
-      
+
       for (const key of commonKeys) {
         expect(enTranslations[key]).toBeDefined();
         expect(esTranslations[key]).toBeDefined();

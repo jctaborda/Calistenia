@@ -56,7 +56,7 @@ describe('Integration Tests', () => {
 
         const testExercises = [
           { id: 'test-ex-1', name: 'Test Exercise 1', category: 'arms' },
-          { id: 'test-ex-2', name: 'Test Exercise 2', category: 'legs' }
+          { id: 'test-ex-2', name: 'Test Exercise 2', category: 'legs' },
         ];
 
         await storeExercises(testExercises);
@@ -82,10 +82,10 @@ describe('Integration Tests', () => {
           profile: {
             age: 30,
             preferences: {
-              theme: 'dark'
-            }
-          }
-        }
+              theme: 'dark',
+            },
+          },
+        },
       });
 
       const state = getState();
@@ -106,10 +106,10 @@ describe('Integration Tests', () => {
           name: 'Test Routine',
           exercises: [
             { id: 'ex-1', name: 'Push-Up', sets: 3, reps: 10 },
-            { id: 'ex-2', name: 'Squat', sets: 3, reps: 15 }
+            { id: 'ex-2', name: 'Squat', sets: 3, reps: 15 },
           ],
           warmup: [],
-          cooldown: []
+          cooldown: [],
         };
 
         await storeRoutines([testRoutine]);
@@ -147,7 +147,7 @@ describe('Integration Tests', () => {
         const testRoutine = {
           id: 'test-routine-1',
           name: 'Test Routine',
-          exercises: []
+          exercises: [],
         };
 
         await storeRoutines([testRoutine]);
@@ -175,7 +175,7 @@ describe('Integration Tests', () => {
 
       updateState({
         user: { name: 'TestUser' },
-        history: []
+        history: [],
       });
 
       const result = checkAchievements();
@@ -226,7 +226,7 @@ describe('Integration Tests', () => {
       const largeHistory = Array.from({ length: 100 }, (_, i) => ({
         id: `workout-${i}`,
         date: new Date().toISOString(),
-        exercises: []
+        exercises: [],
       }));
 
       updateState({ history: largeHistory });
@@ -240,7 +240,7 @@ describe('Integration Tests', () => {
 
       for (let i = 0; i < 100; i++) {
         updateState({
-          tempData: { iteration: i }
+          tempData: { iteration: i },
         });
       }
 

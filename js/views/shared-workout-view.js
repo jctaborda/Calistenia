@@ -79,7 +79,7 @@ export async function renderSharedWorkoutView(workoutId) {
             : `<p class="comments-empty">${t('shared_workout.no_comments')}</p>`
         }
         
-        <form id="comment-form" class="comment-form">
+        <form id="comment-form" class="comment-form" data-workout-id="${escapeHtml(workoutId)}">
           <input type="text" id="comment-name" placeholder="${t('shared_workout.your_name')}" required 
                  class="comment-input">
           <textarea id="comment-text" placeholder="${t('shared_workout.write_comment')}" required 

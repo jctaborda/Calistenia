@@ -237,7 +237,9 @@ async function initProfileStorageStats() {
       const result = await clearUserData();
       const total = result.deleted.workouts + result.deleted.routines + result.deleted.modules;
       show(t('profile.clear_success', { count: total }), 'success');
-      setTimeout(() => window.location.reload(), 1500);
+      // clearUserData resets the relevant state; re-render in place instead of
+      // forcing a full page reload.
+      await renderProfileView();
     } catch (error) {
       console.error('Failed to clear database:', error);
       show(t('profile.clear_failed'), 'error');

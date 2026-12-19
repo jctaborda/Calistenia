@@ -4,7 +4,7 @@ import { vi, beforeEach } from 'vitest';
 // Mock window.localStorage
 const localStorageMock = (() => {
   let store = {};
-  
+
   return {
     getItem: vi.fn((key) => store[key] || null),
     setItem: vi.fn((key, value) => {
@@ -21,12 +21,12 @@ const localStorageMock = (() => {
     },
     reset() {
       store = {};
-    }
+    },
   };
 })();
 
 Object.defineProperty(global, 'localStorage', {
-  value: localStorageMock
+  value: localStorageMock,
 });
 
 // Mock IndexedDB with proper structure and event firing
@@ -43,7 +43,7 @@ const indexedDBMock = (() => {
       readyState: 0,
       onsuccess: null,
       onerror: null,
-      oncomplete: null
+      oncomplete: null,
     };
 
     // Fire asynchronously so callers can set handlers first
@@ -72,9 +72,12 @@ const indexedDBMock = (() => {
       _indexes: {},
 
       put(value, explicitKey) {
-        const key = explicitKey !== undefined
-          ? explicitKey
-          : (store.keyPath ? value[store.keyPath] : undefined);
+        const key =
+          explicitKey !== undefined
+            ? explicitKey
+            : store.keyPath
+              ? value[store.keyPath]
+              : undefined;
         store._data.set(String(key), structuredClone(value));
         return createRequest(key);
       },
@@ -101,13 +104,15 @@ const indexedDBMock = (() => {
         return createRequest(store._data.size);
       },
 
-      createIndex() { /* no-op in mock */ },
+      createIndex() {
+        /* no-op in mock */
+      },
       index() {
         return { openCursor: () => createRequest(null) };
       },
       openCursor() {
         return createRequest(null);
-      }
+      },
     };
 
     return store;
@@ -131,7 +136,7 @@ const indexedDBMock = (() => {
           db._stores[name] = { data: new Map(), keyPath: null, autoIncrement: false };
         }
         return db._stores[name]._mockStore || createObjectStore(name, db._stores[name]);
-      }
+      },
     };
 
     // Fire oncomplete asynchronously so the caller can set transaction.oncomplete
@@ -153,11 +158,21 @@ const indexedDBMock = (() => {
         // Start with empty objectStoreNames - onupgradeneeded will populate them
         const storeNamesSet = new Set();
         const objectStoreNames = {
-          contains(name) { return storeNamesSet.has(name); },
-          add(name) { storeNamesSet.add(name); },
-          delete(name) { storeNamesSet.delete(name); },
-          get length() { return storeNamesSet.size; },
-          [Symbol.iterator]() { return storeNamesSet[Symbol.iterator](); }
+          contains(name) {
+            return storeNamesSet.has(name);
+          },
+          add(name) {
+            storeNamesSet.add(name);
+          },
+          delete(name) {
+            storeNamesSet.delete(name);
+          },
+          get length() {
+            return storeNamesSet.size;
+          },
+          [Symbol.iterator]() {
+            return storeNamesSet[Symbol.iterator]();
+          },
         };
 
         const dbObj = {
@@ -169,7 +184,7 @@ const indexedDBMock = (() => {
             const storeDef = {
               keyPath: options.keyPath || null,
               autoIncrement: options.autoIncrement || false,
-              _data: new Map()
+              _data: new Map(),
             };
             const mockStore = createObjectStore(storeName, storeDef);
             dbObj._stores[storeName] = { ...storeDef, _mockStore: mockStore };
@@ -185,7 +200,7 @@ const indexedDBMock = (() => {
           },
           onupgradeneeded: null,
           onsuccess: null,
-          onerror: null
+          onerror: null,
         };
         databases[name] = dbObj;
       }
@@ -199,7 +214,7 @@ const indexedDBMock = (() => {
         readyState: 0,
         _onupgradeneeded: null,
         _onsuccess: null,
-        _onerror: null
+        _onerror: null,
       };
 
       // Return a proxy so callers can set onupgradeneeded / onsuccess / onerror
@@ -213,7 +228,9 @@ const indexedDBMock = (() => {
             fn({ target: { result: dbObj } });
           }
         },
-        get onupgradeneeded() { return request._onupgradeneeded; },
+        get onupgradeneeded() {
+          return request._onupgradeneeded;
+        },
 
         set onsuccess(fn) {
           request._onsuccess = fn;
@@ -226,12 +243,22 @@ const indexedDBMock = (() => {
             }, 0);
           }
         },
-        get onsuccess() { return request._onsuccess; },
+        get onsuccess() {
+          return request._onsuccess;
+        },
 
-        set onerror(fn) { request._onerror = fn; },
-        get onerror() { return request._onerror; },
-        get result() { return request.result; },
-        get error() { return request.error; }
+        set onerror(fn) {
+          request._onerror = fn;
+        },
+        get onerror() {
+          return request._onerror;
+        },
+        get result() {
+          return request.result;
+        },
+        get error() {
+          return request.error;
+        },
       };
     }),
     deleteDatabase: vi.fn((name) => {
@@ -240,17 +267,17 @@ const indexedDBMock = (() => {
       }
       return {
         onsuccess: null,
-        onerror: null
+        onerror: null,
       };
     }),
     get databases() {
       return databases;
-    }
+    },
   };
 })();
 
 Object.defineProperty(global, 'indexedDB', {
-  value: indexedDBMock
+  value: indexedDBMock,
 });
 
 // Mock requestAnimationFrame
@@ -258,7 +285,7 @@ global.requestAnimationFrame = (cb) => setTimeout(cb, 0);
 
 // Mock performance
 global.performance = {
-  now: vi.fn(() => Date.now())
+  now: vi.fn(() => Date.now()),
 };
 
 // Mock File and Blob for FileReader tests
@@ -267,7 +294,7 @@ class MockBlob {
     this.parts = parts;
     this.type = options.type || '';
   }
-  
+
   slice(start, end) {
     return new MockBlob(this.parts.slice(start, end), { type: this.type });
   }
@@ -290,13 +317,13 @@ class MockFileReader {
     this.onerror = null;
     this.onprogress = null;
   }
-  
+
   async readAsText(blob) {
     this.readyState = 1; // LOADING
-    
+
     try {
       let textContent;
-      
+
       // Handle MockBlob
       if (blob instanceof MockBlob) {
         textContent = blob.parts ? blob.parts.join('') : 'mock content';
@@ -317,14 +344,13 @@ class MockFileReader {
       // Handle MockFileReader's own blob format
       else if (blob && typeof blob.slice === 'function') {
         textContent = blob.parts ? blob.parts.join('') : 'mock content';
-      }
-      else {
+      } else {
         throw new Error('Invalid blob');
       }
-      
+
       // Simulate async operation
-      await new Promise(resolve => setTimeout(resolve, 0));
-      
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
       this.result = textContent;
       if (this.onload) {
         this.onload({ target: this });

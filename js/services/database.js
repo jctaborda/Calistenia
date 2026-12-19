@@ -897,13 +897,11 @@ export async function storeSharedComments(workoutId, commentsArray) {
   });
 }
 
-// Sanitize comment text to prevent XSS
+// Normalize comment text before storing. Values are stored raw; they are
+// HTML-escaped only when rendered, which avoids double-escaping entities.
 function sanitizeCommentText(text) {
   if (typeof text !== 'string') return '';
-  // Escape HTML entities
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
+  return text.trim().slice(0, 5000);
 }
 
 export async function loadSharedComments(workoutId) {

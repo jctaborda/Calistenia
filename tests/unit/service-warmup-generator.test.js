@@ -27,25 +27,22 @@ describe('WarmUpGeneratorService', () => {
 
     it('should generate warm-up exercises for targeted muscles', () => {
       const routine = {
-        exercises: [
-          { exerciseId: 1 },
-          { exerciseId: 2 }
-        ]
+        exercises: [{ exerciseId: 1 }, { exerciseId: 2 }],
       };
-      
+
       const exercises = [
         { id: 1, name: 'Push-up', muscles: [1, 3], muscles_secondary: [5], difficulty: [1] },
-        { id: 2, name: 'Pull-up', muscles: [2, 4], muscles_secondary: [12], difficulty: [1] }
+        { id: 2, name: 'Pull-up', muscles: [2, 4], muscles_secondary: [12], difficulty: [1] },
       ];
-      
+
       const muscles = [
         { id: 1, name: 'Chest' },
         { id: 2, name: 'Back' },
-        { id: 3, name: 'Shoulders' }
+        { id: 3, name: 'Shoulders' },
       ];
-      
+
       const result = service.generateWarmUp(routine, exercises, muscles);
-      
+
       expect(Array.isArray(result)).toBe(true);
       expect(result.length).toBeGreaterThan(0);
       expect(result.length).toBeLessThanOrEqual(4); // Max 4 muscle groups
@@ -53,73 +50,67 @@ describe('WarmUpGeneratorService', () => {
 
     it('should prioritize muscles by frequency in routine', () => {
       const routine = {
-        exercises: [
-          { exerciseId: 1 },
-          { exerciseId: 2 },
-          { exerciseId: 3 }
-        ]
+        exercises: [{ exerciseId: 1 }, { exerciseId: 2 }, { exerciseId: 3 }],
       };
-      
+
       const exercises = [
         { id: 1, name: 'Exercise 1', muscles: [1], muscles_secondary: [], difficulty: [1] },
         { id: 2, name: 'Exercise 2', muscles: [1], muscles_secondary: [], difficulty: [1] },
-        { id: 3, name: 'Exercise 3', muscles: [2], muscles_secondary: [], difficulty: [1] }
+        { id: 3, name: 'Exercise 3', muscles: [2], muscles_secondary: [], difficulty: [1] },
       ];
-      
+
       const muscles = [
         { id: 1, name: 'Chest' },
-        { id: 2, name: 'Back' }
+        { id: 2, name: 'Back' },
       ];
-      
+
       const result = service.generateWarmUp(routine, exercises, muscles);
-      
+
       // Muscle 1 appears twice, should be prioritized
       expect(result.length).toBeGreaterThan(0);
     });
 
     it('should return general warm-up when no specific exercises found', () => {
       const routine = {
-        exercises: [{ exerciseId: 1 }]
+        exercises: [{ exerciseId: 1 }],
       };
-      
+
       // Exercise with non-beginner difficulty
       const exercises = [
-        { id: 1, name: 'Advanced Exercise', muscles: [1], muscles_secondary: [], difficulty: [3] }
+        { id: 1, name: 'Advanced Exercise', muscles: [1], muscles_secondary: [], difficulty: [3] },
       ];
-      
+
       const muscles = [{ id: 1, name: 'Chest' }];
-      
+
       const result = service.generateWarmUp(routine, exercises, muscles);
-      
+
       // Should fall back to general warm-up or empty array
       expect(Array.isArray(result)).toBe(true);
     });
 
     it('should handle exercises with secondary muscles', () => {
       const routine = {
-        exercises: [
-          { exerciseId: 1 }
-        ]
+        exercises: [{ exerciseId: 1 }],
       };
-      
+
       const exercises = [
-        { 
-          id: 1, 
-          name: 'Compound Exercise', 
-          muscles: [1], 
-          muscles_secondary: [2, 3], 
-          difficulty: [1] 
-        }
+        {
+          id: 1,
+          name: 'Compound Exercise',
+          muscles: [1],
+          muscles_secondary: [2, 3],
+          difficulty: [1],
+        },
       ];
-      
+
       const muscles = [
         { id: 1, name: 'Chest' },
         { id: 2, name: 'Back' },
-        { id: 3, name: 'Shoulders' }
+        { id: 3, name: 'Shoulders' },
       ];
-      
+
       const result = service.generateWarmUp(routine, exercises, muscles);
-      
+
       expect(Array.isArray(result)).toBe(true);
     });
 
@@ -130,28 +121,28 @@ describe('WarmUpGeneratorService', () => {
           { exerciseId: 2 },
           { exerciseId: 3 },
           { exerciseId: 4 },
-          { exerciseId: 5 }
-        ]
+          { exerciseId: 5 },
+        ],
       };
-      
+
       const exercises = [
         { id: 1, muscles: [1], muscles_secondary: [], difficulty: [1] },
         { id: 2, muscles: [2], muscles_secondary: [], difficulty: [1] },
         { id: 3, muscles: [3], muscles_secondary: [], difficulty: [1] },
         { id: 4, muscles: [4], muscles_secondary: [], difficulty: [1] },
-        { id: 5, muscles: [5], muscles_secondary: [], difficulty: [1] }
+        { id: 5, muscles: [5], muscles_secondary: [], difficulty: [1] },
       ];
-      
+
       const muscles = [
         { id: 1, name: 'Chest' },
         { id: 2, name: 'Back' },
         { id: 3, name: 'Shoulders' },
         { id: 4, name: 'Biceps' },
-        { id: 5, name: 'Triceps' }
+        { id: 5, name: 'Triceps' },
       ];
-      
+
       const result = service.generateWarmUp(routine, exercises, muscles);
-      
+
       expect(result.length).toBeLessThanOrEqual(4);
     });
   });
@@ -164,17 +155,17 @@ describe('WarmUpGeneratorService', () => {
 
     it('should return warm-up exercise for valid muscle with beginner exercises', () => {
       const exercises = [
-        { 
-          id: 1, 
-          name: 'Push-up', 
-          muscles: [1], 
-          muscles_secondary: [], 
-          difficulty: [1] 
-        }
+        {
+          id: 1,
+          name: 'Push-up',
+          muscles: [1],
+          muscles_secondary: [],
+          difficulty: [1],
+        },
       ];
-      
+
       const result = service.getMuscleSpecificWarmUp(1, exercises);
-      
+
       expect(result).not.toBeNull();
       expect(result.exerciseId).toBeDefined();
       expect(result.sets).toBe(2);
@@ -184,35 +175,35 @@ describe('WarmUpGeneratorService', () => {
 
     it('should return null when no beginner exercises for muscle', () => {
       const exercises = [
-        { 
-          id: 1, 
-          name: 'Advanced Push-up', 
-          muscles: [1], 
-          muscles_secondary: [], 
-          difficulty: [3] 
-        }
+        {
+          id: 1,
+          name: 'Advanced Push-up',
+          muscles: [1],
+          muscles_secondary: [],
+          difficulty: [3],
+        },
       ];
-      
+
       const result = service.getMuscleSpecificWarmUp(1, exercises);
-      
+
       expect(result).toBeNull();
     });
 
     it('should handle exercises with secondary muscles', () => {
       const exercises = [
-        { 
-          id: 1, 
-          name: 'Compound', 
-          muscles: [1], 
-          muscles_secondary: [2], 
-          difficulty: [1] 
-        }
+        {
+          id: 1,
+          name: 'Compound',
+          muscles: [1],
+          muscles_secondary: [2],
+          difficulty: [1],
+        },
       ];
-      
+
       // Should work for both primary and secondary muscles
       const result1 = service.getMuscleSpecificWarmUp(1, exercises);
       const result2 = service.getMuscleSpecificWarmUp(2, exercises);
-      
+
       expect(result1).not.toBeNull();
       expect(result2).not.toBeNull();
     });
@@ -220,23 +211,21 @@ describe('WarmUpGeneratorService', () => {
 
   describe('getGeneralWarmUp', () => {
     it('should return empty array when no suitable exercises', () => {
-      const exercises = [
-        { id: 1, muscles: [5], muscles_secondary: [], difficulty: [3] }
-      ];
-      
+      const exercises = [{ id: 1, muscles: [5], muscles_secondary: [], difficulty: [3] }];
+
       const result = service.getGeneralWarmUp(exercises);
-      
+
       expect(result).toEqual([]);
     });
 
     it('should return general warm-up exercises when available', () => {
       const exercises = [
         { id: 1, muscles: [1], muscles_secondary: [], difficulty: [1] },
-        { id: 2, muscles: [2], muscles_secondary: [], difficulty: [1] }
+        { id: 2, muscles: [2], muscles_secondary: [], difficulty: [1] },
       ];
-      
+
       const result = service.getGeneralWarmUp(exercises);
-      
+
       expect(Array.isArray(result)).toBe(true);
       if (result.length > 0) {
         expect(result[0].exerciseId).toBeDefined();
@@ -259,14 +248,10 @@ describe('WarmUpGeneratorService', () => {
     });
 
     it('should calculate duration based on exercise count', () => {
-      const warmUpExercises = [
-        { exerciseId: 1 },
-        { exerciseId: 2 },
-        { exerciseId: 3 }
-      ];
-      
+      const warmUpExercises = [{ exerciseId: 1 }, { exerciseId: 2 }, { exerciseId: 3 }];
+
       const result = service.getWarmUpDuration(warmUpExercises);
-      
+
       // 3 exercises * 1.5 = 4.5, rounded to 5
       expect(result).toBeGreaterThanOrEqual(4);
       expect(result).toBeLessThanOrEqual(6);
@@ -281,7 +266,7 @@ describe('WarmUpGeneratorService', () => {
   describe('getMuscleById', () => {
     it('should return muscle data for valid ID', () => {
       const result = service.getMuscleById(1);
-      
+
       expect(result).not.toBeNull();
       expect(result.id).toBe(1);
       expect(result.name).toBe('Chest');
@@ -289,7 +274,7 @@ describe('WarmUpGeneratorService', () => {
 
     it('should return unknown muscle for invalid ID', () => {
       const result = service.getMuscleById(999);
-      
+
       expect(result).not.toBeNull();
       expect(result.id).toBe(999);
       expect(result.name).toBe('Muscle 999');
@@ -308,9 +293,9 @@ describe('WarmUpGeneratorService', () => {
         9: 'Calves',
         10: 'Abs',
         11: 'Obliques',
-        12: 'Forearms'
+        12: 'Forearms',
       };
-      
+
       for (const [id, name] of Object.entries(expectedMuscles)) {
         const result = service.getMuscleById(parseInt(id));
         expect(result.name).toBe(name);
@@ -321,20 +306,16 @@ describe('WarmUpGeneratorService', () => {
   describe('Integration Tests', () => {
     it('should handle complete warm-up generation workflow', () => {
       const routine = {
-        exercises: [
-          { exerciseId: 1 },
-          { exerciseId: 2 },
-          { exerciseId: 3 }
-        ]
+        exercises: [{ exerciseId: 1 }, { exerciseId: 2 }, { exerciseId: 3 }],
       };
-      
+
       const exercises = [
         { id: 1, name: 'Push-up', muscles: [1, 3], muscles_secondary: [5], difficulty: [1] },
         { id: 2, name: 'Pull-up', muscles: [2, 4], muscles_secondary: [12], difficulty: [1] },
         { id: 3, name: 'Squat', muscles: [6, 8], muscles_secondary: [7], difficulty: [1] },
-        { id: 4, name: 'Plank', muscles: [10], muscles_secondary: [11], difficulty: [1] }
+        { id: 4, name: 'Plank', muscles: [10], muscles_secondary: [11], difficulty: [1] },
       ];
-      
+
       const muscles = [
         { id: 1, name: 'Chest' },
         { id: 2, name: 'Back' },
@@ -346,23 +327,23 @@ describe('WarmUpGeneratorService', () => {
         { id: 8, name: 'Glutes' },
         { id: 10, name: 'Abs' },
         { id: 11, name: 'Obliques' },
-        { id: 12, name: 'Forearms' }
+        { id: 12, name: 'Forearms' },
       ];
-      
+
       const warmUp = service.generateWarmUp(routine, exercises, muscles);
-      
+
       expect(Array.isArray(warmUp)).toBe(true);
       expect(warmUp.length).toBeGreaterThan(0);
       expect(warmUp.length).toBeLessThanOrEqual(4);
-      
+
       // Verify structure
-      warmUp.forEach(ex => {
+      warmUp.forEach((ex) => {
         expect(ex.exerciseId).toBeDefined();
         expect(ex.sets).toBe(2);
         expect(ex.reps).toBe('10-12');
         expect(ex.restTime).toBe(30);
       });
-      
+
       // Verify duration calculation
       const duration = service.getWarmUpDuration(warmUp);
       expect(typeof duration).toBe('number');
@@ -371,19 +352,17 @@ describe('WarmUpGeneratorService', () => {
 
     it('should handle edge case: all exercises are advanced', () => {
       const routine = {
-        exercises: [
-          { exerciseId: 1 }
-        ]
+        exercises: [{ exerciseId: 1 }],
       };
-      
+
       const exercises = [
-        { id: 1, name: 'Advanced Exercise', muscles: [1], muscles_secondary: [], difficulty: [3] }
+        { id: 1, name: 'Advanced Exercise', muscles: [1], muscles_secondary: [], difficulty: [3] },
       ];
-      
+
       const muscles = [{ id: 1, name: 'Chest' }];
-      
+
       const result = service.generateWarmUp(routine, exercises, muscles);
-      
+
       // Should fall back to general warm-up
       expect(Array.isArray(result)).toBe(true);
     });

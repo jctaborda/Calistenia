@@ -9,7 +9,6 @@ import { saveForUndo } from './undo-service.js';
 import { show } from './toast-service.js';
 import { showConfirmation as showConfirmationModal } from './confirmation-modal.js';
 import { formatWorkoutSummary } from '../utils/workout-summary.js';
-import { escapeHtml } from '../utils/html-helpers.js';
 import { deleteRoutine as dbDeleteRoutine } from './database.js';
 import { routinesLoad } from './database.js';
 import { storeSharedComments, loadSharedComments } from './database.js';
@@ -597,8 +596,9 @@ async function handleCommentSubmit(form) {
   }
 
   comments.push({
-    name: escapeHtml(name),
-    text: escapeHtml(text),
+    // Store raw values; escape only when rendering to avoid double-escaping.
+    name,
+    text,
     date: new Date().toISOString(),
   });
 

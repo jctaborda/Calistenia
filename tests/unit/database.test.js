@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { 
+import {
   openDatabase,
   storeExercises,
   exercisesLoad,
@@ -9,7 +9,7 @@ import {
   modulesLoad,
   deleteModule,
   DB_VERSION,
-  STORES
+  STORES,
 } from '../../js/services/database.js';
 
 describe('Database Service', () => {
@@ -64,12 +64,12 @@ describe('Database Service', () => {
     it('should store and retrieve exercises', async () => {
       const exercises = [
         { id: 'exercise-1', name: 'Push-Up', category: 'chest' },
-        { id: 'exercise-2', name: 'Squat', category: 'legs' }
+        { id: 'exercise-2', name: 'Squat', category: 'legs' },
       ];
-      
+
       await storeExercises(exercises);
       const loaded = await exercisesLoad();
-      
+
       expect(loaded).toHaveLength(2);
       expect(loaded[0].name).toBe('Push-Up');
       expect(loaded[1].name).toBe('Squat');
@@ -79,10 +79,10 @@ describe('Database Service', () => {
       await storeExercises([{ id: 'ex-1', name: 'Exercise 1' }]);
       let loaded = await exercisesLoad();
       expect(loaded).toHaveLength(1);
-      
+
       await storeExercises([{ id: 'ex-2', name: 'Exercise 2' }]);
       loaded = await exercisesLoad();
-      
+
       expect(loaded).toHaveLength(1);
       expect(loaded[0].id).toBe('ex-2');
     });
@@ -98,12 +98,12 @@ describe('Database Service', () => {
     it('should store and retrieve routines', async () => {
       const routines = [
         { id: 'push-routine', name: 'Push Routine' },
-        { id: 'pull-routine', name: 'Pull Routine' }
+        { id: 'pull-routine', name: 'Pull Routine' },
       ];
-      
+
       await storeRoutines(routines);
       const loaded = await routinesLoad();
-      
+
       expect(loaded).toHaveLength(2);
       expect(loaded[0].name).toBe('Push Routine');
     });
@@ -112,10 +112,10 @@ describe('Database Service', () => {
       await storeRoutines([{ id: 'routine-1', name: 'Routine 1' }]);
       let loaded = await routinesLoad();
       expect(loaded).toHaveLength(1);
-      
+
       await storeRoutines([{ id: 'routine-2', name: 'Routine 2' }]);
       loaded = await routinesLoad();
-      
+
       expect(loaded).toHaveLength(1);
       expect(loaded[0].id).toBe('routine-2');
     });
@@ -125,12 +125,12 @@ describe('Database Service', () => {
     it('should store and retrieve modules', async () => {
       const modulesData = {
         en: { modules: [{ id: 'pushup', name: 'Push-Up', category: 'push' }] },
-        es: { modules: [{ id: 'pushup', name: 'Flexión', category: 'push' }] }
+        es: { modules: [{ id: 'pushup', name: 'Flexión', category: 'push' }] },
       };
-      
+
       await storeModules(modulesData);
       const loaded = await modulesLoad();
-      
+
       expect(loaded).toBeDefined();
       expect(loaded.modules).toBeDefined();
     });
@@ -163,12 +163,12 @@ describe('Database Service', () => {
         difficulty: 'intermediate',
         equipment: 'dumbbell',
         targetMuscles: ['biceps', 'triceps'],
-        instructions: 'Do this properly'
+        instructions: 'Do this properly',
       };
-      
+
       await storeExercises([exercise]);
       const loaded = await exercisesLoad();
-      
+
       expect(loaded[0]).toEqual(exercise);
     });
 
@@ -176,12 +176,12 @@ describe('Database Service', () => {
       const exercises = [
         { id: 'ex-ñ', name: 'Ejercicio Ñ' },
         { id: 'ex-é', name: 'Exercise with accents' },
-        { id: 'ex-日本語', name: '日本語テスト' }
+        { id: 'ex-日本語', name: '日本語テスト' },
       ];
-      
+
       await storeExercises(exercises);
       const loaded = await exercisesLoad();
-      
+
       expect(loaded).toHaveLength(3);
       expect(loaded[0].name).toBe('Ejercicio Ñ');
       expect(loaded[2].name).toBe('日本語テスト');
@@ -193,12 +193,12 @@ describe('Database Service', () => {
       const exercises = Array.from({ length: 100 }, (_, i) => ({
         id: `ex-${i}`,
         name: `Exercise ${i}`,
-        category: 'general'
+        category: 'general',
       }));
-      
+
       await storeExercises(exercises);
       const loaded = await exercisesLoad();
-      
+
       expect(loaded).toHaveLength(100);
     });
 
@@ -206,10 +206,10 @@ describe('Database Service', () => {
       await storeExercises([{ id: 'dup', name: 'First' }]);
       let loaded = await exercisesLoad();
       expect(loaded[0].name).toBe('First');
-      
+
       await storeExercises([{ id: 'dup', name: 'Updated' }]);
       loaded = await exercisesLoad();
-      
+
       expect(loaded[0].name).toBe('Updated');
     });
   });
@@ -219,7 +219,7 @@ describe('Database Service', () => {
       await storeExercises([{ id: 'ex-1', name: 'Exercise 1' }]);
       let loaded = await exercisesLoad();
       expect(loaded).toHaveLength(1);
-      
+
       await storeExercises([{ id: 'ex-2', name: 'Exercise 2' }]);
       loaded = await exercisesLoad();
       expect(loaded).toHaveLength(1);

@@ -209,7 +209,7 @@ export function renderSettingsView() {
   // Toggle switches
   const toggles = main.querySelectorAll('.setting-toggle');
   toggles.forEach((toggle) => {
-    const handler = (e) => handleSettingToggle(e);
+    const handler = (e) => handleSettingToggle(e, main);
     toggle.addEventListener('change', handler);
     handlers.push([toggle, 'change', handler]);
   });
@@ -225,11 +225,14 @@ export function renderSettingsView() {
 
 /**
  * Handle toggle switch changes
+ * @param {Event} e - Change event
+ * @param {HTMLElement} main - Root app element containing the settings view
  */
-function handleSettingToggle(e) {
+function handleSettingToggle(e, main) {
   const state = getState();
   const toggle = e.target;
   const settingPath = toggle.id.replace('-toggle', '');
+  const currentFeedback = state.settings?.timerFeedback || {};
 
   let updates = {};
 
@@ -278,10 +281,10 @@ function handleSettingToggle(e) {
       settings: {
         ...state.settings,
         timerFeedback: {
-          ...state.settings.timerFeedback,
+          ...currentFeedback,
           sound: toggle.checked,
-          // If sound is checked, also enable master toggle
-          enabled: true,
+          // The master toggle stays enabled while any modality is active.
+          enabled: toggle.checked || currentFeedback.vibration !== false,
         },
       },
     };
@@ -290,10 +293,10 @@ function handleSettingToggle(e) {
       settings: {
         ...state.settings,
         timerFeedback: {
-          ...state.settings.timerFeedback,
+          ...currentFeedback,
           vibration: toggle.checked,
-          // If vibration is checked, also enable master toggle
-          enabled: true,
+          // The master toggle stays enabled while any modality is active.
+          enabled: toggle.checked || currentFeedback.sound !== false,
         },
       },
     };
@@ -303,7 +306,7 @@ function handleSettingToggle(e) {
       settings: {
         ...state.settings,
         timerFeedback: {
-          ...state.settings.timerFeedback,
+          ...currentFeedback,
           enabled: toggle.checked,
           // Propagate to individual settings
           sound: toggle.checked,
@@ -312,10 +315,18 @@ function handleSettingToggle(e) {
       },
     };
     // Also update the individual toggle states in the UI
-    const soundToggle = main.querySelector('#timer-sound-toggle');
-    const vibrationToggle = main.querySelector('#timer-vibration-toggle');
+    const soundToggle = main?.querySelector('#timer-sound-toggle');
+    const vibrationToggle = main?.querySelector('#timer-vibration-toggle');
     if (soundToggle) soundToggle.checked = toggle.checked;
     if (vibrationToggle) vibrationToggle.checked = toggle.checked;
+  }
+
+  // Keep the master switch in sync when a specific modality changes.
+  if (settingPath === 'timer-sound' || settingPath === 'timer-vibration') {
+    const masterToggle = main?.querySelector('#timer-feedback-master-toggle');
+    if (masterToggle) {
+      masterToggle.checked = updates.settings.timerFeedback.enabled !== false;
+    }
   }
 
   if (Object.keys(updates).length > 0) {

@@ -47,7 +47,7 @@ describe('Dark Mode Persistence', () => {
       // Simulate toggle from light to dark
       const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem('theme', isDark ? 'dark' : 'light');
-      
+
       expect(isDark).toBe(true);
       expect(localStorage.getItem('theme')).toBe('dark');
       expect(document.documentElement.classList.contains('dark')).toBe(true);
@@ -57,11 +57,11 @@ describe('Dark Mode Persistence', () => {
       // First set to dark
       document.documentElement.classList.add('dark');
       localStorage.setItem('theme', 'dark');
-      
+
       // Then toggle back to light
       const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem('theme', isDark ? 'dark' : 'light');
-      
+
       expect(isDark).toBe(false);
       expect(localStorage.getItem('theme')).toBe('light');
       expect(document.documentElement.classList.contains('dark')).toBe(false);
@@ -72,12 +72,12 @@ describe('Dark Mode Persistence', () => {
       document.documentElement.classList.toggle('dark');
       localStorage.setItem('theme', 'dark');
       expect(localStorage.getItem('theme')).toBe('dark');
-      
+
       // Toggle dark -> light
       document.documentElement.classList.toggle('dark');
       localStorage.setItem('theme', 'light');
       expect(localStorage.getItem('theme')).toBe('light');
-      
+
       // Toggle light -> dark again
       document.documentElement.classList.toggle('dark');
       localStorage.setItem('theme', 'dark');
@@ -89,14 +89,14 @@ describe('Dark Mode Persistence', () => {
     it('should maintain theme state after page reload simulation', () => {
       // Initial state
       localStorage.setItem('theme', 'dark');
-      
+
       // Simulate page reload
       document.documentElement.classList.remove('dark');
       const savedTheme = localStorage.getItem('theme') || 'light';
       if (savedTheme === 'dark') {
         document.documentElement.classList.add('dark');
       }
-      
+
       expect(document.documentElement.classList.contains('dark')).toBe(true);
       expect(localStorage.getItem('theme')).toBe('dark');
     });
@@ -106,31 +106,31 @@ describe('Dark Mode Persistence', () => {
       const theme = 'dark';
       document.documentElement.setAttribute('data-theme', theme);
       localStorage.setItem('theme', theme);
-      
+
       expect(localStorage.getItem('theme')).toBe('dark');
       expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-      
+
       // Simulate page reload
       document.documentElement.classList.remove('dark');
       document.documentElement.removeAttribute('data-theme');
-      
+
       const savedTheme = localStorage.getItem('theme') || 'light';
       if (savedTheme === 'dark') {
         document.documentElement.classList.add('dark');
       }
-      
+
       expect(localStorage.getItem('theme')).toBe('dark');
     });
 
     it('should handle system theme preference', () => {
       localStorage.setItem('theme', 'system');
-      
+
       // Simulate page load - system theme doesn't add 'dark' class directly
       const savedTheme = localStorage.getItem('theme') || 'light';
       if (savedTheme === 'dark') {
         document.documentElement.classList.add('dark');
       }
-      
+
       // System theme should not add dark class automatically
       expect(document.documentElement.classList.contains('dark')).toBe(false);
       expect(localStorage.getItem('theme')).toBe('system');
@@ -141,10 +141,10 @@ describe('Dark Mode Persistence', () => {
     it('should have consistent theme between localStorage and DOM', () => {
       localStorage.setItem('theme', 'dark');
       document.documentElement.classList.add('dark');
-      
+
       const isDarkInStorage = localStorage.getItem('theme') === 'dark';
       const isDarkInDom = document.documentElement.classList.contains('dark');
-      
+
       expect(isDarkInStorage).toBe(isDarkInDom);
     });
 
@@ -152,17 +152,17 @@ describe('Dark Mode Persistence', () => {
       // Set dark theme
       localStorage.setItem('theme', 'dark');
       document.documentElement.classList.add('dark');
-      
+
       // Clear and restore
       localStorage.removeItem('theme');
       document.documentElement.classList.remove('dark');
-      
+
       // Restore from saved state
       const savedTheme = localStorage.getItem('theme') || 'light';
       if (savedTheme === 'dark') {
         document.documentElement.classList.add('dark');
       }
-      
+
       // Should remain light since we cleared localStorage
       expect(document.documentElement.classList.contains('dark')).toBe(false);
       expect(localStorage.getItem('theme')).toBeNull();

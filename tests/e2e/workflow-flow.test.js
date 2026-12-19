@@ -45,7 +45,7 @@ describe('E2E: View Rendering and User Workflows', () => {
       renderOnboardingView();
 
       const levelSelect = document.querySelector('#onboarding-level');
-      const options = Array.from(levelSelect.options).map(o => o.value);
+      const options = Array.from(levelSelect.options).map((o) => o.value);
       expect(options).toContain('Beginner');
       expect(options).toContain('Intermediate');
       expect(options).toContain('Advanced');
@@ -74,7 +74,9 @@ describe('E2E: View Rendering and User Workflows', () => {
       const { default: exportImportModule } = await import('../../js/views/export-import-view.js');
       await exportImportModule.render();
 
-      const copyBtn = document.querySelector('[data-action="copy-data"], #copy-btn, [id*="copy"], button');
+      const copyBtn = document.querySelector(
+        '[data-action="copy-data"], #copy-btn, [id*="copy"], button'
+      );
       expect(copyBtn).toBeTruthy();
     });
   });
@@ -84,8 +86,8 @@ describe('E2E: View Rendering and User Workflows', () => {
       updateState({
         user: {
           name: 'TestUser',
-          level: 'Intermediate'
-        }
+          level: 'Intermediate',
+        },
       });
 
       const { renderProfileView } = await import('../../js/views/profile-view.js');
@@ -148,8 +150,8 @@ describe('E2E: View Rendering and User Workflows', () => {
         workout: {
           exercises: [{ id: 'ex-1', name: 'Push-Up' }],
           startTime: Date.now() - 3600000,
-          endTime: Date.now()
-        }
+          endTime: Date.now(),
+        },
       });
 
       const { renderWorkoutSummaryView } = await import('../../js/views/workout-summary-view.js');
@@ -163,7 +165,7 @@ describe('E2E: View Rendering and User Workflows', () => {
   describe('Data Persistence', () => {
     it('should persist user data to localStorage', () => {
       updateState({
-        user: { name: 'TestUser' }
+        user: { name: 'TestUser' },
       });
 
       const saved = localStorage.getItem('state');
@@ -174,7 +176,7 @@ describe('E2E: View Rendering and User Workflows', () => {
 
     it('should load persisted data on state initialization', () => {
       updateState({
-        user: { name: 'PersistedUser' }
+        user: { name: 'PersistedUser' },
       });
 
       initializeState();

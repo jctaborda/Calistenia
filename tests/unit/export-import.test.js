@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { 
-  exportUserData, 
-  importUserData, 
+import {
+  exportUserData,
+  importUserData,
   downloadExport,
   readImportFile,
   clearUserData,
-  getExportMetadata
+  getExportMetadata,
 } from '../../js/services/export-import.js';
 import { initializeState } from '../../js/services/state.js';
 
@@ -55,12 +55,12 @@ vi.mock('../../js/services/database.js', () => ({
     DIFFICULTIES: 'difficulties',
     STATE: 'state',
     DELETED_ITEMS: 'deleted_items',
-    DATA_VERSION: 'data_version'
-  }
+    DATA_VERSION: 'data_version',
+  },
 }));
 
 vi.mock('../../js/services/modules-service.js', () => ({
-  saveModules: vi.fn(() => Promise.resolve({ success: true }))
+  saveModules: vi.fn(() => Promise.resolve({ success: true })),
 }));
 
 describe('Export/Import Service', () => {
@@ -75,16 +75,21 @@ describe('Export/Import Service', () => {
     it('should export workouts, routines, and skill modules', async () => {
       const mockWorkouts = [
         { id: 1, routine: { name: 'Test Routine' }, date: '2024-01-01T00:00:00.000Z' },
-        { id: 2, routine: { name: 'Test Routine 2' }, date: '2024-01-02T00:00:00.000Z' }
+        { id: 2, routine: { name: 'Test Routine 2' }, date: '2024-01-02T00:00:00.000Z' },
       ];
-      const mockRoutines = [
-        { id: 1, name: 'Test Routine', exercises: [] }
-      ];
+      const mockRoutines = [{ id: 1, name: 'Test Routine', exercises: [] }];
       const mockModules = {
         modules: [
-          { id: 1, name: 'Test Module', description: 'Test', difficulty: 'beginner', category: 'Test', exercises: [] }
+          {
+            id: 1,
+            name: 'Test Module',
+            description: 'Test',
+            difficulty: 'beginner',
+            category: 'Test',
+            exercises: [],
+          },
         ],
-        es: {}
+        es: {},
       };
 
       // Note: These would need to be mocked in a real test
@@ -126,20 +131,18 @@ describe('Export/Import Service', () => {
               exerciseName: 'Push-Up',
               targetSets: 3,
               targetReps: 10,
-              actualReps: [10, 10, 10]
-            }
+              actualReps: [10, 10, 10],
+            },
           ],
-          setHistory: []
-        }
+          setHistory: [],
+        },
       ],
       routines: [
         {
           id: 1,
           name: 'Test Routine',
-          exercises: [
-            { exerciseId: 1, sets: 3, reps: 10, restTime: 60 }
-          ]
-        }
+          exercises: [{ exerciseId: 1, sets: 3, reps: 10, restTime: 60 }],
+        },
       ],
       skillModules: [
         {
@@ -148,16 +151,14 @@ describe('Export/Import Service', () => {
           description: 'A test module',
           difficulty: 'beginner',
           category: 'Test Category',
-          exercises: [
-            { exerciseId: 1, sets: 3, reps: 10 }
-          ]
-        }
-      ]
+          exercises: [{ exerciseId: 1, sets: 3, reps: 10 }],
+        },
+      ],
     };
 
     it('should import valid data successfully', async () => {
       const result = await importUserData(validImportData);
-      
+
       expect(result.success).toBe(true);
       expect(result.stats).toBeDefined();
       expect(result.stats.workouts).toBeDefined();
@@ -174,12 +175,12 @@ describe('Export/Import Service', () => {
           routine: { name: `Routine ${i + 1}` },
           date: new Date().toISOString(),
           exercises: [],
-          setHistory: []
+          setHistory: [],
         })),
         routines: Array.from({ length: 3 }, (_, i) => ({
           id: i + 1,
           name: `Routine ${i + 1}`,
-          exercises: []
+          exercises: [],
         })),
         skillModules: Array.from({ length: 2 }, (_, i) => ({
           id: i + 1,
@@ -187,12 +188,12 @@ describe('Export/Import Service', () => {
           description: `Module ${i + 1}`,
           difficulty: 'beginner',
           category: 'Test',
-          exercises: []
-        }))
+          exercises: [],
+        })),
       };
 
       const result = await importUserData(multiItemData);
-      
+
       expect(result.success).toBe(true);
       expect(result.stats.workouts.imported).toBe(5);
       expect(result.stats.routines.imported).toBe(3);
@@ -200,21 +201,27 @@ describe('Export/Import Service', () => {
     });
 
     it('should skip duplicate IDs', async () => {
-      const existingWorkout = { id: 1, routine: {}, date: new Date().toISOString(), exercises: [], setHistory: [] };
-      
+      const existingWorkout = {
+        id: 1,
+        routine: {},
+        date: new Date().toISOString(),
+        exercises: [],
+        setHistory: [],
+      };
+
       // Set up mock to return existing workout with same ID
       mockLoadWorkoutsResult = [existingWorkout];
-      
+
       const importData = {
         version: '1.0',
         exportedAt: new Date().toISOString(),
         workouts: [existingWorkout],
         routines: [],
-        skillModules: []
+        skillModules: [],
       };
-      
+
       const result = await importUserData(importData);
-      
+
       expect(result.success).toBe(true);
       // Should skip the duplicate
       expect(result.stats.workouts.skipped).toBe(1);
@@ -225,11 +232,11 @@ describe('Export/Import Service', () => {
       const invalidData = {
         version: '2.0', // Wrong version
         exportedAt: 'not-a-date', // Invalid date format
-        workouts: 'not-an-array' // Should be array
+        workouts: 'not-an-array', // Should be array
       };
 
       const result = await importUserData(invalidData);
-      
+
       expect(result.success).toBe(false);
       expect(result.error).toContain('Invalid import file');
       expect(result.validationErrors).toBeDefined();
@@ -238,14 +245,14 @@ describe('Export/Import Service', () => {
 
     it('should handle invalid JSON string', async () => {
       const result = await importUserData('not valid json [[[');
-      
+
       expect(result.success).toBe(false);
       expect(result.error).toContain('Invalid JSON format');
     });
 
     it('should return stats for imported items', async () => {
       const result = await importUserData(validImportData);
-      
+
       expect(result.stats).toHaveProperty('workouts');
       expect(result.stats).toHaveProperty('routines');
       expect(result.stats).toHaveProperty('skillModules');
@@ -258,11 +265,11 @@ describe('Export/Import Service', () => {
         exportedAt: new Date().toISOString(),
         workouts: [],
         routines: [],
-        skillModules: []
+        skillModules: [],
       };
 
       const result = await importUserData(emptyData);
-      
+
       expect(result.success).toBe(true);
       expect(result.stats.workouts.imported).toBe(0);
       expect(result.stats.routines.imported).toBe(0);
@@ -285,16 +292,18 @@ describe('Export/Import Service', () => {
   describe('readImportFile', () => {
     it('should parse valid JSON file', async () => {
       // Use MockBlob which is compatible with our mock FileReader
-      const mockFile = new MockBlob([JSON.stringify({ test: 'data' })], { type: 'application/json' });
-      
+      const mockFile = new MockBlob([JSON.stringify({ test: 'data' })], {
+        type: 'application/json',
+      });
+
       const result = await readImportFile(mockFile);
-      
+
       expect(result).toEqual({ test: 'data' });
     });
 
     it('should reject invalid JSON file', async () => {
       const mockFile = new Blob(['not valid json'], { type: 'application/json' });
-      
+
       await expect(readImportFile(mockFile)).rejects.toThrow('Invalid JSON file');
     });
   });
@@ -302,7 +311,7 @@ describe('Export/Import Service', () => {
   describe('clearUserData', () => {
     it('should clear all user data', async () => {
       const result = await clearUserData();
-      
+
       expect(result.success).toBe(true);
       expect(result.deleted).toBeDefined();
       expect(result.deleted).toHaveProperty('workouts');
@@ -314,7 +323,7 @@ describe('Export/Import Service', () => {
   describe('getExportMetadata', () => {
     it('should return export metadata', async () => {
       const metadata = await getExportMetadata();
-      
+
       expect(metadata).toBeDefined();
       expect(metadata).toHaveProperty('version');
       expect(metadata).toHaveProperty('exportedAt');

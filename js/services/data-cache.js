@@ -205,6 +205,25 @@ async function initializeDataCacheInternal() {
   }
 }
 
+// Serialize cache mutations (sync/reload) so concurrent locale switches or
+// background update checks cannot interleave writes and read stale data.
+let cacheMutationChain = Promise.resolve();
+function runCacheMutation(task) {
+  const result = cacheMutationChain.then(task, task);
+  cacheMutationChain = result.catch(() => {});
+  return result;
+}
+
+function isUsableLocaleData(data) {
+  return Boolean(
+    data &&
+      typeof data === 'object' &&
+      Array.isArray(data.exercises) &&
+      Array.isArray(data.routines) &&
+      Array.isArray(data.categories)
+  );
+}
+
 // Fetch and parse locale-specific data.json
 // A '?t=' cache-buster forces a network request — otherwise the Service Worker
 // would serve its cached copy of the file.
@@ -261,31 +280,27 @@ export async function isCacheStale() {
   }
 }
 
-// Force re-sync cache from data.json (preserves user-added exercises)
+// Force re-sync cache from data.json (preserves user-added exercises).
+// Fetch and validate first; only touch IndexedDB once fresh data is available
+// so a network failure (e.g. going offline mid-sync) never wipes the cache.
 export async function syncDataCache() {
-  try {
-    // Clear all cached reference data (categories, equipment, etc.)
-    await Promise.all([
-      storeCategories([]),
-      storeEquipment([]),
-      storeMuscles([]),
-      storeDifficulties([]),
-      storeRoutines([]),
-    ]);
+  return runCacheMutation(async () => {
+    try {
+      const existingExercises = await exercisesLoad();
+      const data = await fetchLocaleData();
+      if (!isUsableLocaleData(data)) {
+        throw new Error('Invalid locale data received');
+      }
 
-    // Reset initialization flag
-    cacheInitialized = false;
-    cachedDataFile = null;
-
-    // Re-initialize with fresh reference data from data.json
-    await initializeDataCacheInternal();
-
-    return true;
-  } catch (error) {
-    logger.error('Error syncing data cache:', error);
-    show(t('data_cache.sync_failed'), 'error');
-    return false;
-  }
+      cachedDataFile = await mergeAndPersist(data, existingExercises);
+      cacheInitialized = true;
+      return true;
+    } catch (error) {
+      logger.error('Error syncing data cache:', error);
+      show(t('data_cache.sync_failed'), 'error');
+      return false;
+    }
+  });
 }
 
 // Load data from cache and update state
@@ -380,26 +395,29 @@ export function refreshCachedExercises(exercises) {
   }
 }
 
-// Clear all data cache AND force reload from locale-specific file
-// Used when switching locales to ensure fresh data is loaded
+// Reload locale-specific reference data without clearing the cache first.
+// Used when switching locales to ensure fresh data is loaded for the new
+// language. Fetching/validating happens before any IndexedDB write so an
+// offline locale switch keeps the last-known-good cache intact.
 export async function reloadCacheForLocale() {
-  try {
-    // Preserve existing user-added exercises before clearing
-    const existingExercises = await exercisesLoad();
+  return runCacheMutation(async () => {
+    try {
+      // Preserve existing user-added exercises before replacing reference data
+      const existingExercises = await exercisesLoad();
 
-    // Clear IndexedDB reference data
-    await clearDataCache();
+      const data = await fetchLocaleData();
+      if (!isUsableLocaleData(data)) {
+        throw new Error('Invalid locale data received');
+      }
 
-    // Clear JS in-memory caches by re-fetching from locale file
-    const data = await fetchLocaleData();
-
-    // Merge user exercises with fresh reference data and store everything
-    cachedDataFile = await mergeAndPersist(data, existingExercises);
-    cacheInitialized = true;
-    return true;
-  } catch (error) {
-    logger.error('Error reloading cache for locale:', error);
-    show(t('data_cache.reload_failed'), 'error');
-    return false;
-  }
+      // Merge user exercises with fresh reference data and store everything
+      cachedDataFile = await mergeAndPersist(data, existingExercises);
+      cacheInitialized = true;
+      return true;
+    } catch (error) {
+      logger.error('Error reloading cache for locale:', error);
+      show(t('data_cache.reload_failed'), 'error');
+      return false;
+    }
+  });
 }

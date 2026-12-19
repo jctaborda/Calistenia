@@ -9,7 +9,7 @@ describe('WorkoutTimerService', () => {
   beforeEach(() => {
     service = new WorkoutTimerService();
     mockOnComplete = vi.fn();
-    
+
     // Create mock container element
     mockContainer = {
       innerHTML: '',
@@ -20,11 +20,11 @@ describe('WorkoutTimerService', () => {
       style: {},
       textContent: '',
       disabled: false,
-      scrollTop: 0
+      scrollTop: 0,
     };
-    
+
     // Mock DOM elements
-    vi.spyOn(document, 'getElementById').mockImplementation(id => {
+    vi.spyOn(document, 'getElementById').mockImplementation((id) => {
       if (id === 'timer-seconds') return { textContent: '' };
       if (id === 'timer-progress') return { style: {} };
       if (id === 'hiit-timer-display') return mockContainer;
@@ -52,10 +52,10 @@ describe('WorkoutTimerService', () => {
   describe('stopTimer', () => {
     it('should clear timer interval', () => {
       const clearIntervalSpy = vi.spyOn(global, 'clearInterval');
-      
+
       service.timerInterval = setInterval(() => {}, 1000);
       service.stopTimer();
-      
+
       expect(clearIntervalSpy).toHaveBeenCalled();
       expect(service.timerInterval).toBeNull();
     });
@@ -63,7 +63,7 @@ describe('WorkoutTimerService', () => {
     it('should set activeTimer to null', () => {
       service.activeTimer = { update: () => {} };
       service.stopTimer();
-      
+
       expect(service.activeTimer).toBeNull();
     });
 
@@ -89,7 +89,7 @@ describe('WorkoutTimerService', () => {
   describe('renderHiitSection', () => {
     it('should return valid HTML string', () => {
       const result = service.renderHiitSection(30);
-      
+
       expect(typeof result).toBe('string');
       expect(result).toContain('hiit-section');
       expect(result).toContain('HIIT/Tabata Mode');
@@ -99,13 +99,13 @@ describe('WorkoutTimerService', () => {
 
     it('should include dynamic interval time', () => {
       const result = service.renderHiitSection(45);
-      
+
       expect(result).toContain('45s');
     });
 
     it('should have proper structure', () => {
       const result = service.renderHiitSection(30);
-      
+
       expect(result).toContain('<div class="hiit-section">');
       expect(result).toContain('<h3>');
       expect(result).toContain('<button id="start-hiit-btn"');
@@ -115,14 +115,14 @@ describe('WorkoutTimerService', () => {
   describe('startHIITTimer', () => {
     it('should return early if container element not found', () => {
       vi.spyOn(document, 'getElementById').mockReturnValue(null);
-      
+
       const result = service.startHIITTimer(30, 10, {
         onWorkStart: vi.fn(),
         onWorkEnd: vi.fn(),
         onRestStart: vi.fn(),
-        onRestEnd: vi.fn()
+        onRestEnd: vi.fn(),
       });
-      
+
       expect(result).toBeUndefined();
     });
 
@@ -131,31 +131,31 @@ describe('WorkoutTimerService', () => {
       const onWorkEnd = vi.fn();
       const onRestStart = vi.fn();
       const onRestEnd = vi.fn();
-      
+
       // Mock the elements to exist
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       service.startHIITTimer(30, 10, {
         onWorkStart,
         onWorkEnd,
         onRestStart,
-        onRestEnd
+        onRestEnd,
       });
-      
+
       // Trigger the click event
       const clickHandler = mockBtn.addEventListener.mock.calls[0][1];
       clickHandler();
-      
+
       expect(onWorkStart).toHaveBeenCalled();
     });
 
@@ -163,24 +163,24 @@ describe('WorkoutTimerService', () => {
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       service.startHIITTimer(30, 10, {
         onWorkStart: vi.fn(),
         onWorkEnd: vi.fn(),
         onRestStart: vi.fn(),
-        onRestEnd: vi.fn()
+        onRestEnd: vi.fn(),
       });
-      
+
       service.stopHIITTimer();
-      
+
       expect(service.activeTimer).toBeNull();
     });
 
@@ -188,22 +188,22 @@ describe('WorkoutTimerService', () => {
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       service.startHIITTimer(45, 15, {
         onWorkStart: vi.fn(),
         onWorkEnd: vi.fn(),
         onRestStart: vi.fn(),
-        onRestEnd: vi.fn()
+        onRestEnd: vi.fn(),
       });
-      
+
       expect(service.activeTimer).not.toBeNull();
     });
 
@@ -211,22 +211,22 @@ describe('WorkoutTimerService', () => {
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       service.startHIITTimer(30, null, {
         onWorkStart: vi.fn(),
         onWorkEnd: vi.fn(),
         onRestStart: vi.fn(),
-        onRestEnd: vi.fn()
+        onRestEnd: vi.fn(),
       });
-      
+
       expect(service.activeTimer).not.toBeNull();
     });
 
@@ -234,23 +234,23 @@ describe('WorkoutTimerService', () => {
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       service.startHIITTimer(30, 10, {
         onWorkStart: vi.fn(),
         onWorkEnd: vi.fn(),
         onRestStart: vi.fn(),
         onRestEnd: vi.fn(),
-        rounds: 4
+        rounds: 4,
       });
-      
+
       expect(service.activeTimer).not.toBeNull();
     });
   });
@@ -283,34 +283,34 @@ describe('WorkoutTimerService', () => {
         onWorkStart: vi.fn(),
         onWorkEnd: vi.fn(),
         onRestStart: vi.fn(),
-        onRestEnd: vi.fn()
+        onRestEnd: vi.fn(),
       };
-      
+
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       // Start timer
       service.startHIITTimer(30, 10, callbacks);
-      
+
       // Trigger start
       const clickHandler = mockBtn.addEventListener.mock.calls[0][1];
       clickHandler();
-      
+
       // Verify callbacks were called
       expect(callbacks.onWorkStart).toHaveBeenCalled();
-      
+
       // Stop timer
       service.stopHIITTimer();
-      
+
       expect(service.activeTimer).toBeNull();
     });
 
@@ -318,28 +318,28 @@ describe('WorkoutTimerService', () => {
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       // Create and start timer
       service.startHIITTimer(30, 10, {
         onWorkStart: vi.fn(),
         onWorkEnd: vi.fn(),
         onRestStart: vi.fn(),
-        onRestEnd: vi.fn()
+        onRestEnd: vi.fn(),
       });
-      
+
       expect(service.activeTimer).not.toBeNull();
-      
+
       // Clean up
       service.cleanup();
-      
+
       expect(service.activeTimer).toBeNull();
       expect(service.timerInterval).toBeNull();
     });
@@ -350,21 +350,21 @@ describe('WorkoutTimerService', () => {
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       expect(() => {
         service.startHIITTimer(0, 0, {
           onWorkStart: vi.fn(),
           onWorkEnd: vi.fn(),
           onRestStart: vi.fn(),
-          onRestEnd: vi.fn()
+          onRestEnd: vi.fn(),
         });
       }).not.toThrow();
     });
@@ -373,21 +373,21 @@ describe('WorkoutTimerService', () => {
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       expect(() => {
         service.startHIITTimer(30, -10, {
           onWorkStart: vi.fn(),
           onWorkEnd: vi.fn(),
           onRestStart: vi.fn(),
-          onRestEnd: vi.fn()
+          onRestEnd: vi.fn(),
         });
       }).not.toThrow();
     });
@@ -396,15 +396,15 @@ describe('WorkoutTimerService', () => {
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       expect(() => {
         service.startHIITTimer(30, 10, {});
       }).not.toThrow();
@@ -414,21 +414,21 @@ describe('WorkoutTimerService', () => {
       const mockBtn = {
         disabled: false,
         textContent: 'Start Interval',
-        addEventListener: vi.fn()
+        addEventListener: vi.fn(),
       };
-      
-      vi.spyOn(document, 'getElementById').mockImplementation(id => {
+
+      vi.spyOn(document, 'getElementById').mockImplementation((id) => {
         if (id === 'hiit-timer-display') return mockContainer;
         if (id === 'start-hiit-btn') return mockBtn;
         return null;
       });
-      
+
       expect(() => {
         service.startHIITTimer(3600, 1800, {
           onWorkStart: vi.fn(),
           onWorkEnd: vi.fn(),
           onRestStart: vi.fn(),
-          onRestEnd: vi.fn()
+          onRestEnd: vi.fn(),
         });
       }).not.toThrow();
     });

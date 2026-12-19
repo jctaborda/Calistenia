@@ -44,7 +44,7 @@ describe('Header View', () => {
       // Default to light mode
       const html = renderHeader();
       expect(html).toContain('🌙 Dark'); // Should show "Dark" option when in light mode
-      
+
       // Simulate dark mode
       document.documentElement.classList.add('dark');
       const darkHtml = renderHeader();
@@ -62,7 +62,7 @@ describe('Header View', () => {
       setLocale('es');
       const html = renderHeader();
       expect(html).toContain('EN'); // Should show next locale (English)
-      
+
       // Set back to English
       setLocale('en');
       const html2 = renderHeader();

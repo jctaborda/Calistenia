@@ -106,20 +106,13 @@ async function initializeApp() {
 
   try {
     await initializeDataCache();
-
-    // Check if server data has changed since last sync
-    try {
-      if (await isCacheStale()) {
-        await syncDataCache();
-      }
-    } catch (err) {
-      console.warn('Cache sync check failed:', err);
-    }
   } catch (err) {
     console.warn('Failed to initialize data cache:', err);
   }
 
-  // Now that cache is fully initialized and synced, start the router
+  // Start the router from locally cached state immediately. Server freshness
+  // checks/sync run in the background so a slow/offline network never blocks
+  // the first render.
   router();
 
   // Initialize voice cues service
@@ -406,8 +399,14 @@ async function router() {
   const state = getState();
   const hash = window.location.hash;
 
-  // Handle unauthenticated users FIRST - before loading data
-  if (!state.user && hash !== '#onboarding' && !hash.startsWith('#shared-workout/')) {
+  // Force first-run onboarding before loading any data.
+  const needsOnboarding = !state.user?.onboardingCompleted;
+  if (needsOnboarding && !hash.startsWith('#shared-workout/')) {
+    if (hash !== '#onboarding') {
+      window.location.hash = '#onboarding';
+      return;
+    }
+
     // Show onboarding view directly without loading all data
     const main = document.getElementById('app');
     if (main) {
@@ -417,6 +416,12 @@ async function router() {
         await wrapped.render();
       }
     }
+    return;
+  }
+
+  // Completed users should not be able to land on the onboarding screen.
+  if (!needsOnboarding && hash === '#onboarding') {
+    window.location.hash = '#home';
     return;
   }
 
@@ -525,21 +530,6 @@ window.addEventListener('hashchange', router);
 
 // Listen for locale changes and re-render the current view + header
 document.addEventListener('localeChange', async () => {
-  const currentHash = window.location.hash || '#home';
-
-  // Clear current view content first
-  const main = document.getElementById('app');
-  if (main) {
-    main.innerHTML = '';
-  }
-
-  // Update header
-  const header = document.getElementById('app-header');
-  if (header) {
-    header.outerHTML = renderHeader();
-  }
-
-  // Single consolidated cache reload with loading state
   try {
     const dataCache = await import('./services/data-cache.js');
     await dataCache.reloadCacheForLocale();
@@ -547,36 +537,35 @@ document.addEventListener('localeChange', async () => {
     // H-18: invalidate locale-keyed AI config cache before reloading configs.
     invalidateAIConfigCache();
 
-    // Reload all data from IndexedDB
-    const {
-      fetchExercises,
-      fetchRoutines,
-      fetchCategories,
-      fetchEquipment,
-      fetchMuscles,
-      fetchDifficulties,
-    } = await import('./services/api.js');
-    const { fetchSkillModules } = await import('./services/api.js');
+    // Reload all data from IndexedDB (parallelized)
+    const api = await import('./services/api.js');
+    const [exercises, routines, categories, equipment, muscles, difficulties, modules, aiConfigs] =
+      await Promise.all([
+        api.fetchExercises(),
+        api.fetchRoutines(),
+        api.fetchCategories(),
+        api.fetchEquipment(),
+        api.fetchMuscles(),
+        api.fetchDifficulties(),
+        api.fetchSkillModules(),
+        api.fetchAIConfigs(),
+      ]);
     updateState({
-      exercises: await fetchExercises(),
-      routines: await fetchRoutines(),
-      categories: await fetchCategories(),
-      equipment: await fetchEquipment(),
-      muscles: await fetchMuscles(),
-      difficulties: await fetchDifficulties(),
-      modules: await fetchSkillModules(),
-      aiConfigs: await fetchAIConfigs(),
+      exercises,
+      routines,
+      categories,
+      equipment,
+      muscles,
+      difficulties,
+      modules,
+      aiConfigs,
     });
-
-    // Re-render current view with new locale
-    window.location.hash = ''; // Clear hash to force router to use currentHash
-    await new Promise((resolve) => setTimeout(resolve, 10)); // Allow DOM update
-    window.location.hash = currentHash;
   } catch (err) {
     console.warn('Could not reload data on locale change:', err);
-    // Fallback: just re-render current view
-    router();
   }
+
+  // Re-render current view once (no hash juggling / double route cycles)
+  await router();
 });
 
 // Initialize undo service after main app is ready
@@ -600,13 +589,15 @@ async function checkForDataUpdates() {
       const { show } = await import('./services/toast-service.js');
       show('Updating exercise data...', 'info');
 
-      // Sync the cache
-      await syncDataCache();
-
-      // Re-render current view to reflect updates
-      router();
-
-      show('Data updated successfully!', 'success');
+      // Sync the cache from network
+      const synced = await syncDataCache();
+      if (synced) {
+        const { loadDataToState } = await import('./services/data-cache.js');
+        await loadDataToState();
+        // Re-render current view to reflect updates
+        router();
+        show('Data updated successfully!', 'success');
+      }
     }
   } catch (error) {
     console.warn('[DataSync] Error checking for updates:', error);

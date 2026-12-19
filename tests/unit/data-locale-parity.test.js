@@ -8,8 +8,12 @@ const __dirname = dirname(__filename);
 
 // Only data-es.json exists - no separate data.json
 const dataEs = JSON.parse(readFileSync(join(__dirname, '../../data/data-es.json'), 'utf-8'));
-const skillModulesEs = JSON.parse(readFileSync(join(__dirname, '../../data/skill-modules-es.json'), 'utf-8'));
-const skillModulesEn = JSON.parse(readFileSync(join(__dirname, '../../data/skill-modules.json'), 'utf-8'));
+const skillModulesEs = JSON.parse(
+  readFileSync(join(__dirname, '../../data/skill-modules-es.json'), 'utf-8')
+);
+const skillModulesEn = JSON.parse(
+  readFileSync(join(__dirname, '../../data/skill-modules.json'), 'utf-8')
+);
 
 describe('Data Locale Parity', () => {
   describe('data-es.json Structure', () => {
@@ -42,13 +46,13 @@ describe('Data Locale Parity', () => {
     });
 
     it('should have consistent exercise IDs (no duplicates)', () => {
-      const ids = dataEs.exercises.map(e => e.id);
+      const ids = dataEs.exercises.map((e) => e.id);
       const uniqueIds = new Set(ids);
       expect(uniqueIds.size).toBe(ids.length);
     });
 
     it('should have consistent category IDs (no duplicates)', () => {
-      const ids = dataEs.categories.map(c => c.id);
+      const ids = dataEs.categories.map((c) => c.id);
       const uniqueIds = new Set(ids);
       expect(uniqueIds.size).toBe(ids.length);
     });
@@ -76,7 +80,7 @@ describe('Data Locale Parity', () => {
     });
 
     it('should have valid category references (numeric IDs)', () => {
-      const validCategoryIds = dataEs.categories.map(c => c.id);
+      const validCategoryIds = dataEs.categories.map((c) => c.id);
 
       for (const exercise of dataEs.exercises) {
         if (exercise.categories && Array.isArray(exercise.categories)) {
@@ -91,8 +95,11 @@ describe('Data Locale Parity', () => {
       let spanishCount = 0;
       for (const exercise of dataEs.exercises) {
         if (exercise.description) {
-          const hasSpanishMarkers = /[áéíóúñ]/.test(exercise.description) ||
-            /\b(el|la|los|las|un|una|de|con|para|mientras|como|mantener|ejercicio)\b/i.test(exercise.description);
+          const hasSpanishMarkers =
+            /[áéíóúñ]/.test(exercise.description) ||
+            /\b(el|la|los|las|un|una|de|con|para|mientras|como|mantener|ejercicio)\b/i.test(
+              exercise.description
+            );
           if (hasSpanishMarkers) spanishCount++;
         }
       }
@@ -106,8 +113,8 @@ describe('Data Locale Parity', () => {
     });
 
     it('should have same module IDs', () => {
-      const enIds = skillModulesEn.modules.map(m => m.id);
-      const esIds = skillModulesEs.modules.map(m => m.id);
+      const enIds = skillModulesEn.modules.map((m) => m.id);
+      const esIds = skillModulesEs.modules.map((m) => m.id);
       expect(enIds).toEqual(esIds);
     });
 
@@ -130,7 +137,7 @@ describe('Data Locale Parity', () => {
             id: skillModulesEn.modules[i].id,
             name: skillModulesEn.modules[i].name,
             en: enExercises.length,
-            es: esExercises.length
+            es: esExercises.length,
           });
         }
       }
@@ -145,7 +152,7 @@ describe('Data Locale Parity', () => {
 
   describe('Muscle Data', () => {
     it('should have unique muscle IDs', () => {
-      const ids = dataEs.muscles.map(m => m.id);
+      const ids = dataEs.muscles.map((m) => m.id);
       const uniqueIds = new Set(ids);
       expect(uniqueIds.size).toBe(ids.length);
     });
@@ -160,7 +167,7 @@ describe('Data Locale Parity', () => {
 
   describe('Category Data', () => {
     it('should have unique category IDs', () => {
-      const ids = dataEs.categories.map(c => c.id);
+      const ids = dataEs.categories.map((c) => c.id);
       const uniqueIds = new Set(ids);
       expect(uniqueIds.size).toBe(ids.length);
     });
@@ -169,7 +176,8 @@ describe('Data Locale Parity', () => {
       let spanishCount = 0;
       for (const category of dataEs.categories) {
         if (category.name) {
-          const hasSpanishMarkers = /[áéíóúñ]/.test(category.name) ||
+          const hasSpanishMarkers =
+            /[áéíóúñ]/.test(category.name) ||
             /\b(Empuje|Jalón|Piernas|Core|Cardio|Fuerza)\b/i.test(category.name);
           if (hasSpanishMarkers) spanishCount++;
         }
@@ -181,7 +189,7 @@ describe('Data Locale Parity', () => {
 
   describe('Equipment Data', () => {
     it('should have unique equipment IDs', () => {
-      const ids = dataEs.equipment.map(e => e.id);
+      const ids = dataEs.equipment.map((e) => e.id);
       const uniqueIds = new Set(ids);
       expect(uniqueIds.size).toBe(ids.length);
     });
@@ -195,7 +203,7 @@ describe('Data Locale Parity', () => {
     });
 
     it('should have valid difficulty references', () => {
-      const validDifficulties = dataEs.difficulties.map(d => d.id);
+      const validDifficulties = dataEs.difficulties.map((d) => d.id);
 
       for (const exercise of dataEs.exercises) {
         if (exercise.difficulty && Array.isArray(exercise.difficulty)) {

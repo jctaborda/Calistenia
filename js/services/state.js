@@ -175,6 +175,19 @@ export function initializeState() {
       if (state.user) {
         // Add missing user fields
         state.user = { ...defaultState.user, ...state.user };
+
+        // Migration for legacy states: before onboarding was enforced, the
+        // default user object persisted `onboardingCompleted: false` forever.
+        // Existing users with workout activity have clearly used the app, so
+        // don't force them through first-run onboarding after an update.
+        // Brand-new installs have no saved state at all and still see it.
+        const hasExistingActivity =
+          (Array.isArray(parsed.history) && parsed.history.length > 0) ||
+          Boolean(parsed.activeWorkout);
+        if (parsed.user?.onboardingCompleted !== true && hasExistingActivity) {
+          state.user.onboardingCompleted = true;
+        }
+
         // Fix deprecated field name
         if (state.user.autoAdvance) {
           state.user.autoAdvanceAfterRest = state.user.autoAdvance;

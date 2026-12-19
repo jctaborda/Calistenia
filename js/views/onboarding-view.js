@@ -48,6 +48,7 @@ export function renderOnboardingView() {
       const user = {
         name: name,
         level: formData.get('level'),
+        onboardingCompleted: true,
       };
       updateState({ user });
       window.location.hash = '#home';

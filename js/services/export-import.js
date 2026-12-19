@@ -482,18 +482,31 @@ export async function clearUserData() {
     // Clear routines and modules (keep reference data in database.js)
     const routines = (await routinesLoad()) || [];
     const modules = (await modulesLoad()) || { modules: [] };
+    const moduleCount =
+      (Array.isArray(modules.modules) ? modules.modules.length : 0) +
+      (Array.isArray(modules.es?.modules) ? modules.es.modules.length : 0);
 
     await storeRoutines([]);
     // storeModules expects the { en: { modules }, es: { modules } } shape — a
     // bare array would mangle the locale-specific module store.
     await storeModules({ en: { modules: [] }, es: { modules: [] } });
 
+    // Keep the in-memory state in sync so any view rendered after clearing
+    // (without a full page reload) shows the deleted data as gone.
+    const { updateState } = await import('./state.js');
+    updateState({
+      history: [],
+      routines: [],
+      modules: [],
+      activeWorkout: null,
+    });
+
     return {
       success: true,
       deleted: {
         workouts: workouts.length,
         routines: routines.length,
-        modules: modules.length,
+        modules: moduleCount,
       },
     };
   } catch (error) {
