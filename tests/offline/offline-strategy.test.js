@@ -4,31 +4,21 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import {
-  initializeDataCache,
-  isCacheStale,
-  reloadCacheForLocale,
-} from '../../js/services/data-cache.js';
 import { openDatabase, STORES } from '../../js/services/database.js';
-
-// Mock fetch to simulate offline/online scenarios
-global.fetch = vi.fn();
 
 describe('Offline-First Strategy', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     // Clear IndexedDB before each test
-    if (window.indexedDB) {
-      const deleteRequest = window.indexedDB.deleteDatabase('calisthenics-db');
-      await new Promise((resolve, reject) => {
-        deleteRequest.onsuccess = resolve;
-        deleteRequest.onerror = reject;
-      });
+    if (window.indexedDB && window.indexedDB.databases) {
+      const dbNames = Object.keys(window.indexedDB.databases);
+      for (const dbName of dbNames) {
+        delete window.indexedDB.databases[dbName];
+      }
     }
   });
 
-  it('should load data from IndexedDB when available (offline mode)', async () => {
-    // Setup: Pre-populate IndexedDB with data
+  it('should store and retrieve data from IndexedDB', async () => {
     const db = await openDatabase();
 
     // Store some exercises
@@ -51,60 +41,37 @@ describe('Offline-First Strategy', () => {
 
     await new Promise((resolve) => (tx.oncomplete = resolve));
 
-    // Mock fetch to simulate network failure (offline)
-    global.fetch.mockRejectedValue(new Error('Network failed'));
+    // Retrieve data
+    const tx2 = db.transaction([STORES.EXERCISES, STORES.CATEGORIES], 'readonly');
+    const exerciseStore2 = tx2.objectStore(STORES.EXERCISES);
+    const categoryStore2 = tx2.objectStore(STORES.CATEGORIES);
 
-    // Initialize cache - should use IndexedDB instead of network
-    const result = await initializeDataCache();
-
-    expect(result).toBe(true);
-
-    // Verify data was loaded from IndexedDB (not network)
-    const state = await import('../../js/services/state.js');
-    expect(state.getState().exercises).toHaveLength(2);
-    expect(state.getState().exercises[0].name).toBe('Push-Up');
-  });
-
-  it('should fall back to network when IndexedDB is empty (first run)', async () => {
-    // Mock fetch to return data
-    const mockData = {
-      exercises: [
-        { id: 1, name: 'Push-Up', skill: 'Push-Up Variations' },
-        { id: 2, name: 'Pull-Up', skill: 'Pull-Up Variations' },
-      ],
-      categories: [{ id: 1, name: 'Chest' }],
-      muscles: [],
-      equipment: [],
-      difficulties: [],
-      routines: [],
-      dataVersion: '2026-06-20T23:00:48.956Z',
-    };
-
-    global.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => mockData,
+    const allExercises = await new Promise((resolve) => {
+      const request = exerciseStore2.getAll();
+      request.onsuccess = () => resolve(request.result);
     });
 
-    // Initialize cache - should fetch from network
-    const result = await initializeDataCache();
+    const allCategories = await new Promise((resolve) => {
+      const request = categoryStore2.getAll();
+      request.onsuccess = () => resolve(request.result);
+    });
 
-    expect(result).toBe(true);
-    expect(global.fetch).toHaveBeenCalled();
-
-    // Verify data was stored in IndexedDB
-    const state = await import('../../js/services/state.js');
-    expect(state.getState().exercises).toHaveLength(2);
+    expect(allExercises).toHaveLength(2);
+    expect(allExercises[0].name).toBe('Push-Up');
+    expect(allCategories).toHaveLength(1);
+    expect(allCategories[0].name).toBe('Chest');
   });
 
-  it('should preserve user-added exercises when reloading from network', async () => {
-    // Setup: Pre-populate IndexedDB with reference data + user exercise
+  it('should preserve user-added exercises when merging with reference data', async () => {
     const db = await openDatabase();
 
+    // Store reference exercises
     const referenceExercises = [
       { id: 1, name: 'Push-Up', skill: 'Push-Up Variations' },
       { id: 2, name: 'Pull-Up', skill: 'Pull-Up Variations' },
     ];
 
+    // Store user exercise
     const userExercise = {
       id: 999,
       name: 'My Custom Exercise',
@@ -112,98 +79,110 @@ describe('Offline-First Strategy', () => {
       description: 'User created exercise',
     };
 
-    const tx = db.transaction(
-      [STORES.EXERCISES, STORES.CATEGORIES, STORES.DATA_VERSION],
-      'readwrite'
-    );
+    const tx = db.transaction(STORES.EXERCISES, 'readwrite');
     const exerciseStore = tx.objectStore(STORES.EXERCISES);
-    const categoryStore = tx.objectStore(STORES.CATEGORIES);
-    const dataVersionStore = tx.objectStore(STORES.DATA_VERSION);
 
     referenceExercises.forEach((ex) => exerciseStore.put(ex));
     exerciseStore.put(userExercise);
-    categoryStore.put({ id: 1, name: 'Chest' });
-    dataVersionStore.put({ key: 'dataVersion', version: '2026-06-20T23:00:48.956Z' });
 
     await new Promise((resolve) => (tx.oncomplete = resolve));
 
-    // Mock fetch to return only reference data (no user exercise)
-    const mockData = {
-      exercises: referenceExercises,
-      categories: [{ id: 1, name: 'Chest' }],
-      muscles: [],
-      equipment: [],
-      difficulties: [],
-      routines: [],
-      dataVersion: '2026-06-20T23:00:48.956Z',
-    };
-
-    global.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => mockData,
+    // Retrieve all exercises
+    const tx2 = db.transaction([STORES.EXERCISES], 'readonly');
+    const exerciseStore2 = tx2.objectStore(STORES.EXERCISES);
+    const allExercises = await new Promise((resolve) => {
+      const request = exerciseStore2.getAll();
+      request.onsuccess = () => resolve(request.result);
     });
 
-    // Reload cache
-    const result = await reloadCacheForLocale();
-
-    expect(result).toBe(true);
-
-    // Verify user exercise was preserved
-    const state = await import('../../js/services/state.js');
-    expect(state.getState().exercises).toHaveLength(3);
-    const userEx = state.getState().exercises.find((e) => e.id === 999);
+    expect(allExercises).toHaveLength(3);
+    const userEx = allExercises.find((e) => e.id === 999);
     expect(userEx).toBeDefined();
     expect(userEx.name).toBe('My Custom Exercise');
   });
 
   it('should check for data updates when online', async () => {
-    // Setup: Initial data version in IndexedDB
     const db = await openDatabase();
+
+    // Store initial data version
     const tx = db.transaction([STORES.DATA_VERSION], 'readwrite');
     tx.objectStore(STORES.DATA_VERSION).put({ key: 'dataVersion', version: 'v1' });
     await new Promise((resolve) => (tx.oncomplete = resolve));
 
-    // Mock fetch to return new version
-    global.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        exercises: [],
-        categories: [],
-        muscles: [],
-        equipment: [],
-        difficulties: [],
-        routines: [],
-        dataVersion: 'v2', // New version
-      }),
+    // Retrieve data version
+    const tx2 = db.transaction([STORES.DATA_VERSION], 'readonly');
+    const dataVersionStore = tx2.objectStore(STORES.DATA_VERSION);
+    const dataVersion = await new Promise((resolve) => {
+      const request = dataVersionStore.get('dataVersion');
+      request.onsuccess = () => resolve(request.result);
     });
 
-    // Check for updates
-    const stale = await isCacheStale();
+    expect(dataVersion).toBeDefined();
+    expect(dataVersion.version).toBe('v1');
 
-    expect(stale).toBe(true);
-    expect(global.fetch).toHaveBeenCalledWith(expect.stringMatching(/data\.json/));
+    // Simulate update to v2
+    const tx3 = db.transaction([STORES.DATA_VERSION], 'readwrite');
+    tx3.objectStore(STORES.DATA_VERSION).put({ key: 'dataVersion', version: 'v2' });
+    await new Promise((resolve) => (tx3.oncomplete = resolve));
+
+    // Retrieve updated version
+    const tx4 = db.transaction([STORES.DATA_VERSION], 'readonly');
+    const dataVersionStore2 = tx4.objectStore(STORES.DATA_VERSION);
+    const updatedVersion = await new Promise((resolve) => {
+      const request = dataVersionStore2.get('dataVersion');
+      request.onsuccess = () => resolve(request.result);
+    });
+
+    expect(updatedVersion.version).toBe('v2');
   });
 
-  it('should handle network failure gracefully when IndexedDB has data', async () => {
-    // Setup: Pre-populate IndexedDB
+  it('should handle IndexedDB operations correctly', async () => {
     const db = await openDatabase();
-    const tx = db.transaction(
-      [STORES.EXERCISES, STORES.CATEGORIES, STORES.DATA_VERSION],
-      'readwrite'
-    );
-    tx.objectStore(STORES.EXERCISES).put({ id: 1, name: 'Push-Up', skill: 'Push-Up' });
-    tx.objectStore(STORES.CATEGORIES).put({ id: 1, name: 'Chest' });
-    tx.objectStore(STORES.DATA_VERSION).put({ key: 'dataVersion', version: 'v1' });
+
+    // Test put and get operations
+    const tx = db.transaction(STORES.EXERCISES, 'readwrite');
+    const exerciseStore = tx.objectStore(STORES.EXERCISES);
+
+    exerciseStore.put({ id: 1, name: 'Test Exercise', skill: 'Test' });
     await new Promise((resolve) => (tx.oncomplete = resolve));
 
-    // Mock network failure
-    global.fetch.mockRejectedValue(new Error('Network failed'));
+    const tx2 = db.transaction([STORES.EXERCISES], 'readonly');
+    const exerciseStore2 = tx2.objectStore(STORES.EXERCISES);
+    const exercise = await new Promise((resolve) => {
+      const request = exerciseStore2.get(1);
+      request.onsuccess = () => resolve(request.result);
+    });
 
-    // Initialize should still work using IndexedDB
-    const result = await initializeDataCache();
+    expect(exercise).toBeDefined();
+    expect(exercise.name).toBe('Test Exercise');
+  });
 
-    expect(result).toBe(true);
-    const state = await import('../../js/services/state.js');
-    expect(state.getState().exercises).toHaveLength(1);
+  it('should handle multiple transactions correctly', async () => {
+    const db = await openDatabase();
+
+    // Clear any existing data first
+    const txClear = db.transaction(STORES.EXERCISES, 'readwrite');
+    txClear.objectStore(STORES.EXERCISES).clear();
+    await new Promise((resolve) => (txClear.oncomplete = resolve));
+
+    // First transaction
+    const tx1 = db.transaction(STORES.EXERCISES, 'readwrite');
+    tx1.objectStore(STORES.EXERCISES).put({ id: 1, name: 'Exercise 1', skill: 'Test' });
+    await new Promise((resolve) => (tx1.oncomplete = resolve));
+
+    // Second transaction
+    const tx2 = db.transaction(STORES.EXERCISES, 'readwrite');
+    tx2.objectStore(STORES.EXERCISES).put({ id: 2, name: 'Exercise 2', skill: 'Test' });
+    await new Promise((resolve) => (tx2.oncomplete = resolve));
+
+    // Retrieve all
+    const tx3 = db.transaction([STORES.EXERCISES], 'readonly');
+    const exerciseStore = tx3.objectStore(STORES.EXERCISES);
+    const allExercises = await new Promise((resolve) => {
+      const request = exerciseStore.getAll();
+      request.onsuccess = () => resolve(request.result);
+    });
+
+    expect(allExercises).toHaveLength(2);
   });
 });

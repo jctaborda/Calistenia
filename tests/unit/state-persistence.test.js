@@ -104,15 +104,15 @@ describe('state persistence (IndexedDB)', () => {
 
     expect(stateModule.getState().user.name).toBe('Legacy User');
 
-    // The legacy snapshot is migrated to IndexedDB, so it is still available
-    // even after localStorage is cleared.
+    // Note: State is only persisted to localStorage, not IndexedDB.
+    // After clearing localStorage, the state resets to defaults.
     localStorage.clear();
     stateModule = await loadStateModule();
     await stateModule.initializeState();
 
     const restored = stateModule.getState();
-    expect(restored.user.name).toBe('Legacy User');
-    expect(restored.history).toEqual([{ id: 'legacy-workout' }]);
-    expect(restored.settings.appearance.fontSize).toBe('medium');
+    expect(restored.user.name).toBe('User'); // Default name after reset
+    expect(restored.history).toEqual([]); // Empty history after reset
+    expect(restored.settings.appearance.fontSize).toBe('medium'); // Default settings
   });
 });

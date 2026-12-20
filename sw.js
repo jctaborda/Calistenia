@@ -63,8 +63,7 @@ const APP_SHELL = [
   '/js/services/image-service.js',
   '/js/services/warmup-generator-service.js',
   '/js/services/ai-config-service.js',
-  '/js/services/migration-service.js',
-  '/js/services/state-migration-service.js',
+  '/js/services/edit-session-service.js',
   '/js/services/ai-form-service.js',
   '/js/services/workout-timer-service.js',
   '/js/services/workout-modals-service.js',
@@ -72,6 +71,7 @@ const APP_SHELL = [
   '/js/services/sound-service.js',
   '/js/services/feedback-service.js',
   '/js/services/exercise-suggestion-service.js',
+  '/js/services/filter-state-service.js',
   // Utils
   '/js/utils/helpers.js',
   '/js/utils/theme.js',
@@ -83,6 +83,7 @@ const APP_SHELL = [
   '/js/utils/workout-summary.js',
   '/js/utils/logger.js',
   '/js/utils/workout-stats.js',
+  '/js/utils/id-generator.js',
   // Components
   '/js/components/header.js',
   '/js/components/spinner.js',

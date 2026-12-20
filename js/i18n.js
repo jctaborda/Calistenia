@@ -1649,6 +1649,7 @@ const translations = {
     'builder.routine_updated': '¡Rutina actualizada y guardada exitosamente!',
     'builder.routine_update_error': 'Error al actualizar la rutina: ',
     'builder.save_error': 'Error al guardar el módulo: ',
+    'builder.unsaved_changes_confirm': 'Tienes cambios sin guardar. ¿Estás seguro de que quieres salir?',
 
     // Export/Import
     'export_import.header': 'Exportar e Importar',
