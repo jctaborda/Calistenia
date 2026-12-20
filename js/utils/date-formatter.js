@@ -2,7 +2,16 @@
 export function formatDate(isoString, options = {}) {
   if (!isoString) return '-';
 
-  const date = new Date(isoString);
+  // M-19: Parse date-only strings (YYYY-MM-DD) as local dates to avoid UTC off-by-one
+  let date;
+  if (typeof isoString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(isoString)) {
+    // Date-only string: parse as local date (not UTC)
+    const [year, month, day] = isoString.split('-').map(Number);
+    date = new Date(year, month - 1, day);
+  } else {
+    date = new Date(isoString);
+  }
+  
   if (isNaN(date.getTime())) return '-';
 
   const now = new Date();
@@ -64,7 +73,16 @@ export function formatDate(isoString, options = {}) {
 export function formatWorkoutDate(isoString, includeTime = true, locale = 'en-US') {
   if (!isoString) return '-';
 
-  const date = new Date(isoString);
+  // M-19: Parse date-only strings (YYYY-MM-DD) as local dates to avoid UTC off-by-one
+  let date;
+  if (typeof isoString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(isoString)) {
+    // Date-only string: parse as local date (not UTC)
+    const [year, month, day] = isoString.split('-').map(Number);
+    date = new Date(year, month - 1, day);
+  } else {
+    date = new Date(isoString);
+  }
+  
   if (isNaN(date.getTime())) return '-';
 
   // Relative mode

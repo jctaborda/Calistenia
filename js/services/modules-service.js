@@ -6,21 +6,18 @@
 import { storeModules, modulesLoad } from './database.js';
 import { show } from './toast-service.js';
 import { getLocale, t } from '../i18n.js';
+import { generateModuleId } from '../utils/id-generator.js';
 
 let modulesCache = null;
 
 const LANG_MAP = { es: 'skill-modules-es.json', en: 'skill-modules.json' };
 
 /**
- * Generate a globally unique custom module id (M-26).
- * Uses crypto.randomUUID when available, otherwise a timestamp + random suffix,
- * so ids cannot collide across locales or reinstalls.
+ * Generate a globally unique custom module id (M-10/M-26).
+ * Uses the centralized ID generator for collision-safe IDs.
  */
 function generateCustomModuleId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return `module-${crypto.randomUUID()}`;
-  }
-  return `module-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return generateModuleId('module');
 }
 
 /**

@@ -467,8 +467,9 @@ export async function downloadExport(filename = 'calisthenics-backup.json') {
     link.click();
     document.body.removeChild(link);
 
-    // Clean up asynchronously — revoking synchronously can abort the download
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    // M-16: Clean up asynchronously with longer delay for slow mobile browsers
+    // Some mobile browsers need more time to complete the download
+    setTimeout(() => URL.revokeObjectURL(url), 10000); // Increased from 1s to 10s
 
     return { success: true };
   } catch (error) {

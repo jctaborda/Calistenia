@@ -5,12 +5,37 @@ import { escapeHtml } from '../utils/html-helpers.js';
 
 let modalIdCounter = 0;
 
+// M-08: AbortController for automatic listener cleanup
+// Prevents memory leaks by automatically removing all listeners when aborted
+let modalAbortController = null;
+
 /**
  * WorkoutModalsService - Handles all modal rendering and interactions for active workouts
  * Separated from view logic to improve code organization and maintainability
  */
 
 export class WorkoutModalsService {
+  /**
+   * Initialize AbortController for this service instance
+   * Should be called once when the service is first used
+   */
+  initAbortController() {
+    if (!modalAbortController) {
+      modalAbortController = new AbortController();
+    }
+    return modalAbortController;
+  }
+
+  /**
+   * Clean up all listeners and abort the controller
+   * Should be called when the view is destroyed or navigated away from
+   */
+  cleanup() {
+    if (modalAbortController) {
+      modalAbortController.abort();
+      modalAbortController = null;
+    }
+  }
   /**
    * Show a generic modal with title and content
    * @param {string} title - Modal title
@@ -47,6 +72,10 @@ export class WorkoutModalsService {
     `;
 
     const previousFocus = document.activeElement;
+
+    // M-08: Get or create AbortController for this modal
+    const abortController = this.initAbortController();
+    const signal = abortController.signal;
 
     let closed = false;
     const handleKeydown = (event) => {
@@ -88,7 +117,7 @@ export class WorkoutModalsService {
     const closeModal = (reason = 'close') => {
       if (closed) return;
       closed = true;
-      document.removeEventListener('keydown', handleKeydown, true);
+      // M-08: Listeners are automatically removed when abort controller is aborted
       modal.remove();
       if (typeof options.onClose === 'function') {
         options.onClose(reason);
@@ -111,26 +140,27 @@ export class WorkoutModalsService {
       closeModal('confirm');
     };
 
-    // Close button handler
+    // Close button handler - M-08: Use signal for automatic cleanup
     const closeBtn = modal.querySelector('.close-modal');
     if (closeBtn) {
-      closeBtn.addEventListener('click', () => closeModal('close'));
+      closeBtn.addEventListener('click', () => closeModal('close'), { signal });
     }
 
-    // Confirm button handler (only explicit confirmation applies changes)
+    // Confirm button handler - M-08: Use signal for automatic cleanup
     const confirmBtn = modal.querySelector('.confirm-modal');
     if (confirmBtn) {
-      confirmBtn.addEventListener('click', confirmModal);
+      confirmBtn.addEventListener('click', confirmModal, { signal });
     }
 
-    // Close on background click
+    // Close on background click - M-08: Use signal for automatic cleanup
     modal.addEventListener('click', (e) => {
       if (e.target === modal) {
         closeModal('backdrop');
       }
-    });
+    }, { signal });
 
-    document.addEventListener('keydown', handleKeydown, true);
+    // M-08: Use signal for automatic cleanup
+    document.addEventListener('keydown', handleKeydown, { capture: true, signal });
     document.body.appendChild(modal);
 
     // Move focus into the modal (prefer explicitly marked/confirm/close control)
@@ -203,8 +233,10 @@ export class WorkoutModalsService {
       },
     });
 
-    // Scope all lookups to this modal's root element (never global IDs)
+    // M-08: Use signal for automatic cleanup
     const modalRoot = modalController.element;
+    const signal = this.initAbortController().signal;
+    
     const displayEl = modalRoot.querySelector('#current-sets-display');
     const decreaseBtn = modalRoot.querySelector('#decrease-sets-btn');
     const increaseBtn = modalRoot.querySelector('#increase-sets-btn');
@@ -214,7 +246,7 @@ export class WorkoutModalsService {
       decreaseBtn.disabled = true;
     }
 
-    // Decrease sets handler
+    // Decrease sets handler - M-08: Use signal for automatic cleanup
     if (decreaseBtn) {
       decreaseBtn.addEventListener('click', () => {
         if (setsCount > 1) {
@@ -222,10 +254,10 @@ export class WorkoutModalsService {
           if (displayEl) displayEl.textContent = setsCount;
           if (setsCount <= 1) decreaseBtn.disabled = true;
         }
-      });
+      }, { signal });
     }
 
-    // Increase sets handler
+    // Increase sets handler - M-08: Use signal for automatic cleanup
     if (increaseBtn) {
       increaseBtn.addEventListener('click', () => {
         setsCount++;
@@ -233,7 +265,7 @@ export class WorkoutModalsService {
         if (decreaseBtn) decreaseBtn.disabled = setsCount <= 1;
         // Note: reps are not changed, only set count
         // The actual workout execution will use the new set count
-      });
+      }, { signal });
     }
 
     return modalController;
@@ -342,8 +374,10 @@ export class WorkoutModalsService {
       },
     });
 
-    // Update confirm button enabled state based on selection
+    // M-08: Use signal for automatic cleanup
     const modalRoot = modalController.element;
+    const signal = this.initAbortController().signal;
+    
     const selectEl = modalRoot.querySelector('#exercise-select');
     const confirmBtn = modalRoot.querySelector('.confirm-modal');
     const updateConfirmState = () => {
@@ -352,7 +386,7 @@ export class WorkoutModalsService {
       }
     };
     if (selectEl) {
-      selectEl.addEventListener('change', updateConfirmState);
+      selectEl.addEventListener('change', updateConfirmState, { signal });
     }
     updateConfirmState();
 

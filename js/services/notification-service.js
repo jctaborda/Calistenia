@@ -33,7 +33,7 @@ export class NotificationService {
       return 'not_supported';
     }
 
-    // Always sync from the browser first: permission may have been changed
+    // M-12: Always sync from the browser first: permission may have been changed
     // outside the app, and 'default' means we still need to ask the user.
     const current = getBrowserNotificationPermission();
     if (current !== 'default') {

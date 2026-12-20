@@ -3,6 +3,7 @@ import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { getUnlockedAchievements } from '../services/achievements.js';
 import { escapeHtml } from '../utils/html-helpers.js';
+import { calculateTotalVolume } from '../utils/workout-stats.js';
 
 export function renderWorkoutSummaryView() {
   const main = document.getElementById('app');
@@ -149,29 +150,3 @@ function showAdaptiveSuggestion(rating) {
 
 // Named + default export for maximum flexibility (Pattern 3)
 export default { render: renderWorkoutSummaryView };
-
-/**
- * Calculate total volume (reps × weight) for workout
- * @param {Object} workout - Workout object
- * @returns {number} Total volume in kg
- */
-function calculateTotalVolume(workout) {
-  let totalVolume = 0;
-
-  (workout.exercises || []).forEach((exercise) => {
-    const sets =
-      exercise.actualRepsWithWeight ||
-      (exercise.actualReps ? exercise.actualReps.map((reps) => ({ reps })) : []);
-
-    sets.forEach((set) => {
-      const reps = typeof set === 'object' ? set.reps : set;
-      const weight = typeof set === 'object' ? set.weight || 0 : 0;
-
-      if (weight > 0) {
-        totalVolume += reps * weight;
-      }
-    });
-  });
-
-  return totalVolume;
-}

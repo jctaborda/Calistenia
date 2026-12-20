@@ -7,6 +7,7 @@ import { ModuleStore } from '../services/modules-service.js';
 import { show } from '../services/toast-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { openDatabase, STORES } from '../services/database.js';
+import { editSessionService } from '../services/edit-session-service.js';
 
 export async function renderBuilderView() {
   const main = document.getElementById('app');

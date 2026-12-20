@@ -18,7 +18,8 @@ import {
   UNDO_TOAST_DURATION_MS,
   CLEANUP_INITIAL_DELAY_MS,
 } from '../constants.js';
-let undoToasts = new Map(); // Track active undo toast notifications
+let undoToasts = new Map(); // Track active undo toast notifications (keyed by type:id)
+
 /**
  * Save a deleted item for potential undo
  * @param {string} type - Type of item (exercise, module, routine)
@@ -48,51 +49,58 @@ export async function saveForUndo(type, item, originalId) {
  * @param {string|number} originalId - Original ID of the item
  */
 function showUndoToast(type, originalId) {
-  // Remove any existing toast for this type
-  if (undoToasts.has(type)) {
-    dismissUndoToast(type);
+  const toastKey = `${type}:${originalId}`;
+  
+  // Remove any existing toast for this specific item
+  if (undoToasts.has(toastKey)) {
+    dismissUndoToast(toastKey);
   }
+  
   const actionLabels = {
-    exercise: 'Exercise',
-    module: 'Module',
-    routine: 'Routine',
+    exercise: t('undo_service.exercise') || 'Exercise',
+    module: t('undo_service.module') || 'Module',
+    routine: t('undo_service.routine') || 'Routine',
+    'body-metric': t('undo_service.body_metric') || 'Body Metric',
+    'workout-history': t('undo_service.workout') || 'Workout',
   };
-  const label = actionLabels[type] || 'Item';
+  const label = actionLabels[type] || t('undo_service.item') || 'Item';
+  
   // Create toast element
   const toast = document.createElement('div');
   toast.className = 'undo-toast';
   toast.innerHTML = `
 <span class="undo-toast__message">
-${label} deleted. 
-<button type="button" class="undo-toast__undo-btn" data-type="${type}" data-id="${originalId}">Undo</button>
+${escapeHtml(label)} ${t('undo_service.deleted') || 'deleted'}. 
+<button type="button" class="undo-toast__undo-btn" data-type="${type}" data-id="${originalId}">${t('undo_service.undo') || 'Undo'}</button>
 </span>
 `;
   document.body.appendChild(toast);
+  
   // Handle undo button click
   const undoBtn = toast.querySelector('.undo-toast__undo-btn');
   const undoHandler = async () => {
     await restoreItem(type, originalId);
-    dismissUndoToast(type);
+    dismissUndoToast(toastKey);
   };
   undoBtn.addEventListener('click', undoHandler);
 
-  // Store handler reference for cleanup
   // Auto-dismiss after duration
   const timeoutId = setTimeout(() => {
     if (toast.parentNode) {
       toast.remove();
     }
-    undoToasts.delete(type);
+    undoToasts.delete(toastKey);
   }, UNDO_TOAST_DURATION_MS);
-  undoToasts.set(type, { toast, timeoutId, undoHandler });
+  
+  undoToasts.set(toastKey, { toast, timeoutId, undoHandler });
 }
 /**
  * Dismiss and clean up a specific undo toast
- * @param {string} type - Type of item to dismiss
+ * @param {string} toastKey - Key to dismiss (format: type:id)
  */
-function dismissUndoToast(type) {
-  if (undoToasts.has(type)) {
-    const { toast, timeoutId, undoHandler } = undoToasts.get(type);
+function dismissUndoToast(toastKey) {
+  if (undoToasts.has(toastKey)) {
+    const { toast, timeoutId, undoHandler } = undoToasts.get(toastKey);
     clearTimeout(timeoutId);
     if (toast.parentNode) {
       toast.remove();
@@ -104,15 +112,15 @@ function dismissUndoToast(type) {
         undoBtn.removeEventListener('click', undoHandler);
       }
     }
-    undoToasts.delete(type);
+    undoToasts.delete(toastKey);
   }
 }
 /**
  * Dismiss all active undo toasts
  */
 export function dismissAllUndoToasts() {
-  Array.from(undoToasts.keys()).forEach((type) => {
-    dismissUndoToast(type);
+  Array.from(undoToasts.keys()).forEach((toastKey) => {
+    dismissUndoToast(toastKey);
   });
 }
 /**
@@ -212,15 +220,14 @@ async function restoreItem(type, originalId) {
 async function cleanupExpiredItems() {
   try {
     const result = await clearExpiredDeletedItems(UNDO_RETENTION_MS);
-    // Schedule next cleanup in 1 hour
-    setTimeout(() => {
-      cleanupScheduled = false;
-      cleanupExpiredItems();
-    }, UNDO_CLEANUP_INTERVAL_MS);
   } catch (error) {
     console.error('Error cleaning up expired items:', error);
-    // Reset flag on error to allow retry
+  } finally {
+    // Always reset flag and schedule next cleanup, even on error
     cleanupScheduled = false;
+    setTimeout(() => {
+      cleanupExpiredItems();
+    }, UNDO_CLEANUP_INTERVAL_MS);
   }
 }
 /**

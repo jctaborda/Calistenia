@@ -1,0 +1,218 @@
+/**
+ * FilterStateService - Manages filter state with persistence across navigation
+ * Prevents filter state reset on rerender and provides efficient state management
+ */
+
+export class FilterStateService {
+  constructor() {
+    this.filters = {
+      searchText: '',
+      selectedCategories: [],
+      selectedDifficulties: [],
+      showAllCategories: true,
+      showAllDifficulties: true,
+      selectedMuscles: [],
+      showAllMuscles: true,
+      selectedEquipment: [],
+      showAllEquipment: true,
+      showFavoritesOnly: false,
+    };
+    this.listeners = new Set();
+    this.debounceTimeout = null;
+    this.debounceDelay = 150; // 150ms debounce for filter changes
+  }
+
+  /**
+   * Update filters with optional debounce
+   * @param {Object} updates - Filter updates
+   * @param {boolean} debounce - Whether to debounce the update (default: true)
+   */
+  updateFilters(updates, debounce = true) {
+    if (debounce) {
+      // Clear previous timeout
+      if (this.debounceTimeout) {
+        clearTimeout(this.debounceTimeout);
+      }
+
+      // Debounce the update
+      this.debounceTimeout = setTimeout(() => {
+        this._applyUpdates(updates);
+      }, this.debounceDelay);
+    } else {
+      this._applyUpdates(updates);
+    }
+  }
+
+  /**
+   * Apply filter updates immediately
+   * @param {Object} updates - Filter updates
+   * @private
+   */
+  _applyUpdates(updates) {
+    this.filters = { ...this.filters, ...updates };
+    this.notifyListeners();
+  }
+
+  /**
+   * Get current filters (returns a copy to prevent mutation)
+   * @returns {Object} Current filters
+   */
+  getFilters() {
+    return { ...this.filters };
+  }
+
+  /**
+   * Get a specific filter value
+   * @param {string} key - Filter key
+   * @returns {*} Filter value
+   */
+  getFilter(key) {
+    return this.filters[key];
+  }
+
+  /**
+   * Reset all filters to default values
+   */
+  resetFilters() {
+    this.filters = {
+      searchText: '',
+      selectedCategories: [],
+      selectedDifficulties: [],
+      showAllCategories: true,
+      showAllDifficulties: true,
+      selectedMuscles: [],
+      showAllMuscles: true,
+      selectedEquipment: [],
+      showAllEquipment: true,
+      showFavoritesOnly: false,
+    };
+    this.notifyListeners();
+  }
+
+  /**
+   * Add listener for filter changes
+   * @param {Function} listener - Callback function
+   */
+  addListener(listener) {
+    this.listeners.add(listener);
+  }
+
+  /**
+   * Remove listener
+   * @param {Function} listener - Callback function to remove
+   */
+  removeListener(listener) {
+    this.listeners.delete(listener);
+  }
+
+  /**
+   * Notify all listeners of filter changes
+   * @private
+   */
+  notifyListeners() {
+    const filters = this.getFilters();
+    this.listeners.forEach((listener) => {
+      try {
+        listener(filters);
+      } catch (error) {
+        console.error('[FilterStateService] Listener error:', error);
+      }
+    });
+  }
+
+  /**
+   * Cleanup all resources
+   */
+  cleanup() {
+    if (this.debounceTimeout) {
+      clearTimeout(this.debounceTimeout);
+      this.debounceTimeout = null;
+    }
+    this.listeners.clear();
+  }
+
+  /**
+   * Compute filtered exercises based on current filters
+   * @param {Array} exercises - Array of exercises to filter
+   * @param {Array} favoriteExerciseIds - Array of favorite exercise IDs
+   * @returns {Array} Filtered exercises
+   */
+  computeFilteredExercises(exercises, favoriteExerciseIds = []) {
+    const filters = this.getFilters();
+    let filtered = exercises;
+
+    // Apply favorites filter first
+    if (filters.showFavoritesOnly) {
+      filtered = filtered.filter((exercise) =>
+        favoriteExerciseIds.includes(String(exercise.id))
+      );
+    }
+
+    // Apply search filter
+    if (filters.searchText) {
+      const search = filters.searchText.toLowerCase();
+      filtered = filtered.filter((ex) =>
+        ex.name.toLowerCase().includes(search)
+      );
+    }
+
+    // Apply category filter
+    if (!filters.showAllCategories && filters.selectedCategories.length > 0) {
+      filtered = filtered.filter((ex) => {
+        const exCats = Array.isArray(ex.categories)
+          ? ex.categories
+          : ex.categories
+            ? [ex.categories]
+            : [];
+        return exCats.some((categoryId) => filters.selectedCategories.includes(categoryId));
+      });
+    }
+
+    // Apply difficulty filter
+    if (!filters.showAllDifficulties && filters.selectedDifficulties.length > 0) {
+      filtered = filtered.filter((ex) => {
+        const exerciseDiffIds = Array.isArray(ex.difficulty)
+          ? ex.difficulty
+          : [ex.difficulty];
+        return filters.selectedDifficulties.some((difficultyId) =>
+          exerciseDiffIds.includes(difficultyId)
+        );
+      });
+    }
+
+    // Apply muscle filter
+    if (!filters.showAllMuscles && filters.selectedMuscles.length > 0) {
+      filtered = filtered.filter((ex) => {
+        const exMuscles = Array.isArray(ex.muscles)
+          ? ex.muscles
+          : ex.muscles
+            ? [ex.muscles]
+            : [];
+        const exSecondaryMuscles = Array.isArray(ex.muscles_secondary)
+          ? ex.muscles_secondary
+          : ex.muscles_secondary
+            ? [ex.muscles_secondary]
+            : [];
+        const allMuscleIds = [...exMuscles, ...exSecondaryMuscles];
+        return allMuscleIds.some((muscleId) => filters.selectedMuscles.includes(muscleId));
+      });
+    }
+
+    // Apply equipment filter
+    if (!filters.showAllEquipment && filters.selectedEquipment.length > 0) {
+      filtered = filtered.filter((ex) => {
+        const exEquipment = Array.isArray(ex.equipment)
+          ? ex.equipment
+          : ex.equipment
+            ? [ex.equipment]
+            : [];
+        return exEquipment.some((eqId) => filters.selectedEquipment.includes(eqId));
+      });
+    }
+
+    return filtered;
+  }
+}
+
+// Export singleton instance
+export const filterStateService = new FilterStateService();

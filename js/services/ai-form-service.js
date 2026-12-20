@@ -13,7 +13,6 @@ export class AIFormService {
     this.canvasCtx = null;
     this.isRunning = false;
     this.lastVideoTime = 0;
-    this.processingInterval = 100;
     this.poseCallback = null;
     this.formCallback = null;
     this.repCallback = null;
@@ -157,10 +156,24 @@ export class AIFormService {
         this.video.remove();
         reject(new Error('Video loading timed out'));
       }, 10000);
-      this.video.addEventListener('loadeddata', () => {
-        clearTimeout(timeout);
-        resolve();
-      });
+      this.video.addEventListener(
+        'loadeddata',
+        () => {
+          clearTimeout(timeout);
+          resolve();
+        },
+        { once: true },
+      );
+      this.video.addEventListener(
+        'error',
+        () => {
+          clearTimeout(timeout);
+          stream.getTracks().forEach((t) => t.stop());
+          this.video.remove();
+          reject(new Error('Video element failed to load'));
+        },
+        { once: true },
+      );
     });
 
     await this.video.play().catch((err) => {
@@ -467,6 +480,11 @@ export class AIFormService {
     this.canvasCtx = null;
     this.aiConfig = null;
     this.lastViolationTimes = {};
+    
+    // Clear callbacks to prevent stale references
+    this.poseCallback = null;
+    this.formCallback = null;
+    this.repCallback = null;
   }
 
   /**

@@ -59,15 +59,12 @@ export class ImageService {
     // Use a placeholder image if the specific muscle diagram doesn't exist
     const fallbackUrl = `${baseDir}/placeholder-muscle.svg`;
 
-    const notAvailableTitle = t('image_service.diagram_not_available')
-      .replace(/\\/g, '\\\\')
-      .replace(/'/g, "\\'");
     return `
       <img 
         src="${imageUrl}" 
         alt="${escapeHtml(t('image_service.muscle_alt', { id: muscleId }))}"
         class="muscle-layer"
-        onerror="this.style.display='none'; this.title='${notAvailableTitle}';"
+        data-fallback-url="${fallbackUrl}"
       >
     `;
   }
@@ -203,7 +200,7 @@ export class ImageService {
       fallbackContent ??
       `<p class="warning">${escapeHtml(t('image_service.muscle_diagrams_not_available'))}</p>`;
     return `
-      <div class="image-container" onerror="this.innerHTML='${fallback.replace(/'/g, "\\'")}'">
+      <div class="image-container" data-fallback-content="${escapeHtml(fallback)}">
         ${content}
       </div>
     `;

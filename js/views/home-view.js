@@ -4,135 +4,18 @@ import { formatDate } from '../utils/date-formatter.js';
 import { t } from '../i18n.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { getDifficultyColor } from '../utils/helpers.js';
-
-// Simple number formatter: adds K suffix for thousands
-function formatNumber(num) {
-  if (!num || num === 0) return '0';
-  if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
-  return num.toString();
-}
-
-// Helper function to calculate total reps from workout progress
-function getTotalReps(progress) {
-  if (!progress || !Array.isArray(progress)) return 0;
-  return progress.reduce((total, set) => {
-    const reps = parseInt(set.reps) || 0;
-    const sets = parseInt(set.sets) || 0;
-    return total + reps * sets;
-  }, 0);
-}
-
-// Helper function to calculate total reps from workout exercises array
-function getTotalRepsFromExercises(exercises) {
-  if (!exercises || !Array.isArray(exercises)) return 0;
-  return exercises.reduce((total, exercise) => {
-    const actualReps = exercise.actualReps || [];
-    actualReps.forEach((reps) => {
-      if (reps) total += reps;
-    });
-    return total;
-  }, 0);
-}
-
-// Helper function to get total reps from workout (checks both progress and exercises arrays)
-function getWorkoutTotalReps(workout) {
-  // First try progress array
-  if (workout.progress && Array.isArray(workout.progress)) {
-    const reps = getTotalReps(workout.progress);
-    if (reps > 0) return reps;
-  }
-  // Then try exercises array with actualReps
-  if (workout.exercises && Array.isArray(workout.exercises)) {
-    const reps = getTotalRepsFromExercises(workout.exercises);
-    if (reps > 0) return reps;
-  }
-  return 0;
-}
+import {
+  formatNumber,
+  getWorkoutTotalReps,
+  calculateTotalPushUps,
+  calculateCurrentStreak,
+} from '../utils/workout-stats.js';
 
 // Helper function to check if workout is completed
 function isWorkoutCompleted(workout) {
   if (!workout) return false;
   // Workout is completed if it has a completion date
   return workout.completedDate || workout.completed === true;
-}
-
-// Helper function to calculate total push-ups from workout history
-// Uses multiple heuristics to identify push-up exercises
-function calculateTotalPushUps(history) {
-  if (!history || !Array.isArray(history)) return 0;
-
-  let total = 0;
-  history.forEach((workout) => {
-    // Check progress array
-    if (workout.progress && Array.isArray(workout.progress)) {
-      workout.progress.forEach((set) => {
-        const exerciseName = (set.exercise?.name || set.exercise?.id || '').toLowerCase();
-        const exerciseSkill = (set.exercise?.skill || '').toLowerCase();
-
-        // Heuristic 1: Name contains "pushup" or "push-up"
-        const nameMatch = exerciseName.includes('pushup') || exerciseName.includes('push-up');
-
-        // Heuristic 2: Skill category contains "push-up"
-        const skillMatch = exerciseSkill.includes('push-up');
-
-        // Heuristic 3: Exercise ID in push-up range (1-13)
-        const idMatch =
-          set.exercise?.id && parseInt(set.exercise.id) >= 1 && parseInt(set.exercise.id) <= 13;
-
-        if (nameMatch || skillMatch || idMatch) {
-          const reps = parseInt(set.reps) || 0;
-          const sets = parseInt(set.sets) || 0;
-          total += reps * sets;
-        }
-      });
-    }
-  });
-
-  return total;
-}
-
-// Helper function to calculate current streak in days
-function calculateCurrentStreak(history) {
-  if (!history || !Array.isArray(history) || history.length === 0) return 0;
-
-  // Get unique workout dates sorted descending
-  const dates = [...new Set(history.map((w) => new Date(w.date).toDateString()))]
-    .map((dateStr) => new Date(dateStr))
-    .sort((a, b) => b - a);
-
-  if (dates.length === 0) return 0;
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  // Check if most recent workout is today or yesterday
-  const mostRecent = dates[0];
-  const todayStr = today.toDateString();
-  const yesterdayStr = yesterday.toDateString();
-
-  if (mostRecent.toDateString() !== todayStr && mostRecent.toDateString() !== yesterdayStr) {
-    return 0; // No recent activity
-  }
-
-  let streak = 1;
-  let currentDate = mostRecent;
-
-  for (let i = 1; i < dates.length; i++) {
-    const prevDate = new Date(currentDate);
-    prevDate.setDate(prevDate.getDate() - 1);
-
-    if (dates[i].toDateString() === prevDate.toDateString()) {
-      streak++;
-      currentDate = dates[i];
-    } else {
-      break; // Streak broken
-    }
-  }
-
-  return streak;
 }
 
 // Helper function to get rating label

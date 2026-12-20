@@ -18,9 +18,9 @@ export function renderOnboardingView() {
         <div class="form-group">
           <label for="onboarding-level">${t('onboarding.fitness_level')}
             <select id="onboarding-level" name="level" required>
-              <option value="Beginner">${t('difficulty.beginner')}</option>
-              <option value="Intermediate">${t('difficulty.intermediate')}</option>
-              <option value="Advanced">${t('difficulty.advanced')}</option>
+              <option value="beginner">${t('difficulty.beginner')}</option>
+              <option value="intermediate">${t('difficulty.intermediate')}</option>
+              <option value="advanced">${t('difficulty.advanced')}</option>
             </select>
           </label>
         </div><br><br>
@@ -34,9 +34,9 @@ export function renderOnboardingView() {
       e.preventDefault();
       const formData = new FormData(form);
 
-      // Validate name input
+      // Validate name input using user-specific validation (allows single chars)
       const rawName = formData.get('name');
-      const nameValidation = ValidationService.validateExerciseName(rawName);
+      const nameValidation = ValidationService.validateUserName(rawName);
       if (!nameValidation.valid) {
         show(nameValidation.error, 'error');
         return;
@@ -47,7 +47,7 @@ export function renderOnboardingView() {
 
       const user = {
         name: name,
-        level: formData.get('level'),
+        level: formData.get('level'), // Now uses lowercase IDs matching difficulty data
         onboardingCompleted: true,
       };
       updateState({ user });

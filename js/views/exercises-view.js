@@ -9,6 +9,7 @@ import {
   batchDomUpdates,
   setupLazyLoadImages,
 } from '../utils/dom-optimizer.js';
+import { filterStateService } from '../services/filter-state-service.js';
 
 /**
  * Render exercises view with search, filters, and pagination
@@ -36,19 +37,8 @@ export async function renderExercisesView() {
   let totalItems = filteredExercises.length;
   let totalPages = Math.ceil(totalItems / itemsPerPage);
 
-  // Filter state
-  let currentFilters = {
-    searchText: '',
-    selectedCategories: [],
-    selectedDifficulties: [],
-    showAllCategories: true,
-    showAllDifficulties: true,
-    selectedMuscles: [],
-    showAllMuscles: true,
-    selectedEquipment: [],
-    showAllEquipment: true,
-    showFavoritesOnly: false, // NEW: Favorites filter toggle
-  };
+  // Get filters from service (preserves state across navigation)
+  const currentFilters = filterStateService.getFilters();
 
   // Cache for optimized updates
   const cardCache = new Map();
@@ -105,100 +95,24 @@ export async function renderExercisesView() {
   })();
 
   /**
-   * Apply filters efficiently with debouncing
+   * Apply filters efficiently using the filter state service
    */
-  let filterTimeout;
   function applyFilters() {
-    // Clear previous timeout
-    clearTimeout(filterTimeout);
+    // Get fresh state for favoriteExerciseIds
+    const user = getState().user || {};
+    const favoriteExerciseIds = user.favoriteExerciseIds || [];
 
-    // Debounce filter changes for better performance
-    filterTimeout = setTimeout(() => {
-      // Get fresh state for favoriteExerciseIds
-      const user = getState().user || {};
-      const favoriteExerciseIds = user.favoriteExerciseIds || [];
+    // Use the service's efficient filtering logic
+    filteredExercises = filterStateService.computeFilteredExercises(exercises, favoriteExerciseIds);
 
-      filteredExercises = exercises.filter((exercise) => {
-        // Apply favorites filter first
-        if (
-          currentFilters.showFavoritesOnly &&
-          !favoriteExerciseIds.includes(String(exercise.id))
-        ) {
-          return false;
-        }
+    totalItems = filteredExercises.length;
+    totalPages = Math.ceil(totalItems / itemsPerPage);
 
-        const matchesSearch =
-          currentFilters.searchText === '' ||
-          exercise.name.toLowerCase().includes(currentFilters.searchText.toLowerCase());
+    if (currentPage > totalPages && totalPages > 0) {
+      currentPage = 1;
+    }
 
-        let matchesCategory = true;
-        if (!currentFilters.showAllCategories && currentFilters.selectedCategories.length > 0) {
-          const exCats = Array.isArray(exercise.categories)
-            ? exercise.categories
-            : exercise.categories
-              ? [exercise.categories]
-              : [];
-          matchesCategory = exCats.some((categoryId) =>
-            currentFilters.selectedCategories.includes(categoryId)
-          );
-        }
-
-        let matchesDifficulty = true;
-        if (!currentFilters.showAllDifficulties && currentFilters.selectedDifficulties.length > 0) {
-          const exerciseDiffIds = Array.isArray(exercise.difficulty)
-            ? exercise.difficulty
-            : [exercise.difficulty];
-          matchesDifficulty = currentFilters.selectedDifficulties.some((difficultyId) =>
-            exerciseDiffIds.includes(difficultyId)
-          );
-        }
-
-        // Check muscle filter
-        let matchesMuscle = true;
-        if (!currentFilters.showAllMuscles && currentFilters.selectedMuscles.length > 0) {
-          const exMuscles = Array.isArray(exercise.muscles)
-            ? exercise.muscles
-            : exercise.muscles
-              ? [exercise.muscles]
-              : [];
-          const exSecondaryMuscles = Array.isArray(exercise.muscles_secondary)
-            ? exercise.muscles_secondary
-            : exercise.muscles_secondary
-              ? [exercise.muscles_secondary]
-              : [];
-          const allMuscleIds = [...exMuscles, ...exSecondaryMuscles];
-          matchesMuscle = allMuscleIds.some((muscleId) =>
-            currentFilters.selectedMuscles.includes(muscleId)
-          );
-        }
-
-        // Check equipment filter
-        let matchesEquipment = true;
-        if (!currentFilters.showAllEquipment && currentFilters.selectedEquipment.length > 0) {
-          const exEquipment = Array.isArray(exercise.equipment)
-            ? exercise.equipment
-            : exercise.equipment
-              ? [exercise.equipment]
-              : [];
-          matchesEquipment = exEquipment.some((eqId) =>
-            currentFilters.selectedEquipment.includes(eqId)
-          );
-        }
-
-        return (
-          matchesSearch && matchesCategory && matchesDifficulty && matchesMuscle && matchesEquipment
-        );
-      });
-
-      totalItems = filteredExercises.length;
-      totalPages = Math.ceil(totalItems / itemsPerPage);
-
-      if (currentPage > totalPages && totalPages > 0) {
-        currentPage = 1;
-      }
-
-      updatePageView(currentPage);
-    }, 150); // 150ms debounce
+    updatePageView(currentPage);
   }
 
   /**
@@ -641,11 +555,12 @@ export async function renderExercisesView() {
     // Handle Favorites Toggle
     else if (target.closest('#favorites-toggle')) {
       e.stopPropagation();
-      currentFilters.showFavoritesOnly = !currentFilters.showFavoritesOnly;
+      const newValue = !filterStateService.getFilter('showFavoritesOnly');
+      filterStateService.updateFilters({ showFavoritesOnly: newValue }, false);
 
       // Update button styling based on state
       const toggleBtn = main.querySelector('#favorites-toggle');
-      if (currentFilters.showFavoritesOnly) {
+      if (newValue) {
         toggleBtn.classList.add('active');
         toggleBtn.innerHTML = t('exercises.showing_favorites');
       } else {
@@ -679,18 +594,7 @@ export async function renderExercisesView() {
     // Handle Clear Filters button from sheet
     else if (target.closest('#clear-filters-from-sheet')) {
       e.stopPropagation();
-      currentFilters = {
-        searchText: '',
-        selectedCategories: [],
-        selectedDifficulties: [],
-        showAllCategories: true,
-        showAllDifficulties: true,
-        selectedMuscles: [],
-        showAllMuscles: true,
-        selectedEquipment: [],
-        showAllEquipment: true,
-        showFavoritesOnly: false,
-      };
+      filterStateService.resetFilters();
 
       // Reset search input
       if (filterInput) filterInput.value = '';
@@ -713,68 +617,68 @@ export async function renderExercisesView() {
       const filterType = checkbox.getAttribute('data-filter');
       const value = parseInt(checkbox.value);
 
-      // Update filter state based on checkbox type
+      // Update filter state based on checkbox type using the service
+      const filters = filterStateService.getFilters();
+      const updates = {};
+
       switch (filterType) {
         case 'category':
           if (checkbox.checked) {
-            if (!currentFilters.selectedCategories.includes(value)) {
-              currentFilters.selectedCategories.push(value);
+            if (!filters.selectedCategories.includes(value)) {
+              updates.selectedCategories = [...filters.selectedCategories, value];
             }
-            currentFilters.showAllCategories = false;
+            updates.showAllCategories = false;
           } else {
-            currentFilters.selectedCategories = currentFilters.selectedCategories.filter(
-              (id) => id !== value
-            );
-            if (currentFilters.selectedCategories.length === 0) {
-              currentFilters.showAllCategories = true;
+            updates.selectedCategories = filters.selectedCategories.filter((id) => id !== value);
+            if (updates.selectedCategories.length === 0) {
+              updates.showAllCategories = true;
             }
           }
           break;
         case 'muscle':
           if (checkbox.checked) {
-            if (!currentFilters.selectedMuscles.includes(value)) {
-              currentFilters.selectedMuscles.push(value);
+            if (!filters.selectedMuscles.includes(value)) {
+              updates.selectedMuscles = [...filters.selectedMuscles, value];
             }
-            currentFilters.showAllMuscles = false;
+            updates.showAllMuscles = false;
           } else {
-            currentFilters.selectedMuscles = currentFilters.selectedMuscles.filter(
-              (id) => id !== value
-            );
-            if (currentFilters.selectedMuscles.length === 0) {
-              currentFilters.showAllMuscles = true;
+            updates.selectedMuscles = filters.selectedMuscles.filter((id) => id !== value);
+            if (updates.selectedMuscles.length === 0) {
+              updates.showAllMuscles = true;
             }
           }
           break;
         case 'equipment':
           if (checkbox.checked) {
-            if (!currentFilters.selectedEquipment.includes(value)) {
-              currentFilters.selectedEquipment.push(value);
+            if (!filters.selectedEquipment.includes(value)) {
+              updates.selectedEquipment = [...filters.selectedEquipment, value];
             }
-            currentFilters.showAllEquipment = false;
+            updates.showAllEquipment = false;
           } else {
-            currentFilters.selectedEquipment = currentFilters.selectedEquipment.filter(
-              (id) => id !== value
-            );
-            if (currentFilters.selectedEquipment.length === 0) {
-              currentFilters.showAllEquipment = true;
+            updates.selectedEquipment = filters.selectedEquipment.filter((id) => id !== value);
+            if (updates.selectedEquipment.length === 0) {
+              updates.showAllEquipment = true;
             }
           }
           break;
         case 'difficulty':
           if (checkbox.checked) {
-            if (!currentFilters.selectedDifficulties.includes(value)) {
-              currentFilters.selectedDifficulties.push(value);
+            if (!filters.selectedDifficulties.includes(value)) {
+              updates.selectedDifficulties = [...filters.selectedDifficulties, value];
             }
-            currentFilters.showAllDifficulties = false;
+            updates.showAllDifficulties = false;
           } else {
-            currentFilters.selectedDifficulties = currentFilters.selectedDifficulties.filter(
-              (id) => id !== value
-            );
-            if (currentFilters.selectedDifficulties.length === 0) {
-              currentFilters.showAllDifficulties = true;
+            updates.selectedDifficulties = filters.selectedDifficulties.filter((id) => id !== value);
+            if (updates.selectedDifficulties.length === 0) {
+              updates.showAllDifficulties = true;
             }
           }
           break;
+      }
+
+      // Apply updates to the service
+      if (Object.keys(updates).length > 0) {
+        filterStateService.updateFilters(updates, false);
       }
     }
 
@@ -794,8 +698,8 @@ export async function renderExercisesView() {
 
   if (filterInput) {
     const handleFilterInput = (e) => {
-      currentFilters.searchText = e.target.value.toLowerCase().trim();
-      applyFilters();
+      const searchText = e.target.value.toLowerCase().trim();
+      filterStateService.updateFilters({ searchText }, true); // Use debouncing for search
     };
     filterInput.addEventListener('input', handleFilterInput);
     main._handleExercisesViewFilterInput = handleFilterInput;
@@ -833,8 +737,35 @@ export async function renderExercisesView() {
   document.addEventListener('stateChange', updateFavoriteButtons);
   main._handleExercisesViewFavoriteListener = updateFavoriteButtons;
 
+  // Listen for filter changes from the service and update UI
+  const handleFilterChange = (filters) => {
+    // Update filter count badge
+    updateFilterCount();
+    
+    // Apply filters and update view
+    applyFilters();
+  };
+  
+  filterStateService.addListener(handleFilterChange);
+  main._handleFilterChange = handleFilterChange;
+
   // Setup lazy loading for any future images
   setupLazyLoadImages();
+  
+  // Register cleanup for router-exit hook
+  const originalCleanup = main._currentViewCleanup;
+  main._currentViewCleanup = () => {
+    // Call original cleanup if it exists
+    if (originalCleanup) {
+      originalCleanup();
+    }
+    
+    // Remove filter change listener
+    if (main._handleFilterChange) {
+      filterStateService.removeListener(main._handleFilterChange);
+      delete main._handleFilterChange;
+    }
+  };
 }
 
 // Named + default export for maximum flexibility (Pattern 3)

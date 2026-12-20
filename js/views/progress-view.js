@@ -16,7 +16,7 @@ import { formatDuration } from '../utils/formatters.js';
 class SimpleChartRenderer {
   static render(container, chartData) {
     if (chartData.error) {
-      container.innerHTML = `<p class="error-message">${chartData.error}</p>`;
+      container.innerHTML = `<p class="error-message">${escapeHtml(chartData.error)}</p>`;
       return;
     }
 
@@ -168,6 +168,15 @@ class SimpleChartRenderer {
     svgContent += `<text x="${center}" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--text-primary, #333)">${escapeHtml(title)}</text>`;
 
     const total = datasets[0].data.reduce((sum, val) => sum + val, 0);
+    
+    // Guard against division by zero when total is 0
+    if (total === 0) {
+      svgContent += `<text x="${center}" y="${center}" text-anchor="middle" font-size="14" fill="var(--text-secondary)">No data available</text>`;
+      svgContent += `</svg>`;
+      container.innerHTML = svgContent;
+      return;
+    }
+    
     let startAngle = -90;
 
     datasets[0].data.forEach((value, i) => {

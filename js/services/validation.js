@@ -39,6 +39,30 @@ export class ValidationService {
   }
 
   /**
+   * Validate user name for onboarding (allows single characters)
+   * @param {string} value - User name to validate
+   * @returns {{valid: boolean, error: string|null}}
+   */
+  static validateUserName(value) {
+    if (!value || value.trim().length === 0) {
+      return { valid: false, error: t('validation.name_required') };
+    }
+
+    // Allow single character names for user profile
+    if (value.trim().length > EXERCISE_NAME_MAX_LENGTH) {
+      return { valid: false, error: t('validation.name_max', { max: EXERCISE_NAME_MAX_LENGTH }) };
+    }
+
+    // Prevent HTML injection: names are plain text, so angle brackets are
+    // never legitimate (blocks `<script>`, `<img onerror=...>`, etc.)
+    if (/[<>]/.test(value)) {
+      return { valid: false, error: t('validation.invalid_chars') };
+    }
+
+    return { valid: true, error: null };
+  }
+
+  /**
    * Validate exercise description
    * @param {string} value - Description to validate
    * @returns {{valid: boolean, error: string|null}}
@@ -89,7 +113,7 @@ export class ValidationService {
       return { valid: true, error: null };
     }
 
-    // Reject protocol-relative URLs, backslashes, angle brackets and control
+    // M-13: Reject protocol-relative URLs, backslashes, angle brackets and control
     // characters. Query strings, fragments and encoded/literal spaces are
     // valid and handled by URL parsing below.
     if (
@@ -106,7 +130,13 @@ export class ValidationService {
           ? `${window.location.origin}/`
           : 'https://localhost/';
       const parsed = new URL(raw, base);
-      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      
+      // M-13: Accept http, https, and data URLs (for base64 encoded images)
+      if (
+        parsed.protocol === 'http:' || 
+        parsed.protocol === 'https:' ||
+        parsed.protocol === 'data:'
+      ) {
         return { valid: true, error: null };
       }
     } catch (_) {

@@ -331,7 +331,7 @@ function initBodyMetricsForm() {
     const bodyMetrics = [...(user.bodyMetrics || [])];
     const newMetric = {
       index: bodyMetrics.length,
-      date: new Date().toISOString().split('T')[0],
+      date: new Date().toISOString(),
       weight: parseFloat(weightValue),
       bodyFat: bodyFatValue !== '' ? parseFloat(bodyFatValue) : null,
     };

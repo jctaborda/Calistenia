@@ -63,7 +63,6 @@ const APP_SHELL = [
   '/js/services/image-service.js',
   '/js/services/warmup-generator-service.js',
   '/js/services/ai-config-service.js',
-  '/js/services/mediapipe-hands-service.js',
   '/js/services/migration-service.js',
   '/js/services/state-migration-service.js',
   '/js/services/ai-form-service.js',
@@ -682,6 +681,7 @@ self.addEventListener('notificationclick', (event) => {
         targetHash = `#routine-details/routine/${notificationData.routineId}`;
       }
 
+      // M-12: Use scope-relative URL for subpath deployments
       const targetUrl = resolveAppUrl('index.html') + targetHash;
 
       // Open app to appropriate page based on notification type
@@ -689,9 +689,15 @@ self.addEventListener('notificationclick', (event) => {
         const client = clients.find((c) => c.url.includes('index.html')) || clients[0];
         client.focus();
 
-        // Navigate to the appropriate hash
+        // M-12: Navigate to the appropriate hash with error handling
         if (typeof client.navigate === 'function') {
-          client.navigate(targetUrl);
+          try {
+            await client.navigate(targetUrl);
+          } catch (error) {
+            console.error('[SW] Failed to navigate client:', error);
+            // Fallback: post message to client
+            client.postMessage({ type: 'NAVIGATE', hash: targetHash });
+          }
         } else {
           await client.postMessage({ type: 'NAVIGATE', hash: targetHash });
         }

@@ -26,6 +26,57 @@ function getLocale() {
   return localStorage.getItem('locale') || 'en';
 }
 
+// ==================== M-15: Request Deduplication ====================
+// Prevents duplicate fetchLocaleData calls for the same locale
+const fetchPromises = new Map();
+
+/**
+ * Fetch locale data with request deduplication
+ * Prevents multiple simultaneous fetches for the same locale
+ */
+async function fetchLocaleDataDeduped() {
+  const locale = getLocale();
+  const key = `fetch-${locale}`;
+  
+  // Return existing promise if fetch is already in progress
+  if (fetchPromises.has(key)) {
+    logger.log(`[DataCache] Deduplicating fetch for locale: ${locale}`);
+    return fetchPromises.get(key);
+  }
+  
+  // Create new fetch promise
+  const promise = fetchLocaleData()
+    .then(data => {
+      logger.log(`[DataCache] Fetched data for locale: ${locale}`);
+      return data;
+    })
+    .finally(() => {
+      // Clean up promise after completion
+      fetchPromises.delete(key);
+    });
+  
+  fetchPromises.set(key, promise);
+  return promise;
+}
+
+/**
+ * Clear fetch promises for a specific locale (useful on locale change)
+ */
+export function clearFetchPromises(locale) {
+  const targetLocale = locale || getLocale();
+  const key = `fetch-${targetLocale}`;
+  fetchPromises.delete(key);
+  logger.log(`[DataCache] Cleared fetch promises for locale: ${targetLocale}`);
+}
+
+/**
+ * Clear all fetch promises (useful on app reset)
+ */
+export function clearAllFetchPromises() {
+  fetchPromises.clear();
+  logger.log('[DataCache] Cleared all fetch promises');
+}
+
 let cacheInitialized = false;
 let cacheInitializationPromise = null;
 let cachedDataFile = null; // Stores the parsed data.json to distribute to stores
@@ -124,8 +175,12 @@ async function loadCachedOrNetwork() {
   const existingDataVersion = await loadDataVersion();
 
   // Check if we have valid cached data
+  // M-15: Include routines in validity check to ensure complete cache
   const hasValidData =
-    existingExercises.length > 0 && existingCategories.length > 0 && existingDataVersion !== null;
+    existingExercises.length > 0 && 
+    existingCategories.length > 0 && 
+    existingRoutines.length > 0 &&
+    existingDataVersion !== null;
 
   if (hasValidData) {
     // We have cached data, use it immediately for fast load
@@ -140,7 +195,8 @@ async function loadCachedOrNetwork() {
     };
 
     // Try to fetch fresh data in background but don't fail if network is unavailable
-    fetchLocaleData()
+    // M-15: Use deduplicated fetch to avoid duplicate requests
+    fetchLocaleDataDeduped()
       .then((data) => {
         // Preserve user-added exercises (they're in IndexedDB but not in data.json)
         cachedDataFile = {
@@ -161,8 +217,9 @@ async function loadCachedOrNetwork() {
   }
 
   // Step 2: If no cached data, fetch from network (first time or after clear)
+  // M-15: Use deduplicated fetch to avoid duplicate requests
   try {
-    const data = await fetchLocaleData();
+    const data = await fetchLocaleDataDeduped();
     cachedDataFile = await mergeAndPersist(data, existingExercises);
     cacheInitialized = true;
     logger.log('[DataCache] Loaded from network and stored in IndexedDB');
@@ -287,7 +344,8 @@ export async function syncDataCache() {
   return runCacheMutation(async () => {
     try {
       const existingExercises = await exercisesLoad();
-      const data = await fetchLocaleData();
+      // M-15: Use deduplicated fetch to avoid duplicate requests
+      const data = await fetchLocaleDataDeduped();
       if (!isUsableLocaleData(data)) {
         throw new Error('Invalid locale data received');
       }
@@ -405,7 +463,8 @@ export async function reloadCacheForLocale() {
       // Preserve existing user-added exercises before replacing reference data
       const existingExercises = await exercisesLoad();
 
-      const data = await fetchLocaleData();
+      // M-15: Use deduplicated fetch to avoid duplicate requests
+      const data = await fetchLocaleDataDeduped();
       if (!isUsableLocaleData(data)) {
         throw new Error('Invalid locale data received');
       }

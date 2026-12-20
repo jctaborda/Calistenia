@@ -48,6 +48,7 @@ import { registerGlobalErrorHandlers } from './services/error-boundary-service.j
 import { voiceCuesService } from './services/voice-cues-service.js';
 import { routineSchedulingService } from './services/routine-scheduling-service.js';
 import { invalidateAIConfigCache } from './services/ai-config-service.js';
+import { clearToasts } from './services/toast-service.js';
 
 // ==================== Root-Level Error Boundary ====================
 // Top-level catch-all for any unhandled errors before/during routing
@@ -385,6 +386,9 @@ function resolveRoute(hash) {
 }
 
 async function router() {
+  // M-14: Clear toasts on route change to prevent stale notifications
+  clearToasts();
+
   // Cleanup any existing view listeners before rendering new view (prevents memory leaks)
   const main = document.getElementById('app');
   if (main) {

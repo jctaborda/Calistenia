@@ -176,6 +176,8 @@ export function renderActiveWorkoutView() {
   main._currentViewCleanup = () => {
     workoutTimerService.cleanup();
     cleanupAI();
+    // M-08: Clean up workout modals service listeners
+    workoutModalsService.cleanup();
     if (main._handleActiveWorkoutStateChange) {
       document.removeEventListener('stateChange', main._handleActiveWorkoutStateChange);
       delete main._handleActiveWorkoutStateChange;

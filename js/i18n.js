@@ -421,6 +421,18 @@ const translations = {
     'toast.module_deleted': 'Module deleted.',
     'toast.exercise_favorite': 'Exercise toggled favorite',
 
+    // Undo Service
+    'undo_service.exercise': 'Exercise',
+    'undo_service.module': 'Module',
+    'undo_service.routine': 'Routine',
+    'undo_service.body_metric': 'Body Metric',
+    'undo_service.workout': 'Workout',
+    'undo_service.item': 'Item',
+    'undo_service.deleted': 'deleted',
+    'undo_service.undo': 'Undo',
+    'undo_service.restore_failed': 'Restore failed - item may already exist',
+    'undo_service.restore_error': 'Failed to restore item',
+
     // Common / shared
     'common.loading': 'Loading...',
     'common.cancel': 'Cancel',
@@ -1478,6 +1490,18 @@ const translations = {
     'toast.module_saved': '¡Módulo guardado!',
     'toast.module_deleted': 'Módulo eliminado.',
     'toast.exercise_favorite': 'Favorito alternado',
+
+    // Undo Service
+    'undo_service.exercise': 'Ejercicio',
+    'undo_service.module': 'Módulo',
+    'undo_service.routine': 'Rutina',
+    'undo_service.body_metric': 'Métrica Corporal',
+    'undo_service.workout': 'Entrenamiento',
+    'undo_service.item': 'Elemento',
+    'undo_service.deleted': 'eliminado',
+    'undo_service.undo': 'Deshacer',
+    'undo_service.restore_failed': 'Restauración fallida - el elemento puede existir ya',
+    'undo_service.restore_error': 'Error al restaurar el elemento',
 
     // Common / shared
     'common.loading': 'Cargando...',
