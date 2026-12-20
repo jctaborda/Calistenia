@@ -29,10 +29,28 @@ export async function renderBuilderView() {
   let activeSection = 'exercises';
   let createNewRoutine = false;
 
+  // Handle module editing redirect OUTSIDE of render
+  // Note: Module editing is deprecated - redirect to module admin view
+  if (
+    editingModule &&
+    editingModule.module &&
+    Array.isArray(editingModule.module.exercises)
+  ) {
+    console.warn('[BuilderView] Module editing is deprecated. Redirecting to module admin view.');
+    // Clear the editing state before redirecting
+    updateState({ editingModule: null });
+    // Use setTimeout to avoid hash change during render
+    setTimeout(() => {
+      window.location.hash = `#module-admin/${editingModule.id}`;
+    }, 0);
+    return;
+  }
+
   if (state.createNewRoutine) {
     createNewRoutine = true;
     isEditingRoutine = false;
     editingRoutine = null;
+    // Clear the flag immediately to prevent stale state
     updateState({ createNewRoutine: false });
   }
 
@@ -67,14 +85,6 @@ export async function renderBuilderView() {
         name: exercise ? exercise.name : t('builder.unknown_exercise'),
       };
     });
-  } else if (
-    editingModule &&
-    editingModule.module &&
-    Array.isArray(editingModule.module.exercises)
-  ) {
-    console.warn('[BuilderView] Module editing is deprecated. Redirecting to module admin view.');
-    window.location.hash = `#module-admin/${editingModule.id}`;
-    return;
   }
 
   function getActiveList() {
@@ -753,6 +763,19 @@ export async function renderBuilderView() {
 
   // Clean up view-local listeners on navigation away (router invokes this before re-render)
   main._currentViewCleanup = () => {
+    // Check for unsaved changes before cleanup
+    if (editSessionService.hasActiveSession() && editSessionService.hasUnsavedChanges()) {
+      const confirmed = confirm(
+        t('builder.unsaved_changes_confirm') || 'You have unsaved changes. Are you sure you want to leave?'
+      );
+      if (!confirmed) {
+        // Prevent cleanup if user wants to stay
+        return;
+      }
+      // Cancel the session if user confirms
+      editSessionService.cancelSession();
+    }
+
     const currentForm = document.getElementById('builder-form');
     if (currentForm && main._handleBuilderSubmit) {
       currentForm.removeEventListener('submit', main._handleBuilderSubmit);
@@ -770,7 +793,27 @@ export async function renderBuilderView() {
     delete main._handleBuilderSubmit;
     delete main._handleBuilderFilterInput;
     delete main._handleBuilderCheckboxChange;
+    
+    // Clean up beforeunload handler
+    if (main._handleBeforeUnload) {
+      window.removeEventListener('beforeunload', main._handleBeforeUnload);
+      delete main._handleBeforeUnload;
+    }
   };
+
+  // Add beforeunload handler to warn about unsaved changes
+  const handleBeforeUnload = (e) => {
+    if (editSessionService.hasActiveSession() && editSessionService.hasUnsavedChanges()) {
+      e.preventDefault();
+      e.returnValue = t('builder.unsaved_changes_confirm') || 'You have unsaved changes. Are you sure you want to leave?';
+      return e.returnValue;
+    }
+  };
+
+  window.addEventListener('beforeunload', handleBeforeUnload);
+
+  // Store reference for cleanup
+  main._handleBeforeUnload = handleBeforeUnload;
 }
 
 export default { render: renderBuilderView };

@@ -198,19 +198,15 @@ export async function renderRoutineDetailsView(type, id) {
   const editBtn = main.querySelector('#edit-routine-btn');
   if (editBtn) {
     const handler = () => {
+      // Preserve all routine fields using spread operator
       updateState({
         editingRoutine: {
           type,
           id,
           routine: {
-            name: routine.name,
-            exercises: routine.exercises,
+            ...routine, // Preserve all fields
             warmup: routine.warmup || [],
             cooldown: routine.cooldown || [],
-            description: routine.description || '',
-            category: routine.category || '',
-            difficulty: routine.difficulty || '',
-            duration: routine.duration || 30,
           },
         },
       });

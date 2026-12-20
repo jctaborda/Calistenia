@@ -578,6 +578,7 @@ const translations = {
     'builder.routine_updated': 'Routine updated and saved successfully!',
     'builder.routine_update_error': 'Error updating routine: ',
     'builder.save_error': 'Error saving module: ',
+    'builder.unsaved_changes_confirm': 'You have unsaved changes. Are you sure you want to leave?',
 
     // Export/Import
     'export_import.header': 'Export & Import',

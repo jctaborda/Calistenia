@@ -52,31 +52,33 @@ export async function renderProfileView() {
   ${
   bodyMetrics.length > 0
     ? `
-  <table class="metrics-table">
-  <thead>
-  <tr>
-  <th>${t('profile.metrics_date')}</th>
-  <th>${t('profile.metrics_weight')}</th>
-  <th>${t('profile.metrics_body_fat')}</th>
-  <th>${t('profile.metrics_action')}</th>
-  </tr>
-  </thead>
-  <tbody>
-  ${bodyMetrics
-    .map(
-      (metric) => `
-  <tr>
-  <td>${formatDate(metric.date)}</td>
-  <td>${metric.weight}</td>
-  <td>${metric.bodyFat || '-'}</td>
-  <td><button class="btn btn-danger btn-sm" data-delete-metric data-index="${metric.index}" aria-label="Delete metric">${t('profile.metrics_delete')}</button></td>
-  </tr>
-  `,
-    )
+    <table class="metrics-table">
+    <thead>
+    <tr>
+    <th>${t('profile.metrics_date')}</th>
+    <th>${t('profile.metrics_weight')}</th>
+    <th>${t('profile.metrics_body_fat')}</th>
+    <th>${t('profile.metrics_action')}</th>
+    </tr>
+    </thead>
+    <tbody>
+    ${bodyMetrics
+    .map((metric, idx) => {
+    // Use metric.index if available, otherwise use array index
+    const metricIndex = typeof metric.index === 'number' ? metric.index : idx;
+    return `
+    <tr>
+    <td>${formatDate(metric.date)}</td>
+    <td>${metric.weight}</td>
+    <td>${metric.bodyFat || '-'}</td>
+    <td><button class="btn btn-danger btn-sm" data-delete-metric data-index="${metricIndex}" aria-label="Delete metric">${t('profile.metrics_delete')}</button></td>
+    </tr>
+    `;
+    })
     .join('')}
-  </tbody>
-  </table>
-  `
+    </tbody>
+    </table>
+    `
     : `<p class="metrics-empty">${t('profile.no_metrics')}</p>`
 }
   
@@ -237,8 +239,8 @@ async function initProfileStorageStats() {
       const result = await clearUserData();
       const total = result.deleted.workouts + result.deleted.routines + result.deleted.modules;
       show(t('profile.clear_success', { count: total }), 'success');
-      // clearUserData resets the relevant state; re-render in place instead of
-      // forcing a full page reload.
+      // Re-render profile view to show updated state
+      // Note: clearUserData already updates the state, so we just need to re-render
       await renderProfileView();
     } catch (error) {
       console.error('Failed to clear database:', error);
@@ -259,29 +261,37 @@ async function loadStorageStats() {
     const stats = await getDatabaseSize();
     const { storageEstimate, totalItems, storeCount } = stats;
 
-    if (storageEstimate) {
+    // Validate storageEstimate object before using
+    if (storageEstimate && typeof storageEstimate === 'object') {
       const { quota, usage, usagePercent } = storageEstimate;
+      
+      // Validate that quota and usage are numbers
+      if (typeof quota !== 'number' || typeof usage !== 'number') {
+        throw new Error('Invalid storage estimate format');
+      }
+      
       const usageMB = (usage / (1024 * 1024)).toFixed(2);
       const quotaMB = (quota / (1024 * 1024)).toFixed(2);
+      const percent = typeof usagePercent === 'number' ? usagePercent : Math.round((usage / quota) * 100);
 
       let quotaBar = '';
       // Use CSS variables instead of hardcoded colors
-      if (usagePercent >= 90) {
+      if (percent >= 90) {
         quotaBar = '<div class="quota-bar quota-bar-danger">';
-      } else if (usagePercent >= 70) {
+      } else if (percent >= 70) {
         quotaBar = '<div class="quota-bar quota-bar-warning">';
       } else {
         quotaBar = '<div class="quota-bar quota-bar-success">';
       }
-      quotaBar += `<div class="quota-bar-fill" style="width: ${Math.min(usagePercent, 100)}%;"></div></div>`;
+      quotaBar += `<div class="quota-bar-fill" style="width: ${Math.min(percent, 100)}%;"></div></div>`;
 
       statsContainer.innerHTML = `
-        <p><strong>${t('profile.storage_used')}</strong> ${usageMB} MB / ${quotaMB} MB (${usagePercent}% full)</p>
+        <p><strong>${t('profile.storage_used')}</strong> ${usageMB} MB / ${quotaMB} MB (${percent}% full)</p>
         ${quotaBar}
         <p><strong>${t('profile.data_items', { count: totalItems, stores: storeCount })}</strong></p>
         <p class="storage-status-text">
-          ${usagePercent >= 90 ? `<strong class="storage-critical">${t('profile.storage_nearly_full')}</strong>` : ''}
-          ${usagePercent >= 70 && usagePercent < 90 ? `<span class="storage-warning">${t('profile.storage_getting_full')}</span>` : ''}
+          ${percent >= 90 ? `<strong class="storage-critical">${t('profile.storage_nearly_full')}</strong>` : ''}
+          ${percent >= 70 && percent < 90 ? `<span class="storage-warning">${t('profile.storage_getting_full')}</span>` : ''}
         </p>
       `;
     } else {
@@ -331,7 +341,7 @@ function initBodyMetricsForm() {
     const bodyMetrics = [...(user.bodyMetrics || [])];
     const newMetric = {
       index: bodyMetrics.length,
-      date: new Date().toISOString(),
+      date: new Date().toISOString(), // Keep ISO format for consistency
       weight: parseFloat(weightValue),
       bodyFat: bodyFatValue !== '' ? parseFloat(bodyFatValue) : null,
     };
@@ -359,9 +369,14 @@ function initBodyMetricsForm() {
 function renderWeightPerformanceChart(bodyMetrics, history, container) {
   if (!container) return;
 
-  // Sort both arrays by date
-  const sortedMetrics = [...bodyMetrics].sort((a, b) => new Date(a.date) - new Date(b.date));
-  const sortedHistory = [...history].sort((a, b) => new Date(a.date) - new Date(b.date));
+  // Sort both arrays by date, handling missing/invalid dates
+  const sortedMetrics = [...bodyMetrics]
+    .filter((m) => m && m.date) // Filter out metrics without dates
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+  
+  const sortedHistory = [...history]
+    .filter((w) => w && w.date) // Filter out workouts without dates
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
 
   // Create chart data points
   const chartData = sortedMetrics.map((metric) => {
@@ -373,16 +388,25 @@ function renderWeightPerformanceChart(bodyMetrics, history, container) {
       return diffInDays <= 1; // Within 1 day
     });
 
+    // Safely calculate total reps, handling missing completedExercises
+    let totalReps = 0;
+    if (closestWorkout && closestWorkout.completedExercises && Array.isArray(closestWorkout.completedExercises)) {
+      totalReps = closestWorkout.completedExercises.reduce(
+        (sum, ex) => {
+          if (ex && Array.isArray(ex.actualReps)) {
+            return sum + ex.actualReps.reduce((s, r) => s + (typeof r === 'number' ? r : 0), 0);
+          }
+          return sum;
+        },
+        0
+      );
+    }
+
     return {
       date: metric.date,
-      weight: metric.weight,
+      weight: typeof metric.weight === 'number' ? metric.weight : 0,
       workoutCount: closestWorkout ? 1 : 0,
-      totalReps: closestWorkout
-        ? closestWorkout.completedExercises?.reduce(
-          (sum, ex) => sum + (ex.actualReps?.reduce((s, r) => s + r, 0) || 0),
-          0,
-        ) || 0
-        : 0,
+      totalReps: totalReps,
     };
   });
 
