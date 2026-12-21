@@ -25,6 +25,11 @@ let handlers = [];
  * @param {HTMLElement} mainElement - The main #app container element
  */
 export function initializeEventDelegation(mainElement) {
+  // M-35: idempotency guard — never stack a second set of delegated listeners
+  if (handlers.length > 0) {
+    cleanupEventDelegation();
+  }
+
   const navHandler = handleNavigationClick;
   const routineHandler = handleRoutinesClick;
   const exerciseHandler = handleExerciseClick;
@@ -86,12 +91,24 @@ async function handleHeaderClicks(e) {
     e.preventDefault();
     const i18n = await import('../i18n.js');
     const themeUtils = await import('../utils/theme.js');
-    
-    // Use applyTheme to keep data-theme and localStorage in sync
+
+    // H-08: single source of truth is state.settings.appearance.theme.
+    // Resolve the current preference, toggle it, apply, and persist to state.
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
     const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
     themeUtils.applyTheme(newTheme);
-    
+
+    const state = getState();
+    updateState({
+      settings: {
+        ...(state.settings || {}),
+        appearance: {
+          ...(state.settings?.appearance || {}),
+          theme: newTheme,
+        },
+      },
+    });
+
     const icon = themeToggle.querySelector('.icon');
     if (icon) {
       icon.textContent = newTheme === 'dark' ? i18n.t('theme.light') : i18n.t('theme.dark');
@@ -123,7 +140,8 @@ function handleRoutinesClick(e) {
   if (startBtn) {
     e.preventDefault();
     const routineIndex = startBtn.dataset.routineIndex ?? startBtn.dataset.programIndex;
-    const programIndex = parseInt(routineIndex);
+    const programIndex = Number.parseInt(routineIndex, 10);
+    if (!Number.isFinite(programIndex)) return;
     handleStartRoutinesFromHome(programIndex);
     return;
   }
@@ -299,7 +317,8 @@ function handleProfileClick(e) {
   const deleteMetricBtn = e.target.closest('[data-delete-metric]');
   if (deleteMetricBtn) {
     e.preventDefault();
-    const index = parseInt(deleteMetricBtn.dataset.index);
+    const index = Number.parseInt(deleteMetricBtn.dataset.index, 10);
+    if (!Number.isFinite(index)) return;
     handleDeleteMetric(index);
     return;
   }
@@ -308,7 +327,8 @@ function handleProfileClick(e) {
   const deleteHistoryBtn = e.target.closest('[data-delete-workout]');
   if (deleteHistoryBtn) {
     e.preventDefault();
-    const index = parseInt(deleteHistoryBtn.dataset.index);
+    const index = Number.parseInt(deleteHistoryBtn.dataset.index, 10);
+    if (!Number.isFinite(index)) return;
     handleDeleteWorkoutHistory(index);
     return;
   }
@@ -317,7 +337,8 @@ function handleProfileClick(e) {
   const workoutItem = e.target.closest('[data-workout-item]');
   if (workoutItem) {
     e.preventDefault();
-    const index = parseInt(workoutItem.dataset.index);
+    const index = Number.parseInt(workoutItem.dataset.index, 10);
+    if (!Number.isFinite(index)) return;
     window.location.hash = `#workout-detail/${index}`;
     return;
   }
@@ -334,11 +355,11 @@ function handleModuleClick() {}
  * Handle workout summary clicks
  */
 function handleWorkoutClick(e) {
-  // Share workout button
+  // Share workout button (M-35: honor optional data-workout-id/index)
   const shareBtn = e.target.closest('[data-share-workout]');
   if (shareBtn) {
     e.preventDefault();
-    handleShareWorkout();
+    handleShareWorkout(shareBtn);
     return;
   }
 }
@@ -467,10 +488,24 @@ function handleDeleteWorkoutHistory(index) {
   });
 }
 
-function handleShareWorkout() {
+function handleShareWorkout(shareBtn = null) {
   const state = getState();
   const history = state.history || [];
-  const lastWorkout = history.length > 0 ? history[history.length - 1] : null;
+  let lastWorkout = history.length > 0 ? history[history.length - 1] : null;
+
+  if (shareBtn) {
+    const idx = Number.parseInt(
+      shareBtn.dataset.workoutIndex ?? shareBtn.dataset.index ?? '',
+      10
+    );
+    if (Number.isFinite(idx) && history[idx]) {
+      lastWorkout = history[idx];
+    } else if (shareBtn.dataset.workoutId) {
+      lastWorkout =
+        history.find((w) => w && String(w.id) === String(shareBtn.dataset.workoutId)) ||
+        lastWorkout;
+    }
+  }
 
   if (!lastWorkout) {
     show(t('summary.no_workout_to_share'), 'info');

@@ -10,6 +10,7 @@ export class AIFeedbackOverlay {
     this.overlayCanvas = null;
     this.overlayCtx = null;
     this.animationId = null;
+    this.initTimer = null;
     this.videoElement = null; // Store video element reference
 
     // Data callbacks
@@ -77,8 +78,10 @@ export class AIFeedbackOverlay {
     this.resizeHandler = () => this.resize();
     window.addEventListener('resize', this.resizeHandler);
 
-    setTimeout(() => {
-      if (this.canvas.width === 0 || this.canvas.height === 0) {
+    if (this.initTimer) clearTimeout(this.initTimer);
+    this.initTimer = setTimeout(() => {
+      this.initTimer = null;
+      if (this.canvas && (this.canvas.width === 0 || this.canvas.height === 0)) {
         this.resize();
       }
     }, 100);

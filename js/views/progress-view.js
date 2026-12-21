@@ -221,6 +221,9 @@ export async function renderProgressView() {
   const state = getState();
   const { user } = state;
 
+  // M-03: Capture route token before async operations to prevent stale renders
+  const renderToken = ++window._progressViewRenderToken || (window._progressViewRenderToken = 1);
+
   // Clean up previous event listeners
   if (main.dataset.progressViewListener === 'true') {
     if (main._handleTabClick) {
@@ -244,6 +247,11 @@ export async function renderProgressView() {
   const streakData = await progressTrackingService.getStreakData();
   const scheduleStats = await routineSchedulingService.getStatistics();
   const durationTrends = await progressTrackingService.getWorkoutDurationTrends(8);
+
+  // M-03: Check if route changed during async operations
+  if (renderToken !== window._progressViewRenderToken) {
+    return; // User navigated away, discard stale render
+  }
 
   main.innerHTML =
     renderHeader() +

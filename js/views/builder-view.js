@@ -149,7 +149,7 @@ export async function renderBuilderView() {
             id="routine-name" 
             class="filter-input routine-name-input" 
             placeholder="${t('builder.enter_name')}" 
-            value="${isEditingRoutine ? editingRoutine.routine.name : createNewRoutine ? '' : editingModuleName}"
+            value="${escapeHtml(isEditingRoutine ? editingRoutine.routine.name : createNewRoutine ? '' : editingModuleName)}"
             required
           >
         </div>
@@ -169,7 +169,7 @@ export async function renderBuilderView() {
               maxlength="2000" 
               placeholder="${t('builder.description_placeholder')}"
               class="textarea-accent min-h-80"
-            >${isEditingRoutine && editingRoutine.routine?.description ? editingRoutine.routine.description : ''}</textarea>
+            >${escapeHtml(isEditingRoutine && editingRoutine.routine?.description ? editingRoutine.routine.description : '')}</textarea>
           </div>
           
           <div class="form-group">
@@ -179,8 +179,8 @@ export async function renderBuilderView() {
               ${categories
                 .map(
                   (cat) => `
-                <option value="${cat.id}" ${isEditingRoutine && String(editingRoutine.routine?.category) === String(cat.id) ? 'selected' : ''}>
-                  ${cat.name}
+                <option value="${escapeHtml(cat.id)}" ${isEditingRoutine && String(editingRoutine.routine?.category) === String(cat.id) ? 'selected' : ''}>
+                  ${escapeHtml(cat.name)}
                 </option>
               `
                 )
@@ -195,8 +195,8 @@ export async function renderBuilderView() {
               ${difficulties
                 .map(
                   (diff) => `
-                <option value="${diff.label}" ${isEditingRoutine && String(editingRoutine.routine?.difficulty).toLowerCase() === String(diff.label).toLowerCase() ? 'selected' : ''}>
-                  ${diff.label}
+                <option value="${escapeHtml(diff.label)}" ${isEditingRoutine && String(editingRoutine.routine?.difficulty).toLowerCase() === String(diff.label).toLowerCase() ? 'selected' : ''}>
+                  ${escapeHtml(diff.label)}
                 </option>
               `
                 )
@@ -232,7 +232,7 @@ export async function renderBuilderView() {
               maxlength="2000" 
               placeholder="${t('builder.description_placeholder')}"
               class="textarea-accent min-h-80"
-            >${editingModule?.module?.description || ''}</textarea>
+            >${escapeHtml(editingModule?.module?.description || '')}</textarea>
           </div>
           
           <div class="form-group">
@@ -242,8 +242,8 @@ export async function renderBuilderView() {
               ${categories
                 .map(
                   (cat) => `
-                <option value="${cat.id}" ${!isEditingRoutine && !createNewRoutine && String(editingModule?.module?.category) === String(cat.id) ? 'selected' : ''}>
-                  ${cat.name}
+                <option value="${escapeHtml(cat.id)}" ${!isEditingRoutine && !createNewRoutine && String(editingModule?.module?.category) === String(cat.id) ? 'selected' : ''}>
+                  ${escapeHtml(cat.name)}
                 </option>
               `
                 )
@@ -258,8 +258,8 @@ export async function renderBuilderView() {
               ${difficulties
                 .map(
                   (diff) => `
-                <option value="${diff.label}" ${!isEditingRoutine && !createNewRoutine && editingModule?.module?.difficulty === diff.label.toLowerCase() ? 'selected' : ''}>
-                  ${diff.label}
+                <option value="${escapeHtml(diff.label)}" ${!isEditingRoutine && !createNewRoutine && editingModule?.module?.difficulty === diff.label.toLowerCase() ? 'selected' : ''}>
+                  ${escapeHtml(diff.label)}
                 </option>
               `
                 )
@@ -336,7 +336,7 @@ export async function renderBuilderView() {
                       return `
                 <li data-exercise-name="${escapeHtml(e.name.toLowerCase())}">
                   <label>
-                    <input type="checkbox" data-exercise-id="${e.id}" data-exercise-name="${escapeHtml(e.name)}" ${isSelected ? 'checked' : ''}>
+                    <input type="checkbox" data-exercise-id="${escapeHtml(e.id)}" data-exercise-name="${escapeHtml(e.name)}" ${isSelected ? 'checked' : ''}>
                     <span>${escapeHtml(e.name)}</span>
                   </label>
                 </li>
@@ -794,6 +794,9 @@ export async function renderBuilderView() {
     delete main._handleBuilderFilterInput;
     delete main._handleBuilderCheckboxChange;
     
+    // Remove any builder remove-confirmation modal appended to body (H-05)
+    document.querySelectorAll('body > .modal').forEach((modalEl) => modalEl.remove());
+
     // Clean up beforeunload handler
     if (main._handleBeforeUnload) {
       window.removeEventListener('beforeunload', main._handleBeforeUnload);

@@ -86,13 +86,16 @@ export async function renderSkillsTreeView() {
         // Fix #7: Per-module progress for this exercise
         const associatedModules = exerciseToModules[ex.id] || [];
         const moduleProgress = associatedModules.map((mod) => {
-          const modExercises = moduleExerciseMap[mod.id].exerciseIds;
+          const modExercises = moduleExerciseMap[mod.id]?.exerciseIds || new Set();
           const completedCount = [...modExercises].filter((eId) =>
             isExerciseCompleted(eId, history)
           ).length;
           return {
             moduleId: mod.id,
-            progress: Math.round((completedCount / modExercises.size) * 100),
+            progress:
+              modExercises.size > 0
+                ? Math.round((completedCount / modExercises.size) * 100)
+                : 0,
           };
         });
 
@@ -130,7 +133,9 @@ export async function renderSkillsTreeView() {
   function getNodeProgress(node) {
     if (node.prerequisites && node.prerequisites.length > 0) {
       for (const prereqId of node.prerequisites) {
-        const prereqNode = exercisesData.nodes.find((n) => n.exerciseId === prereqId);
+        const prereqNode = exercisesData.nodes.find(
+          (n) => String(n.exerciseId) === String(prereqId)
+        );
         if (!prereqNode) continue;
         if (prereqNode.exerciseId && !isExerciseCompleted(prereqNode.exerciseId, history)) {
           return 0;
@@ -148,10 +153,14 @@ export async function renderSkillsTreeView() {
     modulesData.forEach((mod) => {
       const exerciseIds = mod.exercises || [];
       for (const exId of exerciseIds) {
-        const node = exercisesData.nodes.find((n) => n.exerciseId === exId);
+        const node = exercisesData.nodes.find(
+          (n) => String(n.exerciseId) === String(exId)
+        );
         if (!node) continue;
         const prereqsDone = node.prerequisites.every((prereqId) => {
-          const prereqNode = exercisesData.nodes.find((n) => n.exerciseId === prereqId);
+          const prereqNode = exercisesData.nodes.find(
+          (n) => String(n.exerciseId) === String(prereqId)
+        );
           return !prereqNode || isExerciseCompleted(prereqNode.exerciseId, history);
         });
         if (prereqsDone && !isExerciseCompleted(exId, history)) {
@@ -568,7 +577,7 @@ export async function renderSkillsTreeView() {
         <input type="text" id="tree-search" placeholder="${t('exercises.search') || 'Search exercises...'}" class="tree-filter-control">
         <select id="tree-category-filter" class="tree-filter-select">
           <option value="">${t('skills_tree.all_categories') || 'All Categories'}</option>
-          ${allCategories.map((cat) => `<option value="${cat}">${cat}</option>`).join('')}
+          ${allCategories.map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('')}
         </select>
         <select id="tree-difficulty-filter" class="tree-filter-select">
           <option value="">${t('skills_tree.all_difficulties') || 'All Difficulties'}</option>
@@ -851,8 +860,46 @@ export async function renderSkillsTreeView() {
   // Store cleanup function
   main._handlePanZoomCleanup = cleanupPanZoom;
 
+  const cleanupSkillsTreeView = () => {
+    if (main._handlePanZoomCleanup) {
+      main._handlePanZoomCleanup();
+      delete main._handlePanZoomCleanup;
+    }
+    if (main._handleSkillsTreeKeydown) {
+      document.removeEventListener('keydown', main._handleSkillsTreeKeydown);
+    }
+    const treeSvg = document.getElementById('skills-tree-svg');
+    if (treeSvg && main._handleSkillsTreeSvgClick) {
+      treeSvg.removeEventListener('click', main._handleSkillsTreeSvgClick);
+    }
+    const currentSearch = document.getElementById('tree-search');
+    const currentCategory = document.getElementById('tree-category-filter');
+    const currentDifficulty = document.getElementById('tree-difficulty-filter');
+    const currentReset = document.getElementById('tree-reset-filters');
+    if (currentSearch && main._handleTreeSearchInput) {
+      currentSearch.removeEventListener('input', main._handleTreeSearchInput);
+    }
+    if (currentCategory && main._handleTreeCategoryChange) {
+      currentCategory.removeEventListener('change', main._handleTreeCategoryChange);
+    }
+    if (currentDifficulty && main._handleTreeDifficultyChange) {
+      currentDifficulty.removeEventListener('change', main._handleTreeDifficultyChange);
+    }
+    if (currentReset && main._handleTreeResetClick) {
+      currentReset.removeEventListener('click', main._handleTreeResetClick);
+    }
+    delete main.dataset.skillsTreeViewListener;
+    delete main._handleSkillsTreeKeydown;
+    delete main._handleSkillsTreeSvgClick;
+    delete main._handleTreeSearchInput;
+    delete main._handleTreeCategoryChange;
+    delete main._handleTreeDifficultyChange;
+    delete main._handleTreeResetClick;
+  };
+
   // Mark that listeners have been added
   main.dataset.skillsTreeViewListener = 'true';
+  main._currentViewCleanup = cleanupSkillsTreeView;
 }
 
 // Export for router usage

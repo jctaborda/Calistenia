@@ -76,11 +76,12 @@ export function createExerciseCard(exercise, categories, difficulties = []) {
 
   card.className = `exercise-card ${difficultyClass}`;
   card.setAttribute('data-id', exercise.id);
-  card.setAttribute('data-exercise-name', exercise.name.toLowerCase());
+  const safeName = String(exercise.name || '');
+  card.setAttribute('data-exercise-name', safeName.toLowerCase());
 
   const nameEl = document.createElement('h3');
   nameEl.className = 'exercise-card-name';
-  nameEl.textContent = exercise.name;
+  nameEl.textContent = safeName;
 
   const descEl = document.createElement('p');
   descEl.className = 'exercise-card-description';
@@ -93,7 +94,7 @@ export function createExerciseCard(exercise, categories, difficulties = []) {
   // Category tags
   if (exercise.categories && exercise.categories.length > 0) {
     for (const catId of exercise.categories) {
-      const category = categories.find((c) => c.id === catId);
+      const category = categories.find((c) => String(c.id) === String(catId));
       if (category) {
         const tag = document.createElement('span');
         tag.className = 'tag';
@@ -109,7 +110,7 @@ export function createExerciseCard(exercise, categories, difficulties = []) {
     : [exercise.difficulty];
 
   for (const diffId of difficultyIds) {
-    const difficulty = difficulties.find((d) => d.id === diffId);
+    const difficulty = difficulties.find((d) => String(d.id) === String(diffId));
     const diffLabel = difficulty ? difficulty.label : `Difficulty ${diffId}`;
     const diffTag = document.createElement('span');
     diffTag.className = 'tag difficulty-tag';
@@ -122,7 +123,7 @@ export function createExerciseCard(exercise, categories, difficulties = []) {
   favoriteBtn.className = `btn exercise-card-favorite ${isFavorite ? 'favorited' : ''}`;
   favoriteBtn.textContent = isFavorite ? '★' : '☆';
   favoriteBtn.setAttribute('data-exercise-id', exercise.id);
-  favoriteBtn.setAttribute('aria-label', 'Toggle favorite');
+  favoriteBtn.setAttribute('aria-label', getState().settings?.language === 'es' ? 'Alternar favorito' : 'Toggle favorite');
 
   // Controls
   // Controls

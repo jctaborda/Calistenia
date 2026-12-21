@@ -34,23 +34,82 @@ export class ProgressTrackingService {
   }
 
   /**
-   * Extract max weight and total reps from actualRepsWithWeight array
-   * @param {Array} actualRepsWithWeight - Array of {reps, weight} per set
-   * @returns {Object} { maxWeight, totalReps, totalSets }
+   * Normalize an exercise entry's sets into a consistent array of
+   * { reps, weight } objects. Supports both actualRepsWithWeight and the
+   * legacy actualReps numeric array.
+   * @param {Object} exerciseEntry
+   * @returns {Array<{reps:number, weight:number}>}
    */
-  _extractSetData(actualRepsWithWeight) {
-    if (!Array.isArray(actualRepsWithWeight) || actualRepsWithWeight.length === 0) {
-      return { maxWeight: 0, totalReps: 0, totalSets: 0 };
+  _normalizeSets(exerciseEntry) {
+    if (!exerciseEntry || typeof exerciseEntry !== 'object') return [];
+    if (Array.isArray(exerciseEntry.actualRepsWithWeight) && exerciseEntry.actualRepsWithWeight.length > 0) {
+      return exerciseEntry.actualRepsWithWeight.map((set) => {
+        if (set && typeof set === 'object') {
+          return { reps: Number(set.reps) || 0, weight: Number(set.weight) || 0 };
+        }
+        return { reps: Number(set) || 0, weight: 0 };
+      });
     }
+    if (Array.isArray(exerciseEntry.actualReps) && exerciseEntry.actualReps.length > 0) {
+      return exerciseEntry.actualReps.map((reps) => ({ reps: Number(reps) || 0, weight: 0 }));
+    }
+    return [];
+  }
+
+  /**
+   * Extract max weight, total reps, and best single set from a set array
+   * @param {Array} actualRepsWithWeight - Array of {reps, weight} per set
+   * @param {Array} actualReps - Optional legacy numeric reps array
+   * @returns {Object} { maxWeight, totalReps, totalSets, bestSetReps, bestSetWeight, best1RM }
+   */
+  _extractSetData(actualRepsWithWeight, actualReps) {
+    const sets = this._normalizeSets({ actualRepsWithWeight, actualReps });
+    if (sets.length === 0) {
+      return {
+        maxWeight: 0,
+        totalReps: 0,
+        totalSets: 0,
+        bestSetReps: 0,
+        bestSetWeight: 0,
+        best1RM: 0,
+      };
+    }
+
     let maxWeight = 0;
     let totalReps = 0;
-    actualRepsWithWeight.forEach((set) => {
-      const weight = typeof set === 'object' ? set.weight || 0 : 0;
-      const reps = typeof set === 'object' ? set.reps || 0 : set || 0;
+    let bestSetReps = 0;
+    let bestSetWeight = 0;
+    let best1RM = 0;
+
+    sets.forEach(({ reps, weight }) => {
       if (weight > maxWeight) maxWeight = weight;
       totalReps += reps;
+      const estimated = weight > 0 ? this.calculate1RM(weight, reps) : null;
+      if (estimated && estimated > best1RM) {
+        best1RM = estimated;
+        bestSetReps = reps;
+        bestSetWeight = weight;
+      }
     });
-    return { maxWeight, totalReps, totalSets: actualRepsWithWeight.length };
+
+    // For bodyweight work (no weighted set), track the best single-set reps.
+    if (best1RM === 0) {
+      sets.forEach(({ reps }) => {
+        if (reps > bestSetReps) {
+          bestSetReps = reps;
+          bestSetWeight = 0;
+        }
+      });
+    }
+
+    return {
+      maxWeight,
+      totalReps,
+      totalSets: sets.length,
+      bestSetReps,
+      bestSetWeight,
+      best1RM,
+    };
   }
 
   /**
@@ -59,23 +118,17 @@ export class ProgressTrackingService {
    * @returns {number} Volume (weight*reps*sets for weighted, totalReps for bodyweight)
    */
   _calculateExerciseVolume(exerciseEntry) {
-    const sets = exerciseEntry.actualRepsWithWeight || [];
+    const sets = this._normalizeSets(exerciseEntry);
     if (sets.length === 0) return 0;
 
-    const hasWeight = sets.some((s) => typeof s === 'object' && s.weight > 0);
+    const hasWeight = sets.some((s) => s.weight > 0);
 
     if (hasWeight) {
-      return sets.reduce((sum, s) => {
-        const weight = typeof s === 'object' ? s.weight || 0 : 0;
-        const reps = typeof s === 'object' ? s.reps || 0 : 0;
-        return sum + weight * reps;
-      }, 0);
+      return sets.reduce((sum, s) => sum + s.weight * s.reps, 0);
     }
 
     // Bodyweight: use total reps as volume
-    return sets.reduce((sum, s) => {
-      return sum + (typeof s === 'object' ? s.reps || 0 : s || 0);
-    }, 0);
+    return sets.reduce((sum, s) => sum + s.reps, 0);
   }
 
   /**
@@ -90,12 +143,14 @@ export class ProgressTrackingService {
     history.forEach((workout) => {
       (workout.exercises || []).forEach((ex) => {
         if (String(ex.exerciseId) === String(exerciseId)) {
-          const { maxWeight, totalReps, totalSets } = this._extractSetData(ex.actualRepsWithWeight);
+          const setData = this._extractSetData(ex.actualRepsWithWeight, ex.actualReps);
           exerciseHistory.push({
             date: workout.date,
-            sets: totalSets,
-            reps: totalReps,
-            weight: maxWeight,
+            sets: setData.totalSets,
+            reps: setData.totalReps,
+            bestSetReps: setData.bestSetReps,
+            weight: setData.maxWeight,
+            best1RM: setData.best1RM,
             workoutId: workout.id,
           });
         }
@@ -131,12 +186,13 @@ export class ProgressTrackingService {
 
     history.forEach((entry) => {
       const weight = parseFloat(entry.weight) || 0;
-      const reps = parseInt(entry.reps) || 0;
+      const reps = parseInt(entry.bestSetReps ?? entry.reps) || 0;
 
       if (weight > maxWeight) maxWeight = weight;
       if (reps > maxReps) maxReps = reps;
 
-      const estimated1RM = this.calculate1RM(weight, reps);
+      // Prefer per-set estimate computed from each set's own reps/weight.
+      const estimated1RM = entry.best1RM || this.calculate1RM(weight, reps);
       if (estimated1RM && estimated1RM > best1RM) {
         best1RM = estimated1RM;
         best1RMData = { weight, reps, date: entry.date };
@@ -340,29 +396,62 @@ export class ProgressTrackingService {
 
       history.forEach((workout) => {
         (workout.exercises || []).forEach((exEntry) => {
-          if (exEntry.exerciseId === exercise.id) {
-            const setData = this._extractSetData(exEntry.actualRepsWithWeight);
+          if (String(exEntry.exerciseId) === String(exercise.id)) {
+            const sets = this._normalizeSets(exEntry);
             const volume = this._calculateExerciseVolume(exEntry);
+            if (sets.length === 0) return;
 
-            if (setData.maxWeight > 0 && setData.maxWeight > bestWeight) {
-              bestWeight = setData.maxWeight;
-              bestReps = setData.totalReps;
-              bestVolume = volume;
-              bestWorkout = {
-                date: workout.date,
-                sets: setData.totalSets,
-                reps: setData.totalReps,
-                weight: setData.maxWeight,
-              };
-            } else if (setData.maxWeight === 0 && setData.totalReps > bestReps) {
-              bestReps = setData.totalReps;
-              bestVolume = volume;
-              bestWorkout = {
-                date: workout.date,
-                sets: setData.totalSets,
-                reps: setData.totalReps,
-                weight: 0,
-              };
+            // Best weighted set: highest weight, then most reps at that weight.
+            sets.forEach((set) => {
+              if (set.weight > bestWeight) {
+                bestWeight = set.weight;
+                bestReps = set.reps;
+                bestVolume = volume;
+                bestWorkout = {
+                  date: workout.date,
+                  sets: sets.length,
+                  reps: set.reps,
+                  weight: set.weight,
+                };
+              } else if (
+                set.weight === bestWeight &&
+                set.weight > 0 &&
+                set.reps > bestReps
+              ) {
+                bestReps = set.reps;
+                bestVolume = volume;
+                bestWorkout = {
+                  date: workout.date,
+                  sets: sets.length,
+                  reps: set.reps,
+                  weight: set.weight,
+                };
+              }
+            });
+
+            // Bodyweight exercises: PR is max single-set reps.
+            if (bestWeight === 0) {
+              const maxSetReps = Math.max(...sets.map((s) => s.reps));
+              const totalReps = sets.reduce((sum, s) => sum + s.reps, 0);
+              if (maxSetReps > bestReps) {
+                bestReps = maxSetReps;
+                bestVolume = volume;
+                bestWorkout = {
+                  date: workout.date,
+                  sets: sets.length,
+                  reps: maxSetReps,
+                  weight: 0,
+                };
+              } else if (bestWorkout === null && totalReps > 0) {
+                bestReps = maxSetReps;
+                bestVolume = volume;
+                bestWorkout = {
+                  date: workout.date,
+                  sets: sets.length,
+                  reps: maxSetReps,
+                  weight: 0,
+                };
+              }
             }
           }
         });
@@ -407,7 +496,9 @@ export class ProgressTrackingService {
     history.forEach((workout) => {
       (workout.exercises || []).forEach((exEntry) => {
         // Get exercise details
-        const exercise = state.exercises?.find((e) => e.id === exEntry.exerciseId);
+        const exercise = state.exercises?.find(
+          (e) => String(e.id) === String(exEntry.exerciseId)
+        );
         if (exercise && exercise.muscles) {
           const volume = this._calculateExerciseVolume(exEntry);
 
@@ -650,7 +741,9 @@ export class ProgressTrackingService {
   async getExerciseName(exerciseId) {
     const { getState } = await import('./state.js');
     const state = await getState();
-    const exercise = state.exercises?.find((e) => e.id === exerciseId);
+    const exercise = state.exercises?.find(
+      (e) => String(e.id) === String(exerciseId)
+    );
     return exercise?.name || t('progress.unknown_exercise');
   }
 }

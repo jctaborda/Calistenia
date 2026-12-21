@@ -94,10 +94,12 @@ export class ErrorBoundaryService {
         if (attempts < this.maxRetries) {
           this.retryAttempts.set(context, attempts + 1);
 
-          // Show partial error recovery
+          // Show partial error recovery; retry goes through the boundary so
+          // repeated failures are caught again.
+          const wrappedRetry = this.createBoundary(renderFn, context);
           this.renderErrorView(error, context, () => {
             this.retryAttempts.set(context, 0);
-            return renderFn(...args);
+            return wrappedRetry(...args);
           });
         } else {
           // Max retries reached, show persistent error with manual recovery
@@ -128,9 +130,8 @@ export class ErrorBoundaryService {
             ? t('error_boundary.program_error')
             : t('error_boundary.application_error');
 
-    const retryButton = onRetry
-      ? `<button data-error-retry class="btn btn-primary">${t('error_boundary.try_again')}</button>`
-      : `<p class="small-text">${t('error_boundary.refresh_message')}</p>`;
+    const retryButton = `<button data-error-retry class="btn btn-primary">${t('error_boundary.try_again')}</button>
+          <p class="small-text">${t('error_boundary.refresh_message')}</p>`;
 
     main.innerHTML =
       header +
@@ -153,15 +154,18 @@ export class ErrorBoundaryService {
       </div>
     `;
 
-    // Attach retry handler directly since it's a one-time use button
-    if (onRetry) {
-      const retryBtn = main.querySelector('[data-error-retry]');
-      if (retryBtn) {
-        retryBtn.addEventListener('click', () => {
+    // Always wire manual retry; when auto retries are exhausted fall back to
+    // re-invoking the original render callback if one was provided.
+    const retryBtn = main.querySelector('[data-error-retry]');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', () => {
+        if (onRetry) {
           this.retryAttempts.set(context, 0);
           onRetry();
-        });
-      }
+        } else {
+          window.location.reload();
+        }
+      });
     }
   }
 
@@ -185,9 +189,14 @@ export class ErrorBoundaryService {
    */
   static sanitizeErrorMessage(message) {
     // Don't expose sensitive information
-    const sensitivePatterns = [/password/i, /token/i, /api[_-]?key/i, /secret/i];
+    const sensitivePatterns = [/password/gi, /token/gi, /api[_-]?key/gi, /secret/gi];
 
-    let sanitized = message;
+    let sanitized = String(message);
+    // Redact key/value pairs entirely so the secret value is not leaked.
+    sanitized = sanitized.replace(
+      /(password|token|api[_-]?key|secret)\s*[=:]\s*[^\s,;]+/gi,
+      '$1=[REDACTED]'
+    );
     sensitivePatterns.forEach((pattern) => {
       sanitized = sanitized.replace(pattern, '[REDACTED]');
     });

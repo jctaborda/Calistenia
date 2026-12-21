@@ -19,6 +19,7 @@ export class FilterStateService {
     };
     this.listeners = new Set();
     this.debounceTimeout = null;
+    this.pendingUpdates = null;
     this.debounceDelay = 150; // 150ms debounce for filter changes
   }
 
@@ -28,18 +29,32 @@ export class FilterStateService {
    * @param {boolean} debounce - Whether to debounce the update (default: true)
    */
   updateFilters(updates, debounce = true) {
+    if (!updates || typeof updates !== 'object') return;
+
     if (debounce) {
-      // Clear previous timeout
+      // Merge pending updates so rapid calls (e.g. typing then toggling a
+      // filter) do not discard earlier changes.
+      this.pendingUpdates = { ...(this.pendingUpdates || {}), ...updates };
+
       if (this.debounceTimeout) {
         clearTimeout(this.debounceTimeout);
       }
 
-      // Debounce the update
       this.debounceTimeout = setTimeout(() => {
-        this._applyUpdates(updates);
+        this.debounceTimeout = null;
+        const pending = this.pendingUpdates;
+        this.pendingUpdates = null;
+        if (pending) this._applyUpdates(pending);
       }, this.debounceDelay);
     } else {
-      this._applyUpdates(updates);
+      // Immediate updates should include any pending debounced changes too.
+      const merged = { ...(this.pendingUpdates || {}), ...updates };
+      this.pendingUpdates = null;
+      if (this.debounceTimeout) {
+        clearTimeout(this.debounceTimeout);
+        this.debounceTimeout = null;
+      }
+      this._applyUpdates(merged);
     }
   }
 
@@ -74,6 +89,11 @@ export class FilterStateService {
    * Reset all filters to default values
    */
   resetFilters() {
+    if (this.debounceTimeout) {
+      clearTimeout(this.debounceTimeout);
+      this.debounceTimeout = null;
+    }
+    this.pendingUpdates = null;
     this.filters = {
       searchText: '',
       selectedCategories: [],
@@ -128,6 +148,7 @@ export class FilterStateService {
       clearTimeout(this.debounceTimeout);
       this.debounceTimeout = null;
     }
+    this.pendingUpdates = null;
     this.listeners.clear();
   }
 
@@ -143,9 +164,8 @@ export class FilterStateService {
 
     // Apply favorites filter first
     if (filters.showFavoritesOnly) {
-      filtered = filtered.filter((exercise) =>
-        favoriteExerciseIds.includes(String(exercise.id))
-      );
+      const favoriteSet = new Set((favoriteExerciseIds || []).map((id) => String(id)));
+      filtered = filtered.filter((exercise) => favoriteSet.has(String(exercise.id)));
     }
 
     // Apply search filter

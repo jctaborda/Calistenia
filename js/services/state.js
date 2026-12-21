@@ -22,6 +22,7 @@ let persistTimer = null;
 let pendingPersist = false;
 let lastPersistAt = 0;
 let storageErrorNotified = false;
+let hasStoredState = false;
 
 /**
  * Validate that an update follows immutable pattern
@@ -71,6 +72,7 @@ function persistStateNow() {
     localStorage.setItem('state', JSON.stringify(getPersistableState()));
     lastPersistAt = Date.now();
     storageErrorNotified = false;
+    hasStoredState = true;
     return true;
   } catch (error) {
     console.error('Failed to persist state:', error);
@@ -108,14 +110,8 @@ function schedulePersist({ defer = false } = {}) {
   const now = Date.now();
   const elapsed = now - lastPersistAt;
 
-  let storedState = null;
-  try {
-    storedState = localStorage.getItem('state');
-  } catch (error) {
-    console.error('Failed to inspect stored state:', error);
-  }
-
-  if (elapsed >= PERSIST_THROTTLE_MS || storedState === null) {
+  // Avoid a synchronous localStorage read on every update (M-41).
+  if (elapsed >= PERSIST_THROTTLE_MS || !hasStoredState) {
     persistStateNow();
   } else if (persistTimer === null) {
     persistTimer = setTimeout(() => {
@@ -220,8 +216,10 @@ export function initializeState() {
   let saved = null;
   try {
     saved = localStorage.getItem('state');
+    hasStoredState = saved !== null;
   } catch (error) {
     console.error('Failed to read saved state:', error);
+    hasStoredState = false;
   }
 
   // Define default state structure
@@ -273,8 +271,32 @@ export function initializeState() {
         throw new Error('Invalid state structure');
       }
 
-      // Merge saved state with defaults, preserving existing values
-      state = { ...defaultState, ...parsed };
+      // Deep-merge saved state with defaults so new nested settings appear
+      // for users upgrading from older persisted states (M-41).
+      const mergeDefaults = (defaults, existing) => {
+        if (
+          existing === null ||
+          existing === undefined ||
+          typeof defaults !== 'object' ||
+          defaults === null ||
+          Array.isArray(defaults)
+        ) {
+          return existing === undefined ? defaults : existing;
+        }
+        if (typeof existing !== 'object' || Array.isArray(existing)) {
+          return defaults;
+        }
+        const result = { ...defaults };
+        Object.keys(existing).forEach((key) => {
+          if (key in defaults) {
+            result[key] = mergeDefaults(defaults[key], existing[key]);
+          } else {
+            result[key] = existing[key];
+          }
+        });
+        return result;
+      };
+      state = mergeDefaults(defaultState, parsed);
 
       // Ensure user object has all expected fields if it exists
       if (state.user) {
@@ -291,6 +313,8 @@ export function initializeState() {
           Boolean(parsed.activeWorkout);
         if (parsed.user?.onboardingCompleted !== true && hasExistingActivity) {
           state.user.onboardingCompleted = true;
+          state = deepFreeze(state);
+          schedulePersist();
         }
 
         // Fix deprecated field name

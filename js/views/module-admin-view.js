@@ -510,8 +510,37 @@ export async function renderModuleAdminView(editId = null) {
     main._handleDrop = handleDrop;
   }
 
+  const cleanupModuleAdminView = () => {
+    main.removeEventListener('change', main._handleModuleAdminChange);
+    main.removeEventListener('click', main._handleModuleAdminClick);
+    main.removeEventListener('submit', main._handleModuleAdminSubmit);
+    const list = main.querySelector('#selected-exercises-list');
+    if (list) {
+      list.removeEventListener('dragstart', main._handleDragStart);
+      list.removeEventListener('dragend', main._handleDragEnd);
+      list.removeEventListener('dragover', main._handleDragOver);
+      list.removeEventListener('dragleave', main._handleDragLeave);
+      list.removeEventListener('drop', main._handleDrop);
+    }
+    const input = main.querySelector('#exercise-search');
+    if (input && input._handleSearchInput) {
+      input.removeEventListener('input', input._handleSearchInput);
+      delete input._handleSearchInput;
+    }
+    delete main.dataset.moduleAdminViewListener;
+    delete main._handleModuleAdminChange;
+    delete main._handleModuleAdminClick;
+    delete main._handleModuleAdminSubmit;
+    delete main._handleDragStart;
+    delete main._handleDragEnd;
+    delete main._handleDragOver;
+    delete main._handleDragLeave;
+    delete main._handleDrop;
+  };
+
   // Mark that listeners have been added
   main.dataset.moduleAdminViewListener = 'true';
+  main._currentViewCleanup = cleanupModuleAdminView;
 
   // ==================== HELPER FUNCTIONS ====================
 
@@ -554,11 +583,11 @@ export async function renderModuleAdminView(editId = null) {
       });
 
       // Update header count
-      const header = main.querySelector('h3');
-      if (header && header.textContent.includes('(')) {
-        const parts = header.textContent.split('(');
-        header.textContent =
-          parts[0].trim() +
+      // M-02: Target the exercises heading specifically, not the first h3
+      const exercisesHeader = main.querySelector('.card:nth-of-type(2) h3');
+      if (exercisesHeader) {
+        exercisesHeader.textContent =
+          t('module_admin.exercises') +
           ' ' +
           t('module_admin.selected_count', { count: selectedExerciseIds.length });
       }
@@ -605,11 +634,11 @@ export async function renderModuleAdminView(editId = null) {
     });
 
     // Update header count
-    const header = main.querySelector('h3');
-    if (header && header.textContent.includes('(')) {
-      const parts = header.textContent.split('(');
-      header.textContent =
-        parts[0].trim() +
+    // M-02: Target the exercises heading specifically, not the first h3
+    const exercisesHeader = main.querySelector('.card:nth-of-type(2) h3');
+    if (exercisesHeader) {
+      exercisesHeader.textContent =
+        t('module_admin.exercises') +
         ' ' +
         t('module_admin.selected_count', { count: selectedExerciseIds.length });
     }

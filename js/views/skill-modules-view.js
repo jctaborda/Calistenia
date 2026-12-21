@@ -80,13 +80,13 @@ export async function renderSkillModulesView() {
                 <h3 class="module-title">${escapeHtml(module.name)}</h3>
                 <p class="module-description">${escapeHtml(module.description || '')}</p>
                 <div class="module-tags">
-                  <span class="tag">${module.category || t('skill_modules.uncategorized')}</span>
-                  <span class="tag difficulty-${module.difficulty}">${module.difficulty}</span>
-                  <span class="tag">${module.exercises.length} ${t('skills.exercises')}</span>
+                  <span class="tag">${escapeHtml(module.category || t('skill_modules.uncategorized'))}</span>
+                  <span class="tag difficulty-${escapeHtml(String(module.difficulty || '').toLowerCase())}">${escapeHtml(module.difficulty || '')}</span>
+                  <span class="tag">${(module.exercises || []).length} ${t('skills.exercises')}</span>
                 </div>
                 <div class="controls">
-                  <button class="view-btn module-action-btn" data-type="view" data-id="${module.id}">${t('common.view')}</button>
-                  <button class="edit-btn module-action-btn" data-type="edit" data-id="${module.id}">${t('common.edit')}</button>
+                  <button class="view-btn module-action-btn" data-type="view" data-id="${escapeHtml(module.id)}">${t('common.view')}</button>
+                  <button class="edit-btn module-action-btn" data-type="edit" data-id="${escapeHtml(module.id)}">${t('common.edit')}</button>
                   ${isCompleted ? '<span class="completed-badge">✅ ' + t('skills.complete') + '</span>' : ''}
                 </div>
               </div>
@@ -131,6 +131,24 @@ export async function renderSkillModulesView() {
   };
 
   // Add delegated click handler
+  const cleanupSkillModulesView = () => {
+    main.removeEventListener('click', main._handleSkillModulesClick);
+    if (main._handleSkillModulesKeydown) {
+      document.removeEventListener('keydown', main._handleSkillModulesKeydown);
+    }
+    const createBtn = main.querySelector('#create-module-btn');
+    if (createBtn && createBtn._inlineClickListener) {
+      createBtn.removeEventListener('click', createBtn._inlineClickListener);
+    }
+    const treeBtn = main.querySelector('#skills-tree-btn');
+    if (treeBtn && treeBtn._inlineClickListener) {
+      treeBtn.removeEventListener('click', treeBtn._inlineClickListener);
+    }
+    delete main.dataset.skillModulesViewListener;
+    delete main._handleSkillModulesClick;
+    delete main._handleSkillModulesKeydown;
+  };
+
   main.addEventListener('click', handleSkillModulesClick);
   main._handleSkillModulesClick = handleSkillModulesClick;
 
@@ -148,6 +166,7 @@ export async function renderSkillModulesView() {
 
   // Mark that listeners have been added
   main.dataset.skillModulesViewListener = 'true';
+  main._currentViewCleanup = cleanupSkillModulesView;
 }
 
 // Named + default export for maximum flexibility (Pattern 3)

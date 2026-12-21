@@ -1,6 +1,14 @@
 /**
  * RoutineSchedulingService - Handles scheduled workouts and reminders
  */
+import { generateId } from '../utils/id-generator.js';
+
+function formatLocalDate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 export class RoutineSchedulingService {
   constructor() {
@@ -30,7 +38,7 @@ export class RoutineSchedulingService {
     const routineToSchedule = routines.find((r) => r.id === routine.id) || routine;
 
     const schedule = {
-      id: Date.now(),
+      id: generateId(),
       routineId: routineToSchedule.id,
       routineName: routineToSchedule.name,
       scheduledDate: scheduledDate || new Date(),
@@ -63,6 +71,8 @@ export class RoutineSchedulingService {
 
     const now = new Date();
     const scheduled = new Date(schedule.scheduledDate);
+    if (Number.isNaN(scheduled.getTime())) return;
+
     const delaySeconds = Math.max(0, (scheduled - now) / 1000);
 
     if (delaySeconds <= 0) {
@@ -85,14 +95,18 @@ export class RoutineSchedulingService {
   async notifyScheduledWorkout(schedule) {
     const { notificationService } = await import('./notification-service.js');
 
-    notificationService.sendScheduledWorkoutReminder(
+    const sent = notificationService.sendScheduledWorkoutReminder(
       { id: schedule.routineId, name: schedule.routineName },
       schedule.scheduledDate
     );
 
-    schedule.notified = true;
-    schedule.notifiedDate = new Date().toDateString();
-    this.saveScheduledWorkouts();
+    // M-39: only consume the reminder when it was actually displayed
+    if (sent) {
+      schedule.notified = true;
+      schedule.notifiedDate = new Date().toDateString();
+      this.saveScheduledWorkouts();
+    }
+    return sent;
   }
 
   /**
@@ -100,7 +114,9 @@ export class RoutineSchedulingService {
    * @param {number} scheduleId - ID of schedule to cancel
    */
   cancelSchedule(scheduleId) {
-    const index = this.scheduledWorkouts.findIndex((s) => s.id === scheduleId);
+    const index = this.scheduledWorkouts.findIndex(
+      (s) => String(s.id) === String(scheduleId)
+    );
     if (index !== -1) {
       const schedule = this.scheduledWorkouts[index];
       this.scheduledWorkouts.splice(index, 1);
@@ -127,7 +143,9 @@ export class RoutineSchedulingService {
    * @param {number} scheduleId - ID of schedule to complete
    */
   completeSchedule(scheduleId) {
-    const schedule = this.scheduledWorkouts.find((s) => s.id === scheduleId);
+    const schedule = this.scheduledWorkouts.find(
+      (s) => String(s.id) === String(scheduleId)
+    );
     if (schedule) {
       schedule.completed = true;
       schedule.completedAt = new Date().toISOString();
@@ -324,11 +342,13 @@ export class RoutineSchedulingService {
     // Initialize all days
     for (let i = 1; i <= daysInMonth; i++) {
       const date = new Date(year, month, i);
+      const today = new Date();
+      const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
       calendar[i] = {
-        date: date.toISOString().split('T')[0],
+        date: formatLocalDate(date),
         schedules: [],
-        isToday: date.toDateString() === new Date().toDateString(),
-        isPast: date < new Date(),
+        isToday: date.toDateString() === today.toDateString(),
+        isPast: date < startOfToday,
       };
     }
 
@@ -341,7 +361,7 @@ export class RoutineSchedulingService {
           if (date.getDay() === schedule.dayOfWeek && !schedule.completed) {
             calendar[i].schedules.push({
               ...schedule,
-              actualDate: date.toISOString().split('T')[0],
+              actualDate: formatLocalDate(date),
             });
           }
         }

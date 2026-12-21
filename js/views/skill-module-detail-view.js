@@ -5,6 +5,7 @@ import { getState } from '../services/state.js';
 import { getModuleById } from '../services/modules-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { logger } from '../utils/logger.js';
+import { isExerciseCompleted as isExerciseCompletedInHistory } from '../utils/helpers.js';
 
 export async function renderSkillModuleDetailView(moduleId) {
   const main = document.getElementById('app');
@@ -58,18 +59,10 @@ export async function renderSkillModuleDetailView(moduleId) {
   const difficultiesMap = new Map();
   difficultiesList.forEach((diff) => difficultiesMap.set(diff.id, diff));
 
-  // Calculate progress for this module
+  // Centralized completion predicate (handles plain IDs, string/number IDs,
+  // actualReps and actualRepsWithWeight logs).
   function isExerciseCompleted(exerciseId) {
-    for (const workout of history) {
-      if (workout.exercises) {
-        for (const ex of workout.exercises) {
-          if (ex.exerciseId === exerciseId && ex.actualReps && ex.actualReps.some((r) => r > 0)) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
+    return isExerciseCompletedInHistory(exerciseId, history);
   }
 
   function getExerciseData(id) {
@@ -77,10 +70,11 @@ export async function renderSkillModuleDetailView(moduleId) {
     return exerciseMap.get(id) || exerciseMap.get(String(id)) || null;
   }
 
-  const completedCount = module.exercises.filter((id) => isExerciseCompleted(id)).length;
+  const moduleExercises = Array.isArray(module.exercises) ? module.exercises : [];
+  const completedCount = moduleExercises.filter((id) => isExerciseCompleted(id)).length;
   // M-19 FIX: Prevent division by zero when module has no exercises
   const progress =
-    module.exercises.length > 0 ? Math.round((completedCount / module.exercises.length) * 100) : 0;
+    moduleExercises.length > 0 ? Math.round((completedCount / moduleExercises.length) * 100) : 0;
 
   // Generate the HTML
   const htmlContent =
@@ -96,7 +90,7 @@ export async function renderSkillModuleDetailView(moduleId) {
       <p class="module-description-text">${escapeHtml(module.description || t('skill_module_detail.no_description'))}</p>
       <p><strong>${t('skill_module_detail.category')}:</strong> ${escapeHtml(module.category || t('skill_module_detail.na'))}</p>
       <p><strong>${t('skill_module_detail.difficulty')}:</strong> ${escapeHtml(module.difficulty || t('skill_module_detail.mixed'))}</p>
-      <p><strong>${t('skill_module_detail.total_exercises')}</strong> ${module.exercises.length}</p>
+      <p><strong>${t('skill_module_detail.total_exercises')}</strong> ${moduleExercises.length}</p>
 
       <div class="progression-section">
         <h3>${t('skill_module_detail.progression')}</h3>
@@ -105,7 +99,7 @@ export async function renderSkillModuleDetailView(moduleId) {
         </p>
 
         <div class="list-container">
-          ${module.exercises
+          ${moduleExercises
             .map((exerciseId, index) => {
               const isCompleted = isExerciseCompleted(exerciseId);
               const exerciseData = getExerciseData(exerciseId);

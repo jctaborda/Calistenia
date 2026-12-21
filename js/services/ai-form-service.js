@@ -29,6 +29,9 @@ export class AIFormService {
 
     // Config-driven state
     this.aiConfig = null;
+
+    // Session token prevents a stale predict loop from surviving stop()/start()
+    this.sessionToken = 0;
   }
 
   /**
@@ -97,6 +100,10 @@ export class AIFormService {
    * @param {Object} config - { exerciseId, aiConfig, mode, facingMode, resolution }
    */
   async start(config) {
+    // M-37: ensure any previous session is fully stopped before starting
+    this.stop();
+    const token = ++this.sessionToken;
+
     const {
       exerciseId,
       aiConfig = null,
@@ -128,6 +135,13 @@ export class AIFormService {
       }
     }
 
+    if (token !== this.sessionToken) {
+      stream.getTracks().forEach((t) => t.stop());
+      const err = new Error('AI tracking start cancelled');
+      err.name = 'AbortError';
+      throw err;
+    }
+
     // ---- Phase 2: initialize MediaPipe (heavy, not gesture-gated) ----
     try {
       await this.initialize();
@@ -137,6 +151,13 @@ export class AIFormService {
       stream.getTracks().forEach((t) => t.stop());
       const err = new Error('AI model failed to load: ' + error.message);
       err.name = 'MediaPipeError';
+      throw err;
+    }
+
+    if (token !== this.sessionToken) {
+      stream.getTracks().forEach((t) => t.stop());
+      const err = new Error('AI tracking start cancelled');
+      err.name = 'AbortError';
       throw err;
     }
 
@@ -199,11 +220,20 @@ export class AIFormService {
     this.repState = 'up';
     this.formScores = [];
 
+    if (token !== this.sessionToken) {
+      stream.getTracks().forEach((t) => t.stop());
+      this.video?.remove();
+      this.video = null;
+      const err = new Error('AI tracking start cancelled');
+      err.name = 'AbortError';
+      throw err;
+    }
+
     this.pose.onResults((results) => {
       this.handlePoseResults(results);
     });
 
-    this.predictLoop();
+    this.predictLoop(token);
 
     return { video: this.video, canvas: this.canvas };
   }
@@ -235,21 +265,25 @@ export class AIFormService {
   /**
    * Main processing loop
    */
-  async predictLoop() {
+  async predictLoop(token = this.sessionToken) {
+    if (token !== this.sessionToken) return;
     if (!this.isRunning || !this.video || !this.pose) return;
 
     if (this.video.currentTime !== this.lastVideoTime) {
       this.lastVideoTime = this.video.currentTime;
+      const pose = this.pose;
+      const video = this.video;
 
       try {
-        await this.pose.send({ image: this.video });
+        await pose.send({ image: video });
       } catch (error) {
         console.error('[AIFormService] Error sending frame:', error);
       }
     }
 
-    if (this.isRunning) {
-      requestAnimationFrame(() => this.predictLoop());
+    // Only schedule the next frame if this is still the active session
+    if (token === this.sessionToken && this.isRunning && this.video && this.pose) {
+      requestAnimationFrame(() => this.predictLoop(token));
     }
   }
 
@@ -452,6 +486,8 @@ export class AIFormService {
    * Stop camera and cleanup
    */
   stop() {
+    // Invalidate any in-flight start()/predictLoop() for the old session
+    this.sessionToken++;
     this.isRunning = false;
 
     if (this.video && this.video.srcObject) {

@@ -163,13 +163,13 @@ async function renderHomeView() {
   <div class="routine-card">
   <div class="routine-header">
   <h3>${escapeHtml(routine.name)}</h3>
-  <span class="difficulty-badge difficulty-${getDifficultyColor(routine.difficulty)}">${routine.difficulty || t('exercises.intermediate')}</span>
+  <span class="difficulty-badge difficulty-${escapeHtml(getDifficultyColor(routine.difficulty))}">${escapeHtml(routine.difficulty || t('exercises.intermediate'))}</span>
   </div>
   <p class="routine-desc">${escapeHtml(routine.description || t('home.featured.routine_default_desc'))}</p>
   <div class="routine-stats">
   <span>📅 ${routine.duration || `${t('routine_details.duration')}: 30 min`}</span>
   <span>💪 ${t('home.featured.exercises_count', { count: routine.exercises?.length || 0 })}</span>
-  ${routine.category ? `<span class="routine-meta-item">📁 ${state.categories?.find((c) => String(c.id) === String(routine.category))?.name || routine.category}</span>` : ''}
+  ${routine.category ? `<span class="routine-meta-item">📁 ${state.categories?.find((c) => String(c.id) === String(routine.category))?.name || escapeHtml(routine.category)}</span>` : ''}
   </div>
   <button class="btn btn-primary" data-start-routine data-routine-index="${state.routines.indexOf(routine)}">${t('home.featured.start')}</button>
   </div>

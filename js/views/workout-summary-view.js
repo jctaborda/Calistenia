@@ -24,7 +24,7 @@ export function renderWorkoutSummaryView() {
     <div class="card">
   <h1>${t('summary.complete_title')}</h1>
   
-  ${lastWorkout ? `\n  <h2>${lastWorkout.routine?.name || t('summary.custom_workout')}</h2>\n  <p>${t('summary.completed_exercises', { count: lastWorkout.exercises?.length || 0 })}</p>\n  ${totalVolume > 0 ? `<p class="volume-stats"><strong>${t('summary.total_volume')}</strong> ${totalVolume} kg</p>` : ''}\n  ` : ''}
+  ${lastWorkout ? `\n  <h2>${escapeHtml(lastWorkout.routine?.name || t('summary.custom_workout'))}</h2>\n  <p>${t('summary.completed_exercises', { count: lastWorkout.exercises?.length || 0 })}</p>\n  ${totalVolume > 0 ? `<p class="volume-stats"><strong>${t('summary.total_volume')}</strong> ${totalVolume} kg</p>` : ''}\n  ` : ''}
   
   ${
     unlockedAchievements.length > 0

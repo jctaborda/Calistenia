@@ -66,12 +66,14 @@ export async function renderProfileView() {
     .map((metric, idx) => {
     // Use metric.index if available, otherwise use array index
     const metricIndex = typeof metric.index === 'number' ? metric.index : idx;
+    const metricDeleteKey =
+      metric.id !== undefined ? metric.id : String(metricIndex);
     return `
     <tr>
     <td>${formatDate(metric.date)}</td>
     <td>${metric.weight}</td>
     <td>${metric.bodyFat || '-'}</td>
-    <td><button class="btn btn-danger btn-sm" data-delete-metric data-index="${metricIndex}" aria-label="Delete metric">${t('profile.metrics_delete')}</button></td>
+    <td><button class="btn btn-danger btn-sm" data-delete-metric data-index="${metricIndex}" data-metric-id="${escapeHtml(metricDeleteKey)}" aria-label="${t('profile.metrics_delete')}">${t('profile.metrics_delete')}</button></td>
     </tr>
     `;
     })
@@ -109,8 +111,8 @@ export async function renderProfileView() {
   <div class="achievement-item achievement-unlocked">
   <span class="achievement-emoji">${ach.emoji}</span>
   <div class="achievement-details">
-  <strong>${ach.name}</strong>
-  <p>${ach.description}</p>
+  <strong>${escapeHtml(ach.name)}</strong>
+  <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
   `,
@@ -130,8 +132,8 @@ export async function renderProfileView() {
   <div class="achievement-item achievement-pending">
   <span class="achievement-emoji">${ach.emoji}</span>
   <div class="achievement-details">
-  <strong>${ach.name}</strong>
-  <p>${ach.description}</p>
+  <strong>${escapeHtml(ach.name)}</strong>
+  <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
   `,
@@ -152,7 +154,7 @@ export async function renderProfileView() {
       (w, index) => `
                 <li class="workout-item" data-workout-item data-index="${index}">
                  <div class="workout-info">
-                   <span class="workout-routine">${w.routine?.name || t('summary.custom_workout')}</span>
+                   <span class="workout-routine">${escapeHtml(w.routine?.name || t('summary.custom_workout'))}</span>
                    <span class="workout-date">${formatWorkoutDate(w.date, false)}</span>
                  </div>
                  ${w.completedExercises ? `<span class="workout-count">${t('profile.exercises_count', { count: w.completedExercises.length })}</span>` : ''}
@@ -340,6 +342,7 @@ function initBodyMetricsForm() {
     const user = getState()?.user || {};
     const bodyMetrics = [...(user.bodyMetrics || [])];
     const newMetric = {
+      id: `metric-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       index: bodyMetrics.length,
       date: new Date().toISOString(), // Keep ISO format for consistency
       weight: parseFloat(weightValue),
@@ -352,7 +355,7 @@ function initBodyMetricsForm() {
     // Clear form and show success message
     weightInput.value = '';
     bodyFatInput.value = '';
-    show(t('profile.add_metric'), 'success');
+    show(t('profile.metrics_saved', { defaultValue: 'Metric saved' }), 'success');
 
     // Re-render profile view to show new metric
     await renderProfileView();

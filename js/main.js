@@ -129,6 +129,10 @@ async function initializeApp() {
   window.appReady = true;
   window.dispatchEvent(new CustomEvent('appReady'));
 
+  // Start cache initialization once; render functions await this shared
+  // promise before reading data (H-01).
+  ensureDataCacheInitialized();
+
   // Start the router from locally cached state immediately. Server freshness
   // checks/sync run in the background so a slow/offline network never blocks
   // the first render.
@@ -167,21 +171,29 @@ async function initializeApp() {
     }
   }, VIEW_INIT_DELAY_MS);
 
-  // Now initialize data cache in the background (non-blocking for first render)
-  try {
-    await initializeDataCache();
-  } catch (err) {
-    console.warn('Failed to initialize data cache:', err);
-  }
+  // Wait for the shared cache initialization before marking boot complete.
+  await ensureDataCacheInitialized();
 
   // Mark that initialization is complete to prevent double calls
   window.appInitialized = true;
 }
 
-// Initialize data cache from IndexedDB on first load
-// Only initialize if not already done
-if (!window.appInitialized) {
-  initializeApp();
+// H-01 / M-46: single module-level initialization promise. Set before the
+// first await so duplicate module evaluation cannot start a second app boot.
+let appInitializationPromise = null;
+let dataCacheInitializationPromise = null;
+
+function ensureDataCacheInitialized() {
+  if (!dataCacheInitializationPromise) {
+    dataCacheInitializationPromise = initializeDataCache().catch((err) => {
+      console.warn('Failed to initialize data cache:', err);
+    });
+  }
+  return dataCacheInitializationPromise;
+}
+
+if (!window.appInitialized && !appInitializationPromise) {
+  appInitializationPromise = initializeApp();
 }
 
 // Loading flags to prevent concurrent loads
@@ -219,6 +231,9 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
     loadingFlags[key] = true;
     loadingPromises[key] = (async () => {
       try {
+        // H-01: wait for the shared cache initialization (IDB/network) so a
+        // cold start never fetches against empty cache and loops the router.
+        await ensureDataCacheInitialized();
         const data = await fetchFn();
         updateState({ [key]: data });
       } catch (error) {
@@ -478,16 +493,10 @@ async function router() {
       ensureAIConfigsLoaded(),
     ])
       .then(() => {
-        console.log('[Router] Background data loaded, re-rendering current view');
-        // Re-render current view now that data is loaded
-        // Only re-render if we're still on the same route (avoid navigation race)
-        const currentHash = window.location.hash;
-        router().then(() => {
-          // If user navigated elsewhere during load, don't force back
-          if (window.location.hash !== currentHash) {
-            console.log('[Router] User navigated during background load, skipping re-render');
-          }
-        });
+        // Only re-render if still on the same route and data actually loaded
+        if (window.location.hash !== hash) return;
+        if (!getState().exercises || getState().exercises.length === 0) return;
+        router();
       })
       .catch((err) => {
         console.error('[Router] Background data loading failed:', err);
@@ -606,6 +615,9 @@ async function checkForDataUpdates() {
     return;
   }
 
+  // Record the check time at the start so periodic checks are not skipped (H-13)
+  lastCheckTime = Date.now();
+
   try {
     // isCacheStale() compares the server's dataVersion (fetched with a
     // cache-busting query) against the version stored in IndexedDB.
@@ -619,7 +631,7 @@ async function checkForDataUpdates() {
         const { loadDataToState } = await import('./services/data-cache.js');
         await loadDataToState();
         // Re-render current view to reflect updates
-        router();
+        await router();
         show(t('data_sync.success'), 'success');
       }
     }
@@ -628,17 +640,19 @@ async function checkForDataUpdates() {
   }
 }
 
+let dataSyncInterval = null;
+
 function scheduleDataSyncCheck() {
-  // Check on page load if we've been away
-  const timeSinceLastCheck = Date.now() - lastCheckTime;
-  if (timeSinceLastCheck > CHECK_INTERVAL_MS || lastCheckTime === 0) {
+  if (lastCheckTime === 0) {
     checkForDataUpdates();
   }
 
-  // Schedule next check
-  setTimeout(() => {
-    lastCheckTime = Date.now();
-    scheduleDataSyncCheck();
+  if (dataSyncInterval) return;
+  dataSyncInterval = setInterval(() => {
+    if (document.visibilityState === 'hidden') return;
+    if (Date.now() - lastCheckTime >= CHECK_INTERVAL_MS) {
+      checkForDataUpdates();
+    }
   }, CHECK_INTERVAL_MS);
 }
 

@@ -100,8 +100,16 @@ class InstallPromptService {
       return false;
     }
 
+    // M-40: respect persisted "already shown" flag so we never dispatch a
+    // banner that the install-banner component will suppress.
+    if (localStorage.getItem(INSTALL_PROMPT_STORAGE_KEY) === 'true') {
+      this.installShown = true;
+      return false;
+    }
+
     this.installShown = true;
     localStorage.setItem(INSTALL_PROMPT_STORAGE_KEY, 'true');
+    this._recordPromptShown();
 
     try {
       // Display custom install UI (you should implement this in your view)
@@ -195,20 +203,32 @@ class InstallPromptService {
   /**
    * Get analytics data
    */
+  _recordPromptShown() {
+    try {
+      const shown = Number(localStorage.getItem('pwa_install_prompt_count') || '0') + 1;
+      localStorage.setItem('pwa_install_prompt_count', String(shown));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   getAnalytics() {
     const visitCount = this.visitCount;
     const installShown = localStorage.getItem(INSTALL_PROMPT_STORAGE_KEY) === 'true';
     const installEvent = localStorage.getItem(INSTALL_EVENT_STORAGE_KEY);
     const installed = this.isAppInstalled();
+    const promptsShown = Number(localStorage.getItem('pwa_install_prompt_count') || '0');
+    const installedFlag = installEvent ? 1 : 0;
+    const conversionRate =
+      promptsShown > 0 ? `${((installedFlag / promptsShown) * 100).toFixed(2)}%` : '0%';
 
     return {
       visitCount,
       installShown,
+      promptsShown,
       installEvent: installEvent ? JSON.parse(installEvent) : null,
       installed,
-      conversionRate: installEvent
-        ? (installShown ? ((1 / installShown) * 100).toFixed(2) : 0) + '%'
-        : '0%',
+      conversionRate,
     };
   }
 
@@ -230,6 +250,7 @@ class InstallPromptService {
     this.installShown = false;
     localStorage.removeItem(INSTALL_PROMPT_STORAGE_KEY);
     localStorage.removeItem('pwa_visit_count');
+    localStorage.removeItem('pwa_install_prompt_count');
   }
 }
 

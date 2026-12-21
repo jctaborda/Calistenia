@@ -1,4 +1,19 @@
 // Date Formatter Utility - Consistent date formatting throughout the app
+import { getLocale } from '../i18n.js';
+
+function getDefaultLocale() {
+  try {
+    const locale = getLocale();
+    return locale === 'es' ? 'es-ES' : 'en-US';
+  } catch {
+    return 'en-US';
+  }
+}
+
+function dayIndexOf(date) {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+}
+
 export function formatDate(isoString, options = {}) {
   if (!isoString) return '-';
 
@@ -20,10 +35,9 @@ export function formatDate(isoString, options = {}) {
   const targetDate = new Date(date);
   targetDate.setHours(0, 0, 0, 0);
 
-  const diffMs = now - targetDate;
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const diffDays = dayIndexOf(now) - dayIndexOf(targetDate);
 
-  const { mode = 'relative', locale = 'en-US' } = options;
+  const { mode = 'relative', locale = getDefaultLocale() } = options;
 
   // Relative date format (default)
   if (mode === 'relative') {
@@ -70,7 +84,7 @@ export function formatDate(isoString, options = {}) {
 }
 
 // Format for workout completion details
-export function formatWorkoutDate(isoString, includeTime = true, locale = 'en-US') {
+export function formatWorkoutDate(isoString, includeTime = true, locale = getDefaultLocale()) {
   if (!isoString) return '-';
 
   // M-19: Parse date-only strings (YYYY-MM-DD) as local dates to avoid UTC off-by-one
@@ -92,8 +106,7 @@ export function formatWorkoutDate(isoString, includeTime = true, locale = 'en-US
   const targetDate = new Date(date);
   targetDate.setHours(0, 0, 0, 0);
 
-  const diffMs = now - targetDate;
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const diffDays = dayIndexOf(now) - dayIndexOf(targetDate);
 
   if (diffDays === 0) {
     return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day');

@@ -12,6 +12,8 @@ import { loadModules, saveModules } from './modules-service.js';
 import { saveExercises } from './storage.js';
 import { show } from './toast-service.js';
 import { getState, updateState } from './state.js';
+import { t } from '../i18n.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 import {
   UNDO_RETENTION_MS,
   UNDO_CLEANUP_INTERVAL_MS,
@@ -31,16 +33,26 @@ let cleanupScheduled = false;
 export async function saveForUndo(type, item, originalId) {
   try {
     await saveDeletedItem(type, item, originalId);
-    // Show undo toast notification
-    showUndoToast(type, originalId);
+  } catch (error) {
+    console.error('Failed to save item for undo:', error);
+    return;
+  }
 
-    // Schedule next cleanup only if not already scheduled
+  // Schedule cleanup independently from the toast UI so a rendering failure
+  // cannot prevent expired tombstones from being purged.
+  try {
     if (!cleanupScheduled) {
       cleanupScheduled = true;
       cleanupExpiredItems();
     }
   } catch (error) {
-    console.error('Failed to save item for undo:', error);
+    console.error('Failed to schedule undo cleanup:', error);
+  }
+
+  try {
+    showUndoToast(type, originalId);
+  } catch (error) {
+    console.error('Failed to show undo toast:', error);
   }
 }
 /**
@@ -71,7 +83,7 @@ function showUndoToast(type, originalId) {
   toast.innerHTML = `
 <span class="undo-toast__message">
 ${escapeHtml(label)} ${t('undo_service.deleted') || 'deleted'}. 
-<button type="button" class="undo-toast__undo-btn" data-type="${type}" data-id="${originalId}">${t('undo_service.undo') || 'Undo'}</button>
+<button type="button" class="undo-toast__undo-btn" data-type="${escapeHtml(type)}" data-id="${escapeHtml(String(originalId))}">${escapeHtml(t('undo_service.undo') || 'Undo')}</button>
 </span>
 `;
   document.body.appendChild(toast);
@@ -144,7 +156,7 @@ async function restoreItem(type, originalId) {
       case 'exercise':
         // Exercises are stored as an array, so we need to add it back
         const exercises = await exercisesLoad();
-        if (!exercises.find((e) => e.id === deletedItem.originalId)) {
+        if (!exercises.find((e) => String(e.id) === String(deletedItem.originalId))) {
           exercises.push(deletedItem.item);
           await saveExercises(exercises);
         }
@@ -153,7 +165,7 @@ async function restoreItem(type, originalId) {
 
       case 'module':
         const modules = await loadModules();
-        if (!modules.find((m) => m.id === deletedItem.originalId)) {
+        if (!modules.find((m) => String(m.id) === String(deletedItem.originalId))) {
           modules.push(deletedItem.item);
           await saveModules(modules);
         }
@@ -162,7 +174,7 @@ async function restoreItem(type, originalId) {
 
       case 'routine':
         const routines = await routinesLoad();
-        if (!routines.find((r) => r.id === deletedItem.originalId)) {
+        if (!routines.find((r) => String(r.id) === String(deletedItem.originalId))) {
           routines.push(deletedItem.item);
           await storeRoutines(routines);
         }
@@ -174,8 +186,15 @@ async function restoreItem(type, originalId) {
         const existingMetrics = state.user?.bodyMetrics || [];
         const newItem = deletedItem.item;
 
-        // Check if already exists
-        if (!existingMetrics.some((m) => m.index === newItem.index)) {
+        // Check if already exists by stable identity (date + weight + bodyFat);
+        // array indices are reassigned on delete and are not reliable.
+        const isSameMetric = (m) =>
+          m &&
+          newItem &&
+          String(m.date) === String(newItem.date) &&
+          Number(m.weight) === Number(newItem.weight) &&
+          Number(m.bodyFat ?? 0) === Number(newItem.bodyFat ?? 0);
+        if (!existingMetrics.some(isSameMetric)) {
           const updatedMetrics = [...existingMetrics, newItem].map((metric, i) => ({
             ...metric,
             index: i,
@@ -192,8 +211,8 @@ async function restoreItem(type, originalId) {
         const existingHistory = historyState.history || [];
         const newWorkout = deletedItem.item;
 
-        // Check if already exists (by id)
-        if (!existingHistory.some((w) => w.id === newWorkout.id)) {
+        // Check if already exists (by id, normalized)
+        if (!existingHistory.some((w) => w && newWorkout && String(w.id) === String(newWorkout.id))) {
           const updatedHistory = [...existingHistory, newWorkout];
           updateState({ history: updatedHistory });
         }

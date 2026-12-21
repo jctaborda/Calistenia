@@ -35,9 +35,13 @@ let isShowingRestTimer = false;
 // AI tracking state
 let aiEnabled = false;
 let aiFormScoreInterval = null;
+let activeWorkoutRenderToken = 0;
 
 export function renderActiveWorkoutView() {
   const main = document.getElementById('app');
+
+  const renderToken = ++activeWorkoutRenderToken;
+  const wasAIEnabled = aiEnabled;
 
   // Reset module-level view state so stale rest/AI state doesn't leak across renders
   currentSetStartTime = null;
@@ -47,7 +51,7 @@ export function renderActiveWorkoutView() {
   // Clean up any stale timers from previous render before starting new ones
   workoutTimerService.cleanup();
 
-  // Clean up AI from previous render
+  // Clean up AI from previous render (re-started below if it was active)
   cleanupAI();
 
   // Remove stale stateChange listener from previous render (memory leak fix)
@@ -105,6 +109,8 @@ export function renderActiveWorkoutView() {
   const workoutAI = activeWorkout.aiMode;
   const exerciseAIConfig = workoutAI ? getAIConfig(exercise.id) : null;
   const canUseAI = workoutAI && exerciseAIConfig !== null;
+  const resumeAI = wasAIEnabled && canUseAI;
+  if (resumeAI) aiEnabled = false;
 
   // Render the view
   main.innerHTML = renderActiveWorkoutTemplate({
@@ -150,8 +156,13 @@ export function renderActiveWorkoutView() {
     exerciseAIConfig,
   });
 
-  // AI tracking is NOT auto-started — user must tap "Allow Camera Access"
-  // to satisfy the user-gesture requirement on mobile browsers.
+  // Resume AI tracking across non-navigational re-renders; initial start still
+  // requires a user gesture via the toggle/permission button.
+  if (resumeAI && renderToken === activeWorkoutRenderToken) {
+    startAITracking(exercise.id, exerciseAIConfig).then(() => {
+      if (renderToken === activeWorkoutRenderToken) updateAIButton(aiEnabled);
+    });
+  }
 
   // Bind state change event listener (with cleanup)
   const handleActiveWorkoutStateChange = () => {
@@ -174,6 +185,7 @@ export function renderActiveWorkoutView() {
 
   // Register router-exit hook so timers and AI camera are stopped when navigating away
   main._currentViewCleanup = () => {
+    activeWorkoutRenderToken++;
     workoutTimerService.cleanup();
     cleanupAI();
     // M-08: Clean up workout modals service listeners
@@ -400,11 +412,9 @@ function handleNextSetClick() {
   if (!currentExerciseData) return;
 
   const main = document.getElementById('app');
-  const restEl = main.querySelector('#rest-timer');
-  const restTimerContent = restEl ? restEl.innerHTML : '';
 
-  // Check if we're currently showing rest timer
-  if (restTimerContent && restTimerContent.includes('Rest Time')) {
+  // Use explicit state (locale-independent) to detect the rest phase (H-02)
+  if (isShowingRestTimer) {
     // User clicked during rest timer - save actual rest time and advance
     const actualRestTime = currentRestStartTime
       ? Math.floor((Date.now() - currentRestStartTime) / 1000)
@@ -489,6 +499,10 @@ function handleNextSetClick() {
         isShowingRestTimer = true;
         workoutTimerService.displayRestTimer(restTime, restEl, () => {
           feedbackService.playRestComplete();
+          // Rest has elapsed: the next click starts the new set, not another rest.
+          isShowingRestTimer = false;
+          currentRestStartTime = null;
+          currentSetStartTime = Date.now();
         });
       }
 
@@ -650,6 +664,7 @@ function handleHIITTimer({ hiitInterval, currentExerciseIndex, currentExerciseDa
  * Start AI tracking for the current exercise
  */
 async function startAITracking(exerciseId, aiConfig) {
+  const startToken = activeWorkoutRenderToken;
   const container = document.getElementById('ai-workout-container');
   const promptEl = document.getElementById('ai-permission-prompt');
 
@@ -676,6 +691,13 @@ async function startAITracking(exerciseId, aiConfig) {
       resolution: { width: 320, height: 240 },
     });
 
+    // Cancelled by navigation/re-render while camera was initializing
+    if (startToken !== activeWorkoutRenderToken) {
+      aiFormService.stop();
+      aiFeedbackOverlay.destroy();
+      return;
+    }
+
     aiFeedbackOverlay.setVideo(video);
     aiEnabled = true;
 
@@ -698,7 +720,8 @@ async function startAITracking(exerciseId, aiConfig) {
       }
     });
 
-    // Rep callback
+    // Rep callback (H-06: auto-advance at most once per set)
+    let lastAutoAdvancedSetKey = null;
     aiFormService.setRepCallback((count, meta) => {
       const repEl = document.getElementById('ai-rep-count');
       if (repEl) repEl.textContent = count;
@@ -711,10 +734,15 @@ async function startAITracking(exerciseId, aiConfig) {
 
       // Check if target reps reached
       const { activeWorkout } = getState();
+      if (!activeWorkout) return;
       const currentExerciseIndex = activeWorkout.currentExerciseIndex || 0;
+      const currentSetIndex = activeWorkout.currentSetIndex || 0;
       const routine = activeWorkout.routine;
       const exerciseData = workoutWorkflowService.getExerciseData(currentExerciseIndex, routine);
       if (exerciseData && count >= exerciseData.reps) {
+        const setKey = `${currentExerciseIndex}:${currentSetIndex}`;
+        if (lastAutoAdvancedSetKey === setKey) return;
+        lastAutoAdvancedSetKey = setKey;
         show(t('ai_target_reached', { count }), 'success');
         // Auto-advance: trigger the next set click
         const nextBtn = document.getElementById('next-set-btn');
@@ -767,7 +795,7 @@ async function startAITracking(exerciseId, aiConfig) {
     if (container) {
       container.innerHTML = `
         <div class="ai-camera-error" id="ai-camera-error">
-          <p>${errorMsg}</p>
+          <p>${escapeHtml(errorMsg)}</p>
           <button class="btn btn-primary" id="ai-retry-camera-btn">${t('ai_try_again')}</button>
         </div>`;
 

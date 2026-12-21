@@ -3,7 +3,7 @@
  * Includes: rest timer notifications, streak reminders, and scheduled workout reminders
  */
 
-import { t } from '../i18n.js';
+import { t, getLocale } from '../i18n.js';
 
 function getBrowserNotificationPermission() {
   if (typeof window === 'undefined' || typeof window.Notification === 'undefined') {
@@ -98,13 +98,17 @@ export class NotificationService {
    * @param {Date} scheduledDate - When the workout was scheduled for
    */
   sendScheduledWorkoutReminder(routineData, scheduledDate) {
-    if (!this.areNotificationsEnabled()) return;
+    if (!this.areNotificationsEnabled()) return false;
+    if (typeof window === 'undefined' || typeof window.Notification === 'undefined') return false;
 
-    const notification = new Notification(t('notification.workout_time'), {
+    const normalizedDate = scheduledDate instanceof Date ? scheduledDate : new Date(scheduledDate);
+    if (Number.isNaN(normalizedDate.getTime())) return false;
+
+    const notification = new window.Notification(t('notification.workout_time'), {
       body: t('notification.time_for', { name: routineData.name }),
       icon: 'assets/icons/favicon-192x192.png',
       badge: 'assets/icons/favicon-32x32.png',
-      tag: `scheduled-workout-${scheduledDate.getTime()}`,
+      tag: `scheduled-workout-${normalizedDate.getTime()}`,
       requireInteraction: false,
       data: { type: 'scheduled-workout', routineId: routineData.id },
     });
@@ -116,6 +120,7 @@ export class NotificationService {
     };
 
     this.scheduledWorkoutNotification = notification;
+    return true;
   }
 
   /**
@@ -173,6 +178,7 @@ export class NotificationService {
           notificationType: type,
           title: title,
           body: body,
+          locale: getLocale(),
           ...payload,
         });
       })

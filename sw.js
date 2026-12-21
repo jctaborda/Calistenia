@@ -117,8 +117,16 @@ const APP_SHELL = [
   // MediaPipe pose assets (precached for offline AI tracking)
   '/assets/mediapipe/pose.js',
   '/assets/mediapipe/pose_solution_packed_assets.data',
+  '/assets/mediapipe/pose_solution_packed_assets_loader.js',
+  '/assets/mediapipe/pose_solution_simd_wasm_bin.js',
   '/assets/mediapipe/pose_solution_simd_wasm_bin.wasm',
+  '/assets/mediapipe/pose_solution_wasm_bin.js',
+  '/assets/mediapipe/pose_solution_wasm_bin.wasm',
+  '/assets/mediapipe/pose_landmark_lite.tflite',
+  '/assets/mediapipe/pose_landmark_full.tflite',
+  '/assets/mediapipe/pose_web.binarypb',
   // PWA icons
+  '/assets/icons/favicon-32x32.png',
   '/assets/icons/favicon-192x192.png',
   '/assets/icons/favicon-512x512.png',
   // Data files
@@ -271,12 +279,24 @@ self.addEventListener('fetch', (event) => {
         // all caches can return a stale asset from an older SW generation.
         cache = await caches.open(CACHE_NAME);
 
+        // Store responses under the queryless URL so cache-busting query
+        // strings (?t=...) do not create unbounded cache entries.
+        const normalizedKey = (req) => {
+          try {
+            const u = new URL(req.url);
+            u.search = '';
+            return u.href;
+          } catch {
+            return req;
+          }
+        };
+
         const cacheFirst = async (req, options) => {
           const cached = await cache.match(req, options);
           if (cached) return cached;
           const network = await fetch(req);
           if (network.ok) {
-            await cache.put(req, network.clone());
+            await cache.put(normalizedKey(req), network.clone());
           }
           return network;
         };
@@ -285,7 +305,7 @@ self.addEventListener('fetch', (event) => {
           try {
             const network = await fetch(req);
             if (network.ok) {
-              await cache.put(req, network.clone());
+              await cache.put(normalizedKey(req), network.clone());
             }
             return network;
           } catch (networkError) {
@@ -482,32 +502,52 @@ self.addEventListener('message', (event) => {
 
   if (event.data && event.data.type === 'PURGE_ALL_CACHES') {
     // Purge all caches except the current one (for recovery scenarios)
+    const port = event.ports?.[0];
     const currentCache = CACHE_NAME;
-    caches.keys().then((cacheNames) => {
-      const toDelete = cacheNames.filter((name) => name !== currentCache);
-
-      Promise.all(toDelete.map((name) => caches.delete(name)))
-        .then(() => {
-          event.ports[0].postMessage({
-            success: true,
-            deletedCount: toDelete.length,
+    const reply = (payload) => {
+      if (port) port.postMessage(payload);
+    };
+    event.waitUntil(
+      caches
+        .keys()
+        .then(async (cacheNames) => {
+          const toDelete = cacheNames.filter((name) => name !== currentCache);
+          const failed = [];
+          let deletedCount = 0;
+          for (const name of toDelete) {
+            try {
+              const deleted = await caches.delete(name);
+              if (deleted) deletedCount++;
+              else failed.push(name);
+            } catch {
+              failed.push(name);
+            }
+          }
+          reply({
+            success: failed.length === 0,
+            deletedCount,
             keptCache: currentCache,
+            ...(failed.length ? { partiallyDeleted: failed } : {}),
           });
         })
         .catch((error) => {
-          event.ports[0].postMessage({
-            success: false,
-            error: error.message,
-            partiallyDeleted: toDelete.filter((name) => !name.startsWith('calisthenics-app')),
-          });
-        });
-    });
+          reply({ success: false, error: error.message });
+        })
+    );
   }
 
   // Handle scheduled notifications from the main app
   if (event.data && event.data.type === 'SCHEDULE_NOTIFICATION') {
-    const { delaySeconds, workoutData, streakData, routineData, notificationType, title, body } =
-      event.data;
+    const {
+      delaySeconds,
+      workoutData,
+      streakData,
+      routineData,
+      notificationType,
+      title,
+      body,
+      locale,
+    } = event.data;
 
     const content = buildNotificationContent(notificationType, {
       workoutData,
@@ -515,6 +555,7 @@ self.addEventListener('message', (event) => {
       routineData,
       title,
       body,
+      locale,
     });
     if (!content) return;
 
@@ -600,28 +641,37 @@ self.addEventListener('message', (event) => {
  * @returns {Object|null} { title, body, data } or null for unknown types
  */
 function buildNotificationContent(notificationType, payload) {
-  const { workoutData, streakData, routineData, title, body } = payload || {};
+  const { workoutData, streakData, routineData, title, body, locale } = payload || {};
+  const isEs = String(locale || '').toLowerCase().startsWith('es');
   switch (notificationType) {
     case 'rest-timer':
       return {
-        title: title || 'Rest Complete!',
-        body: body || `Time to start: ${workoutData?.exerciseName || 'Next exercise'}`,
+        title: title || (isEs ? '¡Descanso completado!' : 'Rest Complete!'),
+        body:
+          body ||
+          (isEs
+            ? `Hora de empezar: ${workoutData?.exerciseName || 'Siguiente ejercicio'}`
+            : `Time to start: ${workoutData?.exerciseName || 'Next exercise'}`),
         data: { type: 'rest-complete' },
       };
     case 'streak-reminder':
       return {
-        title: title || 'Workout Streak Reminder',
+        title: title || (isEs ? 'Recordatorio de racha' : 'Workout Streak Reminder'),
         body:
           body ||
           (streakData?.currentStreak
-            ? `Current streak: ${streakData.currentStreak} day${streakData.currentStreak !== 1 ? 's' : ''}!`
-            : 'Keep up the good work!'),
+            ? isEs
+              ? `Racha actual: ¡${streakData.currentStreak} día${streakData.currentStreak !== 1 ? 's' : ''}!`
+              : `Current streak: ${streakData.currentStreak} day${streakData.currentStreak !== 1 ? 's' : ''}!`
+            : isEs
+              ? '¡Sigue así!'
+              : 'Keep up the good work!'),
         data: { type: 'streak-reminder' },
       };
     case 'routine-reminder':
       return {
-        title: title || 'Scheduled Workout Time!',
-        body: body || routineData?.name || 'Your scheduled workout',
+        title: title || (isEs ? '¡Hora de tu entrenamiento!' : 'Scheduled Workout Time!'),
+        body: body || routineData?.name || (isEs ? 'Tu entrenamiento programado' : 'Your scheduled workout'),
         data: {
           type: 'scheduled-workout',
           routineId: routineData?.id,
@@ -649,15 +699,19 @@ self.addEventListener('push', (event) => {
         }
       }
 
+      const isEs = String(payload?.locale || payload?.lang || '').toLowerCase().startsWith('es');
       const options = {
-        body: payload?.body || 'New workout reminder!',
+        body: payload?.body || (isEs ? '¡Nuevo recordatorio de entrenamiento!' : 'New workout reminder!'),
         icon: resolveAppUrl('assets/icons/favicon-192x192.png'),
         badge: resolveAppUrl('assets/icons/favicon-32x32.png'),
         tag: 'workout-reminder',
         requireInteraction: false,
       };
 
-      await self.registration.showNotification('Calisthenics Mastery', options);
+      await self.registration.showNotification(
+        payload?.title || 'Calisthenics Mastery',
+        options
+      );
     })()
   );
 });

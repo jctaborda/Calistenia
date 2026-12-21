@@ -15,6 +15,10 @@ let modalAbortController = null;
  */
 
 export class WorkoutModalsService {
+  constructor() {
+    this._activeModals = new Set();
+  }
+
   /**
    * Initialize AbortController for this service instance
    * Should be called once when the service is first used
@@ -31,6 +35,17 @@ export class WorkoutModalsService {
    * Should be called when the view is destroyed or navigated away from
    */
   cleanup() {
+    // M-36: close and abort every open modal individually. A shared controller
+    // could leave already-open modals uncloseable once aborted.
+    for (const entry of [...this._activeModals]) {
+      try {
+        entry.close('cleanup');
+      } catch {
+        entry.modal?.remove();
+        entry.controller?.abort();
+      }
+    }
+    this._activeModals.clear();
     if (modalAbortController) {
       modalAbortController.abort();
       modalAbortController = null;
@@ -73,8 +88,8 @@ export class WorkoutModalsService {
 
     const previousFocus = document.activeElement;
 
-    // M-08: Get or create AbortController for this modal
-    const abortController = this.initAbortController();
+    // M-36: each modal owns its AbortController
+    const abortController = new AbortController();
     const signal = abortController.signal;
 
     let closed = false;
@@ -114,10 +129,12 @@ export class WorkoutModalsService {
       }
     };
 
+    let modalEntry = null;
     const closeModal = (reason = 'close') => {
       if (closed) return;
       closed = true;
-      // M-08: Listeners are automatically removed when abort controller is aborted
+      abortController.abort();
+      if (modalEntry) this._activeModals.delete(modalEntry);
       modal.remove();
       if (typeof options.onClose === 'function') {
         options.onClose(reason);
@@ -162,6 +179,8 @@ export class WorkoutModalsService {
     // M-08: Use signal for automatic cleanup
     document.addEventListener('keydown', handleKeydown, { capture: true, signal });
     document.body.appendChild(modal);
+    modalEntry = { close: closeModal, modal, controller: abortController };
+    this._activeModals.add(modalEntry);
 
     // Move focus into the modal (prefer explicitly marked/confirm/close control)
     const initialFocus =

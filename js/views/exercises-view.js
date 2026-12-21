@@ -217,7 +217,7 @@ export async function renderExercisesView() {
    * Update pagination element (optimized)
    */
   function updatePagination(current, total) {
-    const paginationContainer = document.querySelector('.pagination');
+    const paginationContainer = main.querySelector('.pagination');
     if (!paginationContainer) return;
 
     const prevButton = paginationContainer.querySelector('.pagination-nav-btn[data-action="prev"]');
@@ -264,6 +264,22 @@ export async function renderExercisesView() {
    * Update view when page changes - using optimized DOM updates
    */
   function updatePageView(newPage) {
+    const gridElement = main.querySelector('#exercises-grid');
+    const emptyStateElement = main.querySelector('#empty-exercises-state');
+
+    // Handle zero-result state before page bounds (H-04): totalPages is 0
+    if (filteredExercises.length === 0) {
+      currentPage = 1;
+      if (gridElement) {
+        gridElement.classList.add('hidden');
+        gridElement.innerHTML = '';
+      }
+      if (emptyStateElement) emptyStateElement.classList.remove('hidden');
+      cardCache.clear();
+      updatePagination(1, 0);
+      return;
+    }
+
     if (newPage >= 1 && newPage <= totalPages) {
       currentPage = newPage;
 
@@ -272,26 +288,15 @@ export async function renderExercisesView() {
       const endIndex = startIndex + itemsPerPage;
       const exercisesToShow = filteredExercises.slice(startIndex, endIndex);
 
-      // Show/hide empty state
-      const gridElement = main.querySelector('#exercises-grid');
-      const emptyStateElement = main.querySelector('#empty-exercises-state');
-
-      if (filteredExercises.length === 0) {
-        // Hide grid, show empty state
-        if (gridElement) gridElement.classList.add('hidden');
-        if (emptyStateElement) emptyStateElement.classList.remove('hidden');
-      } else {
-        // Show grid, hide empty state
-        if (gridElement) {
-          gridElement.classList.remove('hidden');
-          withScrollPreservation(gridElement, () => {
-            batchDomUpdates(() => {
-              diffUpdateGrid(gridElement, exercisesToShow, categories, cardCache, difficulties);
-            });
+      if (gridElement) {
+        gridElement.classList.remove('hidden');
+        withScrollPreservation(gridElement, () => {
+          batchDomUpdates(() => {
+            diffUpdateGrid(gridElement, exercisesToShow, categories, cardCache, difficulties);
           });
-        }
-        if (emptyStateElement) emptyStateElement.classList.add('hidden');
+        });
       }
+      if (emptyStateElement) emptyStateElement.classList.add('hidden');
 
       // Update pagination efficiently
       updatePagination(currentPage, totalPages);
@@ -321,17 +326,11 @@ export async function renderExercisesView() {
     <!-- Exercises Grid -->
     <div id="exercises-grid" class="exercises-grid"></div>
     
-    ${
-      filteredExercises.length === 0
-        ? `
     <div class="empty-state hidden" id="empty-exercises-state">
       <h2>${t('exercises.no_found')}</h2>
-      <p>${currentFilters.searchText || currentFilters.showFavoritesOnly ? t('exercises.try_adjusting') : t('exercises.no_match')}</p>
+      <p id="empty-exercises-message">${t('exercises.no_match')}</p>
       <button class="btn btn-primary" id="clear-filters-empty-state">🔄 ${t('exercises.clear_filters')}</button>
     </div>
-    `
-        : ''
-    }
     
     <!-- Pagination -->
     <div class="pagination" role="navigation" aria-label="${t('exercises.aria_pagination')}">
@@ -765,6 +764,32 @@ export async function renderExercisesView() {
       filterStateService.removeListener(main._handleFilterChange);
       delete main._handleFilterChange;
     }
+
+    // Remove document stateChange listener (H-05)
+    if (main._handleExercisesViewFavoriteListener) {
+      document.removeEventListener('stateChange', main._handleExercisesViewFavoriteListener);
+      delete main._handleExercisesViewFavoriteListener;
+    }
+
+    negative: {
+      if (main._handleExercisesViewClick) {
+        main.removeEventListener('click', main._handleExercisesViewClick);
+        delete main._handleExercisesViewClick;
+      }
+    }
+
+    // Remove any lingering individual listeners
+    const filterInput = main.querySelector('#exercise-filter');
+    if (filterInput && main._handleExercisesViewFilterInput) {
+      filterInput.removeEventListener('input', main._handleExercisesViewFilterInput);
+      delete main._handleExercisesViewFilterInput;
+    }
+    const emptyBtn = main.querySelector('#clear-filters-empty-state');
+    if (emptyBtn && main._handleExercisesViewEmptyStateClear) {
+      emptyBtn.removeEventListener('click', main._handleExercisesViewEmptyStateClear);
+      delete main._handleExercisesViewEmptyStateClear;
+    }
+    document.body.style.overflow = '';
   };
 }
 

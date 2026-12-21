@@ -10,6 +10,7 @@ import {
   getDatabaseSize,
 } from './database.js';
 import { saveModules } from './modules-service.js';
+import { getState, updateState } from './state.js';
 
 const EXPORT_VERSION = '1.0';
 
@@ -19,6 +20,18 @@ const MAX_IMPORT_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
 /**
  * JSON Schema definition for data export/import validation
  */
+const MODULE_ITEM_SCHEMA = {
+  type: 'object',
+  fieldSchema: {
+    id: { type: 'string|number', required: true },
+    name: { type: 'string', required: true, maxLength: 200 },
+    description: { type: 'string', required: false, maxLength: 1000 },
+    difficulty: { type: 'string', required: false, maxLength: 50 },
+    category: { type: 'string', required: false, maxLength: 100 },
+    exercises: { type: 'array', required: false, maxItems: 200 },
+  },
+};
+
 const DATA_SCHEMA = {
   type: 'object',
   required: true,
@@ -42,22 +55,34 @@ const DATA_SCHEMA = {
       required: true,
       maxItems: 10000, // Limit to 10k workouts
       itemSchema: {
-        id: { type: 'string|number', required: true },
-        routine: { type: 'object', required: true },
-        date: { type: 'string', required: true, format: 'iso-date' },
-        exercises: {
-          type: 'array',
-          required: true,
-          maxItems: 100, // Limit exercises per workout
-          itemSchema: {
-            exerciseId: { type: 'string|number', required: true },
-            exerciseName: { type: 'string', required: true, maxLength: 200 },
-            targetSets: { type: 'number', required: true, min: 1 },
-            targetReps: { type: 'number', required: true, min: 0 },
-            actualReps: { type: 'array', required: false, itemSchema: { type: 'number' } },
+        type: 'object',
+        fieldSchema: {
+          id: { type: 'string|number', required: true },
+          routine: { type: 'object', required: true },
+          date: { type: 'string', required: true, format: 'iso-date' },
+          exercises: {
+            type: 'array',
+            required: true,
+            maxItems: 100, // Limit exercises per workout
+            itemSchema: {
+              type: 'object',
+              fieldSchema: {
+                exerciseId: { type: 'string|number', required: true },
+                exerciseName: { type: 'string', required: false, maxLength: 200 },
+                targetSets: { type: 'number', required: false, min: 0 },
+                targetReps: { type: 'number', required: false, min: 0 },
+                actualReps: {
+                  type: 'array',
+                  required: false,
+                  maxItems: 100,
+                  itemSchema: { type: 'number', required: true, min: 0 },
+                },
+                actualRepsWithWeight: { type: 'array', required: false },
+              },
+            },
           },
+          setHistory: { type: 'array', required: false },
         },
-        setHistory: { type: 'array', required: false },
       },
     },
     routines: {
@@ -65,23 +90,49 @@ const DATA_SCHEMA = {
       required: false,
       maxItems: 1000, // Limit to 1k routines
       itemSchema: {
-        id: { type: 'string|number', required: true },
-        name: { type: 'string', required: true, maxLength: 200 },
-        exercises: { type: 'array', required: true },
-        warmup: { type: 'object', required: false },
-        cooldown: { type: 'object', required: false },
+        type: 'object',
+        fieldSchema: {
+          id: { type: 'string|number', required: true },
+          name: { type: 'string', required: true, maxLength: 200 },
+          description: { type: 'string', required: false, maxLength: 2000 },
+          exercises: {
+            type: 'array',
+            required: true,
+            maxItems: 200,
+            itemSchema: {
+              type: 'object',
+              fieldSchema: {
+                exerciseId: { type: 'string|number', required: true },
+                sets: { type: 'number', required: false, min: 0 },
+                reps: { type: 'number', required: false, min: 0 },
+                restTime: { type: 'number', required: false, min: 0 },
+              },
+            },
+          },
+          warmup: { type: 'array', required: false },
+          cooldown: { type: 'array', required: false },
+        },
       },
     },
     skillModules: {
       type: 'array|object',
       required: false,
+      maxItems: 1000,
+      itemSchema: MODULE_ITEM_SCHEMA,
+    },
+    user: { type: 'object', required: false },
+    settings: { type: 'object', required: false },
+    scheduledWorkouts: { type: 'array', required: false },
+    customExercises: {
+      type: 'array',
+      required: false,
+      maxItems: 1000,
       itemSchema: {
-        id: { type: 'string|number', required: true },
-        name: { type: 'string', required: true, maxLength: 200 },
-        description: { type: 'string', required: true, maxLength: 1000 },
-        difficulty: { type: 'string', required: true },
-        category: { type: 'string', required: true },
-        exercises: { type: 'array', required: true },
+        type: 'object',
+        fieldSchema: {
+          id: { type: 'string|number', required: true },
+          name: { type: 'string', required: true, maxLength: 200 },
+        },
       },
     },
   },
@@ -105,8 +156,13 @@ function validateSchema(data, schema, path = 'root') {
     }
   }
 
+  // Optional field is absent: nothing else to validate.
+  if (data === undefined || data === null) {
+    return { success: errors.length === 0, errors };
+  }
+
   // Type checking
-  if (data !== undefined && data !== null && schema.type) {
+  if (schema.type) {
     const actualType = Array.isArray(data) ? 'array' : typeof data;
 
     if (schema.type.includes('|')) {
@@ -153,8 +209,13 @@ function validateSchema(data, schema, path = 'root') {
     return { success: false, errors };
   }
 
-  // Array item validation
-  if (schema.type === 'array' && schema.itemSchema && Array.isArray(data)) {
+  // Array item validation (supports union types such as 'array|object')
+  const allowedTypes = schema.type ? schema.type.split('|') : [];
+  if (
+    schema.itemSchema &&
+    Array.isArray(data) &&
+    (schema.type === 'array' || allowedTypes.includes('array'))
+  ) {
     // Check array size limits
     if (schema.maxItems !== undefined && data.length > schema.maxItems) {
       errors.push(`${path}: Array length ${data.length} exceeds maximum ${schema.maxItems}`);
@@ -170,8 +231,14 @@ function validateSchema(data, schema, path = 'root') {
     });
   }
 
-  // Object field validation
-  if (schema.type === 'object' && schema.fieldSchema && typeof data === 'object') {
+  // Object field validation (supports union types such as 'array|object')
+  if (
+    schema.fieldSchema &&
+    data !== null &&
+    typeof data === 'object' &&
+    !Array.isArray(data) &&
+    (schema.type === 'object' || allowedTypes.includes('object') || !schema.type)
+  ) {
     for (const [field, fieldSchema] of Object.entries(schema.fieldSchema)) {
       const fieldPath = `${path}.${field}`;
       const fieldValue = data[field];
@@ -230,7 +297,24 @@ function validateImportData(importData) {
       if (!isLegacyArray && !isBilingualObject) {
         validation.errors.push('skillModules must be an array or an object with en/es arrays');
         validation.success = false;
+      } else if (isBilingualObject) {
+        // Validate modules inside each locale array.
+        ['en', 'es'].forEach((locale) => {
+          const modules = skillModules[locale];
+          if (!Array.isArray(modules)) return;
+          modules.forEach((mod, index) => {
+            const result = validateSchema(mod, MODULE_ITEM_SCHEMA, `root.skillModules.${locale}[${index}]`);
+            if (!result.success) validation.errors.push(...result.errors);
+          });
+        });
+        if (validation.errors.length > 0) validation.success = false;
       }
+    }
+
+    // Validate optional zones if present
+    if (importData.scheduledWorkouts !== undefined && !Array.isArray(importData.scheduledWorkouts)) {
+      validation.errors.push('scheduledWorkouts must be an array');
+      validation.success = false;
     }
   }
 
@@ -276,18 +360,98 @@ function normalizeImportedSkillModules(skillModules) {
 }
 
 /**
+ * Normalize IDs to strings for stable cross-store comparisons.
+ */
+function normalizeId(id) {
+  return String(id);
+}
+
+/**
+ * Recursively strip angle brackets from imported strings to neutralize
+ * stored HTML/script payloads at the import boundary (views also escape).
+ */
+function sanitizeImportedStrings(value) {
+  if (typeof value === 'string') {
+    return value.replace(/[<>]/g, '');
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeImportedStrings(item));
+  }
+  if (value && typeof value === 'object') {
+    const result = {};
+    for (const [key, item] of Object.entries(value)) {
+      result[key] = sanitizeImportedStrings(item);
+    }
+    return result;
+  }
+  return value;
+}
+
+/**
+ * Load the combined workout history: IndexedDB workouts plus any
+ * localStorage-backed state.history entries not yet migrated to IDB.
+ */
+async function getCombinedWorkouts() {
+  const idbWorkouts = (await loadWorkouts()) || [];
+  const state = getState() || {};
+  const stateHistory = Array.isArray(state.history) ? state.history : [];
+  const seen = new Set();
+  const combined = [];
+
+  const pushWorkout = (workout, index) => {
+    if (!workout || typeof workout !== 'object') return;
+    const normalized = { ...workout };
+    if (normalized.id === undefined || normalized.id === null || normalized.id === '') {
+      const base = normalized.date ? String(normalized.date) : `workout-${index}`;
+      normalized.id = `legacy-${base}-${index}`;
+    }
+    const key = normalizeId(normalized.id);
+    if (seen.has(key)) return;
+    seen.add(key);
+    combined.push(normalized);
+  };
+
+  idbWorkouts.forEach((workout, index) => pushWorkout(workout, index));
+  stateHistory.forEach((workout, index) => pushWorkout(workout, idbWorkouts.length + index));
+
+  return combined;
+}
+
+async function loadCustomExercises() {
+  try {
+    const db = await import('./database.js');
+    if (typeof db.exercisesLoad !== 'function') return [];
+    const exercises = (await db.exercisesLoad()) || [];
+    return exercises.filter((ex) => ex && ex.isCustom === true);
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Export all user data to JSON format
- * Includes: workouts, routines, skill modules
+ * Includes: workouts/history, routines, skill modules, profile, settings,
+ * schedules and custom exercises.
  */
 export async function exportUserData() {
   try {
-    const [workouts, routines, modules] = await Promise.all([
-      loadWorkouts(),
+    const [workouts, routines, modules, customExercises] = await Promise.all([
+      getCombinedWorkouts(),
       routinesLoad(),
       modulesLoad(),
+      loadCustomExercises(),
     ]);
 
     const normalizedModules = normalizeModulesForTransfer(modules);
+    const state = getState() || {};
+
+    let scheduledWorkouts = [];
+    try {
+      const raw = localStorage.getItem('scheduledWorkouts');
+      if (raw) scheduledWorkouts = JSON.parse(raw) || [];
+    } catch {
+      scheduledWorkouts = [];
+    }
 
     const exportData = {
       version: EXPORT_VERSION,
@@ -299,6 +463,10 @@ export async function exportUserData() {
         en: normalizedModules.en,
         es: normalizedModules.es,
       },
+      user: state.user || {},
+      settings: state.settings || {},
+      scheduledWorkouts: Array.isArray(scheduledWorkouts) ? scheduledWorkouts : [],
+      customExercises: customExercises,
     };
 
     return JSON.stringify(exportData, null, 2);
@@ -314,10 +482,10 @@ export async function exportUserData() {
  */
 export async function importUserData(jsonData) {
   try {
-    const importData = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
+    const rawImportData = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
 
     // Validate import data against schema
-    const validation = validateImportData(importData);
+    const validation = validateImportData(rawImportData);
 
     if (!validation.success) {
       const errorMsg = validation.errors.join('\n');
@@ -330,22 +498,28 @@ export async function importUserData(jsonData) {
       };
     }
 
+    const importData = sanitizeImportedStrings(rawImportData);
+
     const stats = {
       workouts: { imported: 0, skipped: 0 },
       routines: { imported: 0, skipped: 0 },
       skillModules: { imported: 0, skipped: 0 },
+      customExercises: { imported: 0, skipped: 0 },
       errors: [],
     };
 
-    // Import workouts (avoid duplicate IDs), batched in one IDB transaction
+    // Import workouts (avoid duplicate IDs, normalized string comparison),
+    // and mirror them into state.history so the current app UI sees them.
     const existingWorkouts = (await loadWorkouts()) || [];
-    const existingWorkoutIds = new Set(existingWorkouts.map((w) => w.id));
+    const existingWorkoutIds = new Set(existingWorkouts.map((w) => normalizeId(w.id)));
 
     const workoutsToImport = [];
     for (const workout of importData.workouts) {
-      if (existingWorkoutIds.has(workout.id)) {
+      const key = normalizeId(workout.id);
+      if (existingWorkoutIds.has(key)) {
         stats.workouts.skipped++;
       } else {
+        existingWorkoutIds.add(key);
         workoutsToImport.push(workout);
       }
     }
@@ -361,16 +535,42 @@ export async function importUserData(jsonData) {
       }
     }
 
+    // Merge imported workouts into in-memory/localStorage history as well.
+    try {
+      const state = getState() || {};
+      const stateHistory = Array.isArray(state.history) ? state.history : [];
+      const historyIds = new Set(
+        stateHistory.filter((w) => w && w.id !== undefined).map((w) => normalizeId(w.id))
+      );
+      const historyToAdd = [];
+      for (const workout of importData.workouts) {
+        const key = normalizeId(workout.id);
+        if (historyIds.has(key)) {
+          // Already represented by ID; still skip to avoid duplicates.
+          continue;
+        }
+        historyIds.add(key);
+        historyToAdd.push(workout);
+      }
+      if (historyToAdd.length > 0) {
+        updateState({ history: [...stateHistory, ...historyToAdd] });
+      }
+    } catch (error) {
+      console.warn('Failed to sync imported workouts into state history:', error);
+    }
+
     // Import routines
     if (importData.routines && Array.isArray(importData.routines)) {
       const existingRoutines = (await routinesLoad()) || [];
-      const existingRoutinesIds = new Set(existingRoutines.map((p) => String(p.id)));
+      const existingRoutinesIds = new Set(existingRoutines.map((p) => normalizeId(p.id)));
 
       const routinesToImport = [];
       for (const routine of importData.routines) {
-        if (existingRoutinesIds.has(String(routine.id))) {
+        const key = normalizeId(routine.id);
+        if (existingRoutinesIds.has(key)) {
           stats.routines.skipped++;
         } else {
+          existingRoutinesIds.add(key);
           routinesToImport.push(routine);
         }
       }
@@ -397,16 +597,16 @@ export async function importUserData(jsonData) {
           const existingModules = normalizeModulesForTransfer(existingModulesData);
 
           const mergeLocale = (existing, incoming) => {
-            const existingIds = new Set(existing.map((module) => String(module.id)));
+            const existingIds = new Set(existing.map((module) => normalizeId(module.id)));
             const merged = [...existing];
             let imported = 0;
 
             incoming.forEach((module) => {
-              if (existingIds.has(String(module.id))) {
+              if (existingIds.has(normalizeId(module.id))) {
                 stats.skillModules.skipped++;
                 return;
               }
-              existingIds.add(String(module.id));
+              existingIds.add(normalizeId(module.id));
               merged.push(module);
               imported++;
             });
@@ -429,6 +629,73 @@ export async function importUserData(jsonData) {
           stats.errors.push(errorMsg);
           console.error(errorMsg, error);
         }
+      }
+    }
+
+    // Import custom exercises (optional in legacy exports)
+    if (Array.isArray(importData.customExercises) && importData.customExercises.length > 0) {
+      try {
+        const db = await import('./database.js');
+        if (typeof db.exercisesLoad === 'function' && typeof db.storeExercises === 'function') {
+          const existingExercises = (await db.exercisesLoad()) || [];
+          const existingIds = new Set(existingExercises.map((ex) => normalizeId(ex.id)));
+          const toAdd = [];
+          for (const exercise of importData.customExercises) {
+            const key = normalizeId(exercise.id);
+            if (existingIds.has(key)) {
+              stats.customExercises.skipped++;
+            } else {
+              existingIds.add(key);
+              toAdd.push({ ...exercise, isCustom: true });
+            }
+          }
+          if (toAdd.length > 0) {
+            await db.storeExercises([...existingExercises, ...toAdd]);
+            stats.customExercises.imported = toAdd.length;
+            const state = getState() || {};
+            updateState({ exercises: [...(state.exercises || []), ...toAdd] });
+          }
+        }
+      } catch (error) {
+        stats.errors.push(`Failed to import custom exercises: ${error.message}`);
+        console.error(error);
+      }
+    }
+
+    // Import profile and settings (merged over existing defaults)
+    try {
+      const state = getState() || {};
+      const stateUpdates = {};
+      if (importData.user && typeof importData.user === 'object') {
+        stateUpdates.user = { ...(state.user || {}), ...importData.user };
+      }
+      if (importData.settings && typeof importData.settings === 'object') {
+        stateUpdates.settings = { ...(state.settings || {}), ...importData.settings };
+      }
+      if (Object.keys(stateUpdates).length > 0) {
+        updateState(stateUpdates);
+      }
+    } catch (error) {
+      console.warn('Failed to import user/settings:', error);
+    }
+
+    // Import scheduled workouts merged by normalized id
+    if (Array.isArray(importData.scheduledWorkouts) && importData.scheduledWorkouts.length > 0) {
+      try {
+        const raw = localStorage.getItem('scheduledWorkouts');
+        const existingSchedules = raw ? JSON.parse(raw) || [] : [];
+        const ids = new Set(existingSchedules.map((s) => normalizeId(s.id)));
+        const mergedSchedules = [...existingSchedules];
+        importData.scheduledWorkouts.forEach((schedule) => {
+          if (!schedule || schedule.id === undefined) return;
+          const key = normalizeId(schedule.id);
+          if (ids.has(key)) return;
+          ids.add(key);
+          mergedSchedules.push(schedule);
+        });
+        localStorage.setItem('scheduledWorkouts', JSON.stringify(mergedSchedules));
+      } catch (error) {
+        stats.errors.push(`Failed to import schedules: ${error.message}`);
       }
     }
 
@@ -539,7 +806,7 @@ export async function getExportMetadata() {
   try {
     // Load data directly instead of calling exportUserData to avoid double serialization
     const [workouts, routines, modules] = await Promise.all([
-      loadWorkouts(),
+      getCombinedWorkouts(),
       routinesLoad(),
       modulesLoad(),
     ]);
@@ -566,36 +833,111 @@ export async function getExportMetadata() {
  */
 export async function clearUserData() {
   try {
-    // Delete all workouts
+    // Delete all workouts from IndexedDB
     const workouts = (await loadWorkouts()) || [];
     for (const workout of workouts) {
       await deleteWorkout(workout.id);
     }
 
-    // Clear routines and modules (keep reference data in database.js)
+    // Remove only user-created routines/modules; always keep built-in
+    // reference data (routines/modules whose ID/flag marks them as default).
     const routines = (await routinesLoad()) || [];
+    const customRoutines = routines.filter(
+      (r) => r && (r.isCustom === true || typeof r.id === 'string')
+    );
+    const remainingRoutines = routines.filter((r) => !customRoutines.includes(r));
+
     const modules = normalizeModulesForTransfer(await modulesLoad());
-    const moduleCount = modules.en.length + modules.es.length;
+    const isCustomModule = (m) =>
+      m && (m.isCustom === true || (typeof m.id === 'string' && String(m.id).startsWith('module-')));
+    const remainingEn = modules.en.filter((m) => !isCustomModule(m));
+    const remainingEs = modules.es.filter((m) => !isCustomModule(m));
+    const removedModuleCount =
+      modules.en.length - remainingEn.length + (modules.es.length - remainingEs.length);
 
-    await storeRoutines([]);
-    await storeModules({ en: { modules: [] }, es: { modules: [] } });
+    if (customRoutines.length > 0) {
+      await storeRoutines(remainingRoutines);
+    }
+    if (removedModuleCount > 0) {
+      await storeModules({
+        en: { modules: remainingEn },
+        es: { modules: remainingEs },
+      });
+    }
 
-    // Keep the in-memory state in sync so any view rendered after clearing
-    // (without a full page reload) shows the deleted data as gone.
-    const { updateState } = await import('./state.js');
+    // Remove custom exercises marked as user-created.
+    let removedExerciseCount = 0;
+    try {
+      const db = await import('./database.js');
+      if (typeof db.exercisesLoad === 'function') {
+        const allExercises = (await db.exercisesLoad()) || [];
+        const customExercises = allExercises.filter((ex) => ex && ex.isCustom === true);
+        if (customExercises.length > 0) {
+          const remainingExercises = allExercises.filter((ex) => !ex.isCustom);
+          if (typeof db.storeExercises === 'function') {
+            await db.storeExercises(remainingExercises);
+          }
+          removedExerciseCount = customExercises.length;
+        }
+      }
+    } catch (error) {
+      console.warn('Failed to clear custom exercises:', error);
+    }
+
+    // Clear scheduled workouts stored in localStorage
+    const rawSchedules = localStorage.getItem('scheduledWorkouts');
+    let scheduleCount = 0;
+    try {
+      if (rawSchedules) {
+        const parsed = JSON.parse(rawSchedules);
+        if (Array.isArray(parsed)) scheduleCount = parsed.length;
+      }
+    } catch {
+      scheduleCount = 0;
+    }
+    try {
+      localStorage.removeItem('scheduledWorkouts');
+    } catch {
+      // ignore storage restrictions
+    }
+
+    // Keep the in-memory state in sync (reset user-owned data, preserve
+    // onboarding completion so the user is not forced through onboarding).
+    const state = getState() || {};
+    const defaultUser = {
+      name: 'User',
+      email: null,
+      onboardingCompleted: state.user?.onboardingCompleted ?? false,
+      autoAdvanceAfterRest: true,
+      restTimerColorMode: 'both',
+      bodyMetrics: [],
+      favoriteExerciseIds: [],
+      unlockedAchievements: [],
+    };
+    const defaultSettings = {
+      units: 'metric',
+      notifications: { enabled: true, workoutReminders: true, achievements: true },
+      appearance: { theme: 'light', fontSize: 'medium' },
+      voiceCues: { enabled: true },
+      timerFeedback: { sound: true, vibration: true },
+    };
     updateState({
       history: [],
-      routines: [],
-      modules: [],
       activeWorkout: null,
+      user: defaultUser,
+      settings: defaultSettings,
+      routines: remainingRoutines,
+      modules: [...remainingEn],
     });
 
     return {
       success: true,
       deleted: {
         workouts: workouts.length,
-        routines: routines.length,
-        modules: moduleCount,
+        routines: customRoutines.length,
+        modules: removedModuleCount,
+        exercises: removedExerciseCount,
+        schedules: scheduleCount,
       },
     };
   } catch (error) {

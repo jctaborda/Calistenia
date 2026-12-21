@@ -2249,7 +2249,11 @@ let cachedLocale = null;
 
 export function getLocale() {
   if (cachedLocale === null) {
-    cachedLocale = localStorage.getItem('locale') || 'en';
+    try {
+      cachedLocale = localStorage.getItem('locale') || 'en';
+    } catch {
+      cachedLocale = 'en';
+    }
   }
   return cachedLocale;
 }
@@ -2263,7 +2267,11 @@ export function setLocale(locale) {
     console.warn(`i18n: locale "${locale}" not supported, falling back to 'en'`);
     locale = 'en';
   }
-  localStorage.setItem('locale', locale);
+  try {
+    localStorage.setItem('locale', locale);
+  } catch {
+    // ignore storage restrictions
+  }
   cachedLocale = locale;
   // Update html lang attribute for accessibility
   document.documentElement.lang = locale;

@@ -9,9 +9,10 @@ import { renderErrorView } from './error-view.js';
 export async function renderSharedWorkoutView(workoutId) {
   const main = document.getElementById('app');
 
-  // Register cleanup function for router (prevents memory leaks on view exit)
+  // Register a cleanup hook so the router can discard stale async renders
+  let active = true;
   main._currentViewCleanup = () => {
-    // Clean up any view-specific resources if needed
+    active = false;
   };
 
   // M-01: Show loading state while fetching shared workout
@@ -20,6 +21,7 @@ export async function renderSharedWorkoutView(workoutId) {
   try {
     // M-01: Load shared workout snapshot from IndexedDB (with legacy fallback)
     const workout = await loadSharedWorkout(workoutId);
+    if (!active) return;
 
     // M-01: Validate workout payload structure
     if (!workout || typeof workout !== 'object') {
@@ -60,6 +62,7 @@ export async function renderSharedWorkoutView(workoutId) {
 
     // M-01: Use consistent date formatter (formatDate instead of formatWorkoutDate)
     const formattedDate = formatDate(workout.date, { mode: 'relative' });
+    if (!active) return;
 
     main.innerHTML =
       renderHeader() +

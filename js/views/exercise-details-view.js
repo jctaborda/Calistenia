@@ -6,6 +6,7 @@ import { ImageService } from '../services/image-service.js';
 import { formatDate } from '../utils/date-formatter.js';
 import { ValidationService } from '../services/validation.js';
 import { normalizeArray } from '../utils/array.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 
 export async function renderExerciseDetailsView(exerciseId) {
   const main = document.getElementById('app');
@@ -62,7 +63,7 @@ export async function renderExerciseDetailsView(exerciseId) {
   const prerequisitesLinks = prerequisiteIds
     .map((id) => {
       const name = getExerciseName(id);
-      return `<a href="#exercise/${id}">${name}</a>`;
+      return `<a href="#exercise/${encodeURIComponent(String(id))}">${escapeHtml(name)}</a>`;
     })
     .join(', ');
 
@@ -70,7 +71,7 @@ export async function renderExerciseDetailsView(exerciseId) {
   const progressionsLinks = progressionIds
     .map((id) => {
       const name = getExerciseName(id);
-      return `<a href="#exercise/${id}">${name}</a>`;
+      return `<a href="#exercise/${encodeURIComponent(String(id))}">${escapeHtml(name)}</a>`;
     })
     .join(', ');
 

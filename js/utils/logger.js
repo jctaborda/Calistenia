@@ -32,9 +32,23 @@ function isDevelopmentHost() {
 
 const isDevelopment = isDevelopmentHost();
 
-// Allow manual override via localStorage
-const debugOverride = localStorage.getItem('debug');
-const debugEnabled = debugOverride !== null ? debugOverride === 'true' : isDevelopment;
+// Allow manual override via localStorage (guarded for restricted contexts)
+let debugOverride = null;
+try {
+  debugOverride = localStorage.getItem('debug');
+} catch {
+  debugOverride = null;
+}
+const debugEnabled =
+  debugOverride !== null ? debugOverride === 'true' : isDevelopment || isDebugQueryParam();
+
+function isDebugQueryParam() {
+  try {
+    return typeof window !== 'undefined' && window.location?.search?.includes('debug=1');
+  } catch {
+    return false;
+  }
+}
 
 export const logger = {
   log: (...args) => {
@@ -61,7 +75,11 @@ export const logger = {
 
 // Helper to toggle debug mode
 export function setDebugMode(enabled) {
-  localStorage.setItem('debug', enabled ? 'true' : 'false');
+  try {
+    localStorage.setItem('debug', enabled ? 'true' : 'false');
+  } catch {
+    // ignore storage errors
+  }
   window.location.reload();
 }
 

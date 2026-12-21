@@ -110,26 +110,26 @@ export async function renderRoutineDetailsView(type, id) {
           ← ${t('routine_details.back')}
         </button>
         <div class="routine-actions">
-          <button class="btn btn-sm" id="edit-routine-btn" data-type="${type}" data-id="${id}">
+          <button class="btn btn-sm" id="edit-routine-btn" data-type="${escapeHtml(type)}" data-id="${escapeHtml(id)}">
             ${t('routine_details.edit')}
           </button>
-          <button class="btn btn-sm" id="copy-routine-btn" data-type="${type}" data-id="${id}">
+          <button class="btn btn-sm" id="copy-routine-btn" data-type="${escapeHtml(type)}" data-id="${escapeHtml(id)}">
             ${t('routine_details.copy')}
           </button>
-          <button class="btn btn-sm" id="generate-warmup-btn" data-type="${type}" data-id="${id}">
+          <button class="btn btn-sm" id="generate-warmup-btn" data-type="${escapeHtml(type)}" data-id="${escapeHtml(id)}">
             🔄 ${t('routine_details.generate_warmup')}
           </button>
-          <button class="btn btn-danger btn-sm" id="delete-routine-btn" data-type="${type}" data-id="${id}">
+          <button class="btn btn-danger btn-sm" id="delete-routine-btn" data-type="${escapeHtml(type)}" data-id="${escapeHtml(id)}">
             ${t('routine_details.delete')}
           </button>
         </div>
       </div>
       <h1 class="routine-title">${escapeHtml(routine.name)}</h1>
       <div class="routine-details-content">
-        ${routine.difficulty ? `<span class="difficulty-badge difficulty-${routine.difficulty.toLowerCase()}">${routine.difficulty}</span>` : ''}
+        ${routine.difficulty ? `<span class="difficulty-badge difficulty-${escapeHtml(String(routine.difficulty).toLowerCase())}">${escapeHtml(routine.difficulty)}</span>` : ''}
         ${routine.description ? `<p class="routine-desc">${escapeHtml(routine.description)}</p>` : ''}
         <div class="routine-meta">
-          ${routine.category ? `<span class="routine-meta-item">📁 ${categories.find((c) => String(c.id) === String(routine.category))?.name || routine.category}</span>` : ''}
+          ${routine.category ? `<span class="routine-meta-item">📁 ${categories.find((c) => String(c.id) === String(routine.category))?.name || escapeHtml(routine.category)}</span>` : ''}
           ${routine.duration ? `<span class="routine-meta-item">⏱ ${t('routine_details.duration_min', { minutes: routine.duration })}</span>` : ''}
         </div>
         ${renderExerciseList(routine.warmup, t('routine_details.warmup'))}
@@ -168,7 +168,7 @@ export async function renderRoutineDetailsView(type, id) {
           `
               : ''
           }
-          <button class="btn" id="start-routine-btn" data-type="${type}" data-id="${id}">
+          <button class="btn" id="start-routine-btn" data-type="${escapeHtml(type)}" data-id="${escapeHtml(id)}">
             ${t('routine_details.start')}
           </button>
         </div>

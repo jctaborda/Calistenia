@@ -11,11 +11,14 @@ import { logger } from '../utils/logger.js';
 
 let aiViewCleanup = null;
 let aiRepCallback = null;
+let aiViewToken = 0;
 
 /**
  * Render AI workout view
  */
 async function render(exerciseId) {
+  const viewToken = ++aiViewToken;
+
   // Cleanup previous instance
   if (aiViewCleanup) {
     aiViewCleanup();
@@ -109,6 +112,7 @@ async function render(exerciseId) {
 
   // Register router-exit hook so camera/pose tracking stops when navigating away
   app._currentViewCleanup = () => {
+    aiViewToken++;
     stopAITracking();
   };
 
@@ -181,7 +185,8 @@ async function render(exerciseId) {
       startCameraBtn.textContent = t('ai_initializing');
 
       try {
-        await startAITracking(exerciseToUse, aiConfig);
+        await startAITracking(exerciseToUse, aiConfig, viewToken);
+        if (viewToken !== aiViewToken) return;
         // Remove permission prompt after successful start
         const promptEl = document.getElementById('ai-permission-prompt');
         if (promptEl) promptEl.remove();
@@ -227,6 +232,8 @@ async function render(exerciseId) {
  * Restart AI tracking with a new exercise
  */
 async function restartAIWithExercise(exerciseId) {
+  const viewToken = aiViewToken;
+
   // Cleanup current tracking
   if (aiViewCleanup) {
     aiViewCleanup();
@@ -239,10 +246,14 @@ async function restartAIWithExercise(exerciseId) {
     loadingEl.remove();
   }
 
-  // Reset UI
-  document.getElementById('ai-rep-count').textContent = '0';
-  document.getElementById('ai-form-score').textContent = '-';
-  document.getElementById('ai-target-reps').textContent = '-';
+  // Reset UI (elements may already be gone after navigation)
+  const repCountReset = document.getElementById('ai-rep-count');
+  if (repCountReset) repCountReset.textContent = '0';
+  const formScoreReset = document.getElementById('ai-form-score');
+  if (formScoreReset) formScoreReset.textContent = '-';
+  const targetRepsReset = document.getElementById('ai-target-reps');
+  if (targetRepsReset) targetRepsReset.textContent = '-';
+  if (viewToken !== aiViewToken) return;
 
   const aiConfig = getAIConfig(exerciseId);
   if (!aiConfig) {
@@ -252,7 +263,11 @@ async function restartAIWithExercise(exerciseId) {
 
   // Start new tracking
   try {
-    const cleanup = await startAITracking(exerciseId, aiConfig);
+    const cleanup = await startAITracking(exerciseId, aiConfig, viewToken);
+    if (viewToken !== aiViewToken) {
+      cleanup();
+      return;
+    }
     aiViewCleanup = cleanup;
   } catch (error) {
     logger.error('[AIWorkoutView] Failed to restart:', error);
@@ -276,26 +291,25 @@ async function restartAIWithExercise(exerciseId) {
 /**
  * Start AI pose tracking
  */
-async function startAITracking(exerciseId, aiConfig = null) {
+async function startAITracking(exerciseId, aiConfig = null, viewToken = aiViewToken) {
   const statusText = document.getElementById('ai-status-text');
   const repCountEl = document.getElementById('ai-rep-count');
   const formScoreEl = document.getElementById('ai-form-score');
   const targetRepsEl = document.getElementById('ai-target-reps');
   let autoAdvanceTimeout = null;
+  let autoAdvanced = false;
 
   // Get exercise details to find target reps
   const { exercises } = getState();
   const exercise = exercises.find((e) => String(e.id) === String(exerciseId));
 
   // Set target reps from exercise definition
-  if (exercise && exercise.reps) {
-    targetRepsEl.textContent = exercise.reps;
-  } else {
-    targetRepsEl.textContent = '-';
+  if (targetRepsEl) {
+    targetRepsEl.textContent = exercise && exercise.reps ? exercise.reps : '-';
   }
 
   // Start camera and pose detection
-  const { video, canvas } = await aiFormService.start({
+  const { video } = await aiFormService.start({
     exerciseId: exerciseId,
     aiConfig,
     mode: 'reps',
@@ -303,16 +317,21 @@ async function startAITracking(exerciseId, aiConfig = null) {
     resolution: { width: 320, height: 240 },
   });
 
+  // If the user navigated away while the camera was starting, stop it now.
+  if (viewToken !== aiViewToken) {
+    aiFormService.stop();
+    aiFeedbackOverlay.destroy();
+    return () => {};
+  }
+
   // Update status immediately
   if (statusText) {
     statusText.textContent = t('ai_tracking_active');
     statusText.className = 'status-indicator active';
   }
 
-  // Set video in overlay
-  aiFeedbackOverlay.setVideo(video);
-
   // Set up callbacks
+  aiFeedbackOverlay.setVideo(video);
   aiFormService.setPoseCallback((data) => {
     aiFeedbackOverlay.setPoseData(data);
 
@@ -324,7 +343,7 @@ async function startAITracking(exerciseId, aiConfig = null) {
 
   // Set up rep callback with auto-advance logic
   aiRepCallback = (count) => {
-    repCountEl.textContent = count;
+    if (repCountEl) repCountEl.textContent = count;
 
     // Check auto-advance setting
     const autoAdvanceToggle = document.getElementById('ai-auto-advance-toggle');
@@ -336,8 +355,9 @@ async function startAITracking(exerciseId, aiConfig = null) {
     }
 
     // Check if auto-advance is enabled and target reps reached
-    const targetReps = parseInt(targetRepsEl.textContent);
-    if (autoAdvanceEnabled && targetReps && count >= targetReps) {
+    const targetReps = targetRepsEl ? parseInt(targetRepsEl.textContent, 10) : NaN;
+    if (autoAdvanceEnabled && Number.isFinite(targetReps) && targetReps > 0 && count >= targetReps && !autoAdvanced) {
+      autoAdvanced = true;
       show(t('toast.ai_reps_completed', { count: targetReps }));
 
       // Auto-navigate back to active workout to advance (tracked for cleanup)
@@ -371,7 +391,7 @@ async function startAITracking(exerciseId, aiConfig = null) {
   }, 500);
 
   // Cleanup on view exit
-  aiViewCleanup = () => {
+  const cleanup = () => {
     if (autoAdvanceTimeout) {
       clearTimeout(autoAdvanceTimeout);
       autoAdvanceTimeout = null;
@@ -381,14 +401,18 @@ async function startAITracking(exerciseId, aiConfig = null) {
     aiFeedbackOverlay.destroy();
   };
 
+  // Store cleanup so stop/navigation can always tear down the camera
+  aiViewCleanup = cleanup;
+
   // Return cleanup function for use after loading overlay removal
-  return aiViewCleanup;
+  return cleanup;
 }
 
 /**
  * Stop AI tracking immediately
  */
 function stopAITracking() {
+  aiViewToken++;
   if (aiViewCleanup) {
     aiViewCleanup();
     aiViewCleanup = null;

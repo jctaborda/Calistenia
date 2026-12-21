@@ -5,6 +5,8 @@ import { checkAchievements } from '../services/achievements.js';
 import { show } from '../services/toast-service.js';
 import { formatDuration } from '../utils/formatters.js';
 import { escapeHtml } from '../utils/html-helpers.js';
+import { storeWorkout } from '../services/database.js';
+import { generateId } from '../utils/id-generator.js';
 
 export async function renderWorkoutCompletionView() {
   const main = document.getElementById('app');
@@ -21,23 +23,8 @@ export async function renderWorkoutCompletionView() {
   // Calculate workout statistics from setHistory
   const workoutStats = calculateWorkoutStats(activeWorkout);
 
-  // Check for new achievements after workout completion
-  const { newlyUnlocked: newlyUnlockedAchievements, newState } = checkAchievements();
-
-  // Apply achievement state updates
-  if (newState && Object.keys(newState).length > 0) {
-    updateState(newState);
-  }
-
-  // Show toast notifications for newly unlocked achievements
-  if (newlyUnlockedAchievements && newlyUnlockedAchievements.length > 0) {
-    newlyUnlockedAchievements.forEach((ach) => {
-      show(
-        t('completion.achievement_unlocked', { name: ach.name, description: ach.description }),
-        'success'
-      );
-    });
-  }
+  // Achievements are evaluated only after the workout log is saved (H-10).
+  const newlyUnlockedAchievements = [];
 
   main.innerHTML =
     renderHeader() +
@@ -136,11 +123,12 @@ export async function renderWorkoutCompletionView() {
 
   const form = main.querySelector('#workout-completion-form');
   if (form) {
-    const handleCompletionSubmit = (e) => {
+    const handleCompletionSubmit = async (e) => {
       e.preventDefault();
 
       // Collect all the rep data
       const workoutLog = {
+        id: generateId(),
         routine: routine,
         date: new Date().toISOString(),
         exercises: routine.exercises.map((exerciseData, exerciseIndex) => {
@@ -175,13 +163,37 @@ export async function renderWorkoutCompletionView() {
         setHistory: activeWorkout.setHistory || [],
       };
 
-      // Save to history
+      // Save to state history (UI source of truth) and IndexedDB (persistent backup)
       const state = getState();
       const history = state.history || [];
       updateState({
         history: [...history, workoutLog],
         activeWorkout: null,
       });
+
+      try {
+        await storeWorkout(workoutLog);
+      } catch (error) {
+        console.warn('Failed to persist workout to IndexedDB:', error);
+      }
+
+      // Evaluate achievements against the newly saved history (H-10)
+      try {
+        const { newlyUnlocked, newState } = checkAchievements();
+        if (newState && Object.keys(newState).length > 0) {
+          updateState(newState);
+        }
+        if (newlyUnlocked && newlyUnlocked.length > 0) {
+          newlyUnlocked.forEach((ach) => {
+            show(
+              t('completion.achievement_unlocked', { name: ach.name, description: ach.description }),
+              'success'
+            );
+          });
+        }
+      } catch (error) {
+        console.warn('Failed to check achievements:', error);
+      }
 
       // Dispatch workout completed event for install prompt tracking
       document.dispatchEvent(new CustomEvent('workoutCompleted'));
@@ -198,6 +210,7 @@ export async function renderWorkoutCompletionView() {
   if (skipBtn) {
     const handleSkipLogging = () => {
       updateState({ activeWorkout: null });
+      document.dispatchEvent(new CustomEvent('workoutCompleted'));
       window.location.hash = '#summary';
     };
     skipBtn.addEventListener('click', handleSkipLogging);

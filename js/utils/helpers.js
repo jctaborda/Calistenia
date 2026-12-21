@@ -85,8 +85,79 @@ export function getDifficultyClass(exerciseId, exercises) {
 }
 
 /**
+ * Determine if a single exercise entry inside a workout log has at least
+ * one completed repetition. Supports both the legacy `progress` map shape
+ * and the current workout-log shape (`exercises[].actualReps` /
+ * `actualRepsWithWeight`).
+ * @param {Object} workout
+ * @param {number|string} exerciseId
+ * @returns {boolean}
+ */
+export function isExerciseCompletedInWorkout(workout, exerciseId) {
+  if (!workout || typeof workout !== 'object') return false;
+  const normalizedId = String(exerciseId);
+
+  // Legacy logs (and some in-flight workout objects) store a progress map.
+  if (workout.progress && typeof workout.progress === 'object') {
+    if (Object.prototype.hasOwnProperty.call(workout.progress, normalizedId)) {
+      return true;
+    }
+    if (Object.keys(workout.progress).some((id) => String(id) === normalizedId)) {
+      return true;
+    }
+  }
+
+  // Current workout logs store the exercised sets under `exercises`.
+  const entries = Array.isArray(workout.exercises) ? workout.exercises : [];
+  for (const entry of entries) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (String(entry.exerciseId) !== normalizedId) continue;
+
+    if (entry.completed === true) return true;
+
+    if (Array.isArray(entry.actualRepsWithWeight)) {
+      if (entry.actualRepsWithWeight.some((set) => (Number(set?.reps) || 0) > 0)) {
+        return true;
+      }
+    }
+    if (Array.isArray(entry.actualReps)) {
+      if (entry.actualReps.some((reps) => (Number(reps) || 0) > 0)) {
+        return true;
+      }
+    }
+    if (Number(entry.reps) > 0) return true;
+  }
+
+  // Older completed-session summaries may list completed exercises directly.
+  if (Array.isArray(workout.completedExercises)) {
+    if (
+      workout.completedExercises.some((entry) => {
+        const id = entry && typeof entry === 'object' ? entry.exerciseId ?? entry.id : entry;
+        return String(id) === normalizedId;
+      })
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Normalize a module exercise entry (plain ID or { exerciseId } object).
+ * @param {*} exercise
+ * @returns {string}
+ */
+export function getModuleExerciseId(exercise) {
+  if (exercise && typeof exercise === 'object') {
+    return String(exercise.exerciseId ?? exercise.id);
+  }
+  return String(exercise);
+}
+
+/**
  * Check if a module is completed based on workout history
- * @param {Array} exercises - Array of exercise IDs in the module
+ * @param {Array} exercises - Array of exercise IDs or exercise objects in the module
  * @param {Array} history - Array of completed workouts
  * @returns {boolean} True if all exercises in the module have been completed
  */
@@ -99,19 +170,9 @@ export function isModuleCompleted(exercises, history) {
     return false;
   }
 
-  // Get all exercise IDs from the module
-  const moduleExerciseIds = exercises.map((ex) => String(ex.exerciseId));
+  const moduleExerciseIds = exercises.map((ex) => getModuleExerciseId(ex));
 
-  // Collect all exercise IDs completed across every workout
-  const completedExerciseIds = new Set();
-  for (const workout of history) {
-    if (!workout.progress) continue;
-    for (const id of Object.keys(workout.progress)) {
-      completedExerciseIds.add(String(id));
-    }
-  }
-
-  return moduleExerciseIds.every((exId) => completedExerciseIds.has(exId));
+  return moduleExerciseIds.every((exId) => isExerciseCompleted(exId, history));
 }
 
 /**
@@ -121,22 +182,15 @@ export function isModuleCompleted(exercises, history) {
  * @returns {boolean} True if the exercise has been completed at least once
  */
 export function isExerciseCompleted(exerciseId, history) {
-  if (!exerciseId || !Array.isArray(history) || history.length === 0) {
+  if (
+    exerciseId === undefined ||
+    exerciseId === null ||
+    exerciseId === '' ||
+    !Array.isArray(history) ||
+    history.length === 0
+  ) {
     return false;
   }
 
-  // Normalize exerciseId to string for consistent comparison
-  const normalizedId = String(exerciseId);
-
-  for (const workout of history) {
-    if (!workout.progress) continue;
-
-    // Check if this exercise was completed in this workout
-    const completedExerciseIds = Object.keys(workout.progress).map((id) => String(id));
-    if (completedExerciseIds.includes(normalizedId)) {
-      return true;
-    }
-  }
-
-  return false;
+  return history.some((workout) => isExerciseCompletedInWorkout(workout, exerciseId));
 }
