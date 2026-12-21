@@ -111,7 +111,7 @@ export class WarmUpGeneratorService {
       ...exercises
         .filter(
           (ex) =>
-            (ex.difficulty || []).includes(1) && (ex.muscles?.[0] === 1 || ex.muscles?.[0] === 2) // Chest or back
+            (ex.difficulty || []).includes(1) && (ex.muscles?.[0] === 1 || ex.muscles?.[0] === 2), // Chest or back
         )
         .slice(0, 2)
         .map((ex) => ex.id),

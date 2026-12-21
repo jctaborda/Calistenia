@@ -255,7 +255,7 @@ export class WorkoutModalsService {
     // M-08: Use signal for automatic cleanup
     const modalRoot = modalController.element;
     const signal = this.initAbortController().signal;
-    
+
     const displayEl = modalRoot.querySelector('#current-sets-display');
     const decreaseBtn = modalRoot.querySelector('#decrease-sets-btn');
     const increaseBtn = modalRoot.querySelector('#increase-sets-btn');
@@ -396,7 +396,7 @@ export class WorkoutModalsService {
     // M-08: Use signal for automatic cleanup
     const modalRoot = modalController.element;
     const signal = this.initAbortController().signal;
-    
+
     const selectEl = modalRoot.querySelector('#exercise-select');
     const confirmBtn = modalRoot.querySelector('.confirm-modal');
     const updateConfirmState = () => {

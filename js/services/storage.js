@@ -98,7 +98,7 @@ export const ExerciseStore = {
 
   async update(exercise) {
     const exercises = await this.getAll();
-    const index = exercises.findIndex((e) => e.id === exercise.id);
+    const index = exercises.findIndex((e) => String(e.id) === String(exercise.id));
 
     if (index === -1) {
       throw new Error('Exercise not found');
@@ -112,7 +112,7 @@ export const ExerciseStore = {
 
   async delete(id) {
     const exercises = await this.getAll();
-    const filtered = exercises.filter((e) => e.id !== id);
+    const filtered = exercises.filter((e) => String(e.id) !== String(id));
 
     if (filtered.length === exercises.length) {
       throw new Error('Exercise not found');

@@ -68,8 +68,8 @@ export function renderWorkoutDetailView(workoutIndex) {
       <div class="exercise-details">
         <h2>${t('workout_detail.exercise_details')}</h2>
         ${exercisesList
-          .map(
-            (exercise, exIndex) => `
+    .map(
+      (exercise, exIndex) => `
           <div class="exercise-card">
             <h3>${escapeHtml(exercise.exerciseName)}</h3>
             <p class="exercise-target"><strong>${t('completion.target', { sets: exercise.targetSets, reps: exercise.targetReps })}</strong></p>
@@ -87,17 +87,17 @@ export function renderWorkoutDetailView(workoutIndex) {
                 </thead>
                 <tbody>
                   ${(exercise.actualReps || [])
-                    .map((reps, setIndex) => {
-                      const setDetail = stats.setDetails[exIndex]?.[setIndex];
-                      const setTime = setDetail?.setTime ?? 0;
-                      const restTime = setDetail?.restTime ?? 0;
-                      const weight = exercise.actualRepsWithWeight?.[setIndex]?.weight || 0;
+    .map((reps, setIndex) => {
+      const setDetail = stats.setDetails[exIndex]?.[setIndex];
+      const setTime = setDetail?.setTime ?? 0;
+      const restTime = setDetail?.restTime ?? 0;
+      const weight = exercise.actualRepsWithWeight?.[setIndex]?.weight || 0;
 
-                      // Don't show rest time for the last set
-                      const isLastSet = (exercise.actualReps || []).length - 1 === setIndex;
-                      const displayRestTime = isLastSet ? 0 : restTime;
+      // Don't show rest time for the last set
+      const isLastSet = (exercise.actualReps || []).length - 1 === setIndex;
+      const displayRestTime = isLastSet ? 0 : restTime;
 
-                      return `
+      return `
                     <tr>
                       <td>${setIndex + 1}</td>
                       <td><strong>${reps}</strong></td>
@@ -106,15 +106,15 @@ export function renderWorkoutDetailView(workoutIndex) {
                       <td>${displayRestTime > 0 ? formatDuration(displayRestTime) : isLastSet ? '-' : '-'}</td>
                     </tr>
                   `;
-                    })
-                    .join('')}
+    })
+    .join('')}
                 </tbody>
               </table>
             </div>
           </div>
-        `
-          )
-          .join('')}
+        `,
+    )
+    .join('')}
       </div>
 
       <!-- Action Buttons -->
@@ -248,12 +248,14 @@ function copyWorkoutToMemory(workout, exercises) {
     summary += `${t('workout_detail.copy_target', { sets: exercise.targetSets, reps: exercise.targetReps })}\n`;
     summary += `${t('workout_detail.copy_sets_label')}\n`;
 
-    exercise.actualReps.forEach((reps, setIndex) => {
+    // Fix: Guard against missing actualReps array
+    const actualReps = exercise.actualReps || [];
+    actualReps.forEach((reps, setIndex) => {
       const setTime = stats.setDetails[exIndex]?.[setIndex]?.setTime || 0;
       const restTime = stats.setDetails[exIndex]?.[setIndex]?.restTime || 0;
       summary += `  ${t('workout_detail.copy_set_line', { number: setIndex + 1, reps })}`;
       if (setTime > 0) summary += ` (${formatDuration(setTime)})`;
-      if (restTime > 0 && setIndex < exercise.actualReps.length - 1) {
+      if (restTime > 0 && setIndex < actualReps.length - 1) {
         summary += `${t('workout_detail.copy_rest', { duration: formatDuration(restTime) })}`;
       }
       summary += '\n';

@@ -75,20 +75,20 @@ export async function renderSharedWorkoutView(workoutId) {
 
         <div class="workout-details">
           ${(workout.exercises || [])
-            .map(
-              (ex, index) => `
+    .map(
+      (ex, index) => `
             <div class="card shared-workout-card">
               <h3>${index + 1}. ${escapeHtml(ex.exerciseName || t('shared_workout.unknown_exercise'))}</h3>
               <p><strong>${t('shared_workout.target')}</strong> ${escapeHtml(t('shared_workout.sets_reps', { sets: ex.targetSets || 0, reps: ex.targetReps || 0 }))}</p>
               <p><strong>${t('shared_workout.completed')}</strong> ${
-                Array.isArray(ex.actualReps) && ex.actualReps.length > 0
-                  ? escapeHtml(t('shared_workout.reps_per_set', { reps: ex.actualReps.join(', ') }))
-                  : t('shared_workout.not_logged')
-              }</p>
+  Array.isArray(ex.actualReps) && ex.actualReps.length > 0
+    ? escapeHtml(t('shared_workout.reps_per_set', { reps: ex.actualReps.join(', ') }))
+    : t('shared_workout.not_logged')
+}</p>
             </div>
-          `
-            )
-            .join('')}
+          `,
+    )
+    .join('')}
         </div>
         
         <!-- Comment Section -->
@@ -96,24 +96,24 @@ export async function renderSharedWorkoutView(workoutId) {
           <h3>${t('shared_workout.comments')}</h3>
           
           ${
-            sharedComments.length > 0
-              ? `
+  sharedComments.length > 0
+    ? `
             <div class="comments-list">
               ${sharedComments
-                .map(
-                  (comment) => `
+    .map(
+      (comment) => `
                 <div class="comment">
                   <strong>${escapeHtml(comment.name || t('shared_workout.anonymous'))}</strong>
                   <p>${escapeHtml(comment.text || '')}</p>
                   <small>${formatDate(comment.date, { mode: 'relative' })}</small>
                 </div>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </div>
           `
-              : `<p class="comments-empty">${t('shared_workout.no_comments')}</p>`
-          }
+    : `<p class="comments-empty">${t('shared_workout.no_comments')}</p>`
+}
           
           <form id="comment-form" class="comment-form" data-workout-id="${escapeHtml(workoutId)}">
             <input type="text" id="comment-name" placeholder="${t('shared_workout.your_name')}" required 

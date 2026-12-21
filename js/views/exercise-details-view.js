@@ -33,7 +33,7 @@ export async function renderExerciseDetailsView(exerciseId) {
   document.dispatchEvent(
     new CustomEvent('exerciseViewed', {
       detail: { exerciseId: exercise.id, exerciseName: exercise.name },
-    })
+    }),
   );
 
   // Sanitize all user-generated content to prevent XSS
@@ -45,7 +45,7 @@ export async function renderExerciseDetailsView(exerciseId) {
     progressRows = progressData
       .map(
         (d) =>
-          `<tr><td>${formatDate(d.date)}</td><td>${ValidationService.sanitizeText(String(d.totalReps))}</td></tr>`
+          `<tr><td>${formatDate(d.date)}</td><td>${ValidationService.sanitizeText(String(d.totalReps))}</td></tr>`,
       )
       .join('');
   } else {
@@ -135,13 +135,13 @@ export async function renderExerciseDetailsView(exerciseId) {
     muscleSecIds,
     'secondary',
     true,
-    muscles
+    muscles,
   );
   const backImagesSecondary = ImageService.renderMuscleLayer(
     muscleSecIds,
     'secondary',
     false,
-    muscles
+    muscles,
   );
 
   main.innerHTML =

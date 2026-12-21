@@ -65,7 +65,7 @@ function installRootErrorHandler() {
           const m = document.getElementById('app');
           if (m) m.innerHTML = renderErrorViewModule(message);
         },
-        { once: true }
+        { once: true },
       );
     }
   }
@@ -225,7 +225,7 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
   if (loadingPromises[key]) return loadingPromises[key];
 
   const state = getState();
-  const alreadyLoaded = Array.isArray(state[key]) ? state[key].length > 0 : state[key] != null;
+  const alreadyLoaded = Array.isArray(state[key]) ? state[key].length > 0 : state[key] !== null;
 
   if (!alreadyLoaded) {
     loadingFlags[key] = true;
@@ -242,7 +242,7 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
           const main = document.getElementById('app');
           if (main)
             main.innerHTML = renderErrorViewModule(
-              errorMessage || t('error.load_failed', { item: key })
+              errorMessage || t('error.load_failed', { item: key }),
             );
         }
       } finally {
@@ -559,7 +559,34 @@ async function router() {
 }
 
 // Listen for hash changes and route accordingly
-window.addEventListener('hashchange', router);
+window.addEventListener('hashchange', async (event) => {
+  const oldUrl = event.oldURL;
+  const newUrl = event.newURL;
+
+  // M-23: Check if we're navigating away from active workout
+  const oldHash = oldUrl ? oldUrl.split('#')[1] : '';
+  const newHash = newUrl ? newUrl.split('#')[1] : '';
+
+  // If leaving active workout, show confirmation
+  if (oldHash === 'active-workout' && newHash !== 'active-workout') {
+    const state = getState();
+    if (state.activeWorkout) {
+      const confirmed = await showConfirmation(
+        t('active_workout.confirm_leave', {
+          default: 'You have an active workout in progress. Are you sure you want to leave?',
+        }),
+      );
+
+      if (!confirmed) {
+        // Prevent navigation by restoring the hash
+        window.location.hash = '#active-workout';
+        return;
+      }
+    }
+  }
+
+  await router();
+});
 
 // Listen for locale changes and re-render the current view + header
 document.addEventListener('localeChange', async () => {

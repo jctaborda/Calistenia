@@ -97,7 +97,7 @@ export class RoutineSchedulingService {
 
     const sent = notificationService.sendScheduledWorkoutReminder(
       { id: schedule.routineId, name: schedule.routineName },
-      schedule.scheduledDate
+      schedule.scheduledDate,
     );
 
     // M-39: only consume the reminder when it was actually displayed
@@ -115,7 +115,7 @@ export class RoutineSchedulingService {
    */
   cancelSchedule(scheduleId) {
     const index = this.scheduledWorkouts.findIndex(
-      (s) => String(s.id) === String(scheduleId)
+      (s) => String(s.id) === String(scheduleId),
     );
     if (index !== -1) {
       const schedule = this.scheduledWorkouts[index];
@@ -127,7 +127,7 @@ export class RoutineSchedulingService {
         import('./notification-service.js')
           .then(({ notificationService }) => {
             notificationService.cancelScheduledNotification(
-              `routine-reminder-${schedule.routineId}`
+              `routine-reminder-${schedule.routineId}`,
             );
           })
           .catch(() => {});
@@ -144,7 +144,7 @@ export class RoutineSchedulingService {
    */
   completeSchedule(scheduleId) {
     const schedule = this.scheduledWorkouts.find(
-      (s) => String(s.id) === String(scheduleId)
+      (s) => String(s.id) === String(scheduleId),
     );
     if (schedule) {
       schedule.completed = true;
@@ -402,10 +402,10 @@ export class RoutineSchedulingService {
     const completionRate =
       totalScheduled.length > 0
         ? Math.round(
-            (completed.filter((c) => new Date(c.scheduledDate) < now).length /
+          (completed.filter((c) => new Date(c.scheduledDate) < now).length /
               totalScheduled.length) *
-              100
-          )
+              100,
+        )
         : 0;
 
     return {

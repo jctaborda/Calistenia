@@ -25,8 +25,8 @@ export async function renderRoutinesView() {
     const deletedItems = await getDeletedItemsByType('routine');
     deletedRoutines = deletedItems.map((item) => ({
       ...item.item,
-      tombstoneId: item.id,
-      deletedAt: item.timestamp,
+      tombstoneId: item.id, // Preserve the auto-increment key
+      deletedAt: item.timestamp, // Use timestamp field, not deletedAt
       originalId: item.originalId,
     }));
   } catch (error) {
@@ -130,7 +130,7 @@ export async function renderRoutinesView() {
         if (routine) {
           const routineName = routine.name;
           const confirmed = await showConfirmation(
-            `Are you sure you want to delete "${routineName}"? You can recover it within 30 days from the "Recently Deleted" section below.`
+            `Are you sure you want to delete "${routineName}"? You can recover it within 30 days from the "Recently Deleted" section below.`,
           );
           if (confirmed) {
             try {
@@ -166,7 +166,7 @@ export async function renderRoutinesView() {
       const restoreKey = String(restoreBtn.getAttribute('data-id'));
       // Find the deleted routine by tombstone key (fallback to original id)
       const deletedRoutine = deletedRoutines.find(
-        (r) => String(r.tombstoneId) === restoreKey || String(r.originalId) === restoreKey
+        (r) => String(r.tombstoneId) === restoreKey || String(r.originalId) === restoreKey,
       );
       const routineName = deletedRoutine ? escapeHtml(deletedRoutine.name) : 'this routine';
       const confirmed = await showConfirmation(`Restore routine "${routineName}"?`);
@@ -223,11 +223,11 @@ export async function renderRoutinesView() {
     if (permDeleteBtn) {
       const deletedItemId = String(permDeleteBtn.getAttribute('data-id'));
       const deletedRoutine = deletedRoutines.find(
-        (r) => String(r.tombstoneId) === deletedItemId || String(r.id) === deletedItemId
+        (r) => String(r.tombstoneId) === deletedItemId || String(r.id) === deletedItemId,
       );
       const routineName = deletedRoutine ? escapeHtml(deletedRoutine.name) : 'this routine';
       const confirmed = await showConfirmation(
-        `Permanently delete "${routineName}"? This cannot be undone.`
+        `Permanently delete "${routineName}"? This cannot be undone.`,
       );
       if (confirmed) {
         try {
@@ -294,19 +294,19 @@ export async function renderRoutinesView() {
   
       <!-- Routines List -->
       ${
-        allRoutines.length === 0
-          ? `
+  allRoutines.length === 0
+    ? `
         <div class="empty-state">
           <h2>${t('routines.no_routines')}</h2>
           <p>${t('routines.create')}</p>
           <button class="btn btn-primary" id="create-from-empty">${t('routines.create')}</button>
         </div>
       `
-          : `
+    : `
         <div class="list-container">
           ${allRoutines
-            .map(
-              (p) => `
+    .map(
+      (p) => `
             <div class="routine-card" data-type="routine" data-id="${escapeHtml(p.id)}">
               <div class="routine-header">
                 <h3 class="routine-name-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="view">${escapeHtml(p.name)}</h3>
@@ -324,24 +324,24 @@ export async function renderRoutinesView() {
                 <button class="btn btn-danger delete-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="delete" aria-label="Delete routine">${t('common.delete')}</button>
               </div>
             </div>
-          `
-            )
-            .join('')}
+          `,
+    )
+    .join('')}
         </div>
       `
-      }
+}
     
     <!-- Recently Deleted Section -->
     ${
-      deletedRoutines.length > 0
-        ? `
+  deletedRoutines.length > 0
+    ? `
       <div class="card deleted-section">
         <h2 class="section-title">🗑️ Recently Deleted (${deletedRoutines.length})</h2>
         <p class="small-text text-muted">Routines are kept for 30 days and can be restored. After that, they are permanently removed.</p>
         <div class="list-container">
           ${deletedRoutines
-            .map(
-              (r) => `
+    .map(
+      (r) => `
             <div class="routine-card deleted-card" data-type="routine" data-id="${escapeHtml(r.originalId)}">
               <div class="routine-header">
                 <h3 class="routine-name">${escapeHtml(r.name)}</h3>
@@ -353,14 +353,14 @@ export async function renderRoutinesView() {
                 <button class="btn btn-danger permanently-delete-btn" data-type="routine" data-id="${escapeHtml(r.tombstoneId ?? r.id)}" data-action="permanently-delete">Delete Forever</button>
               </div>
             </div>
-          `
-            )
-            .join('')}
+          `,
+    )
+    .join('')}
         </div>
       </div>
     `
-        : ''
-    }
+    : ''
+}
     </div>
   `;
 

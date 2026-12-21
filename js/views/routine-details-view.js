@@ -137,11 +137,11 @@ export async function renderRoutineDetailsView(type, id) {
         <h3 class="section-title">${t('routine_details.exercises_section')}</h3>
         <ul class="exercise-list">
           ${(routine.exercises || [])
-            .map((ex) => {
-              const exercise = findExerciseById(ex.exerciseId);
-              const exerciseDifficultyClass = getDifficultyClass(ex.exerciseId, exercises);
+    .map((ex) => {
+      const exercise = findExerciseById(ex.exerciseId);
+      const exerciseDifficultyClass = getDifficultyClass(ex.exerciseId, exercises);
 
-              return `
+      return `
               <li class="exercise-item ${exerciseDifficultyClass}">
                 <div class="exercise-info">
                   <strong>${escapeHtml(exercise ? exercise.name : t('routine_details.unknown_exercise') + ex.exerciseId + ')')}</strong>
@@ -151,23 +151,23 @@ export async function renderRoutineDetailsView(type, id) {
                 </div>
               </li>
             `;
-            })
-            .join('')}
+    })
+    .join('')}
         </ul>
         
         ${renderExerciseList(routine.cooldown, t('routine_details.cooldown'))}
         
         <div class="start-routine-container">
           ${
-            hasAISupport
-              ? `
+  hasAISupport
+    ? `
           <label class="ai-mode-toggle">
             <input type="checkbox" id="ai-mode-checkbox">
             <span class="ai-mode-toggle-label">${t('ai_mode')}</span>
           </label>
           `
-              : ''
-          }
+    : ''
+}
           <button class="btn" id="start-routine-btn" data-type="${escapeHtml(type)}" data-id="${escapeHtml(id)}">
             ${t('routine_details.start')}
           </button>
@@ -288,7 +288,7 @@ export async function renderRoutineDetailsView(type, id) {
         const confirmed = await showConfirmation(
           `${t('routine_details.warmup_confirm')}\n\n` +
             `${t('routine_details.warmup_confirm_duration', { duration })}\n` +
-            `${t('routine_details.warmup_confirm_exercises', { names: generatedWarmUp.map((w) => w.name).join(', ') })}`
+            `${t('routine_details.warmup_confirm_exercises', { names: generatedWarmUp.map((w) => w.name).join(', ') })}`,
         );
 
         if (!confirmed) {
@@ -307,7 +307,7 @@ export async function renderRoutineDetailsView(type, id) {
         // Save to IndexedDB
         const allRoutines = await import('../services/database.js').then((db) => db.routinesLoad());
         const updatedRoutines = allRoutines.map((r) =>
-          String(r.id) === String(id) ? updatedRoutine : r
+          String(r.id) === String(id) ? updatedRoutine : r,
         );
 
         await import('../services/database.js').then((db) => db.storeRoutines(updatedRoutines));
@@ -341,7 +341,7 @@ export async function renderRoutineDetailsView(type, id) {
           '"' +
           routine.name +
           '"? ' +
-          t('routine_details.delete_action')
+          t('routine_details.delete_action'),
       );
       if (confirmed) {
         try {
@@ -352,7 +352,7 @@ export async function renderRoutineDetailsView(type, id) {
 
           // Load routines from IndexedDB
           const allRoutines = await import('../services/database.js').then((db) =>
-            db.routinesLoad()
+            db.routinesLoad(),
           );
 
           // Filter out the routine to delete
@@ -445,7 +445,7 @@ function handleStartRoutine(type, id, aiMode = false) {
     document.dispatchEvent(
       new CustomEvent('routineStarted', {
         detail: { routineId: routine.id, routineName: routine.name },
-      })
+      }),
     );
 
     window.location.hash = '#active-workout';

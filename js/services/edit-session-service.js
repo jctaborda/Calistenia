@@ -22,7 +22,7 @@ export class EditSessionService {
     // Warn if there's an unsaved session
     if (this.isDirty && this.currentSession) {
       const confirmed = confirm(
-        'You have unsaved changes. Are you sure you want to leave?'
+        'You have unsaved changes. Are you sure you want to leave?',
       );
       if (!confirmed) {
         return false;
@@ -135,7 +135,7 @@ export class EditSessionService {
     // Warn if there are unsaved changes
     if (this.isDirty) {
       const confirmed = confirm(
-        'You have unsaved changes. Are you sure you want to discard them?'
+        'You have unsaved changes. Are you sure you want to discard them?',
       );
       if (!confirmed) {
         return false;

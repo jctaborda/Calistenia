@@ -29,9 +29,9 @@ export function renderSettingsView() {
 
       <!-- Units Section -->
       <div class="settings-section">
-        <h3>${t('settings.units') || 'Units'}</h3>
+        <h3>${t('settings.units')}</h3>
         <div class="setting-item">
-          <label for="units-select">${t('settings.unit_system') || 'Unit System'}</label>
+          <label for="units-select">${t('settings.unit_system')}</label>
           <select id="units-select" class="setting-select">
             <option value="metric" ${settings.units === 'metric' ? 'selected' : ''}>${t('settings.units_metric')}</option>
             <option value="imperial" ${settings.units === 'imperial' ? 'selected' : ''}>${t('settings.units_imperial')}</option>
@@ -131,13 +131,13 @@ export function renderSettingsView() {
 
       <!-- About Section -->
       <div class="settings-section">
-        <h3>${t('settings.about') || 'About'}</h3>
+        <h3>${t('settings.about')}</h3>
         <div class="setting-item">
           <p class="detail-text">
-            ${t('settings.app_version') || 'Version'}: 1.0.0
+            ${t('settings.app_version')}: ${getAppVersion()}
           </p>
           <p class="detail-text">
-            ${t('settings.app_description') || 'Calisthenics Mastery - Your personal trainer for bodyweight exercises'}
+            ${t('settings.app_description')}
           </p>
         </div>
       </div>
@@ -344,7 +344,7 @@ function handleSettingToggle(e, main) {
     const settingName = toggle.parentElement.querySelector('span')?.textContent || settingPath;
     show(
       `${settingName}: ${toggle.checked ? t('settings.toggle_on') : t('settings.toggle_off')}`,
-      'success'
+      'success',
     );
   }
 }
@@ -368,6 +368,21 @@ const FONT_SIZE_MAP = {
 export function applyFontSize(fontSize) {
   const size = FONT_SIZE_MAP[fontSize] || FONT_SIZE_MAP.medium;
   document.documentElement.style.fontSize = size;
+}
+
+/**
+ * Get app version from manifest or package.json
+ * Falls back to '1.0.0' if not available
+ */
+function getAppVersion() {
+  // Try to read from manifest.json
+  if (window.__APP_VERSION__) {
+    return window.__APP_VERSION__;
+  }
+  
+  // Fallback to hardcoded version
+  // In production, this could be injected at build time
+  return '1.0.0';
 }
 
 // Export for router usage

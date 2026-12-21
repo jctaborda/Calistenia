@@ -140,7 +140,7 @@ class InstallPromptService {
     document.dispatchEvent(
       new CustomEvent('pwaInstallPrompt', {
         detail: { message: 'Install Calisthenics Mastery for offline access!' },
-      })
+      }),
     );
   }
 
@@ -196,7 +196,7 @@ class InstallPromptService {
     document.dispatchEvent(
       new CustomEvent('pwaInstallTrack', {
         detail: installData,
-      })
+      }),
     );
   }
 

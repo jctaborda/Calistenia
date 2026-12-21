@@ -172,7 +172,7 @@ export class FilterStateService {
     if (filters.searchText) {
       const search = filters.searchText.toLowerCase();
       filtered = filtered.filter((ex) =>
-        ex.name.toLowerCase().includes(search)
+        ex.name.toLowerCase().includes(search),
       );
     }
 
@@ -195,7 +195,7 @@ export class FilterStateService {
           ? ex.difficulty
           : [ex.difficulty];
         return filters.selectedDifficulties.some((difficultyId) =>
-          exerciseDiffIds.includes(difficultyId)
+          exerciseDiffIds.includes(difficultyId),
         );
       });
     }

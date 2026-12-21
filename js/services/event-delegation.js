@@ -496,7 +496,7 @@ function handleShareWorkout(shareBtn = null) {
   if (shareBtn) {
     const idx = Number.parseInt(
       shareBtn.dataset.workoutIndex ?? shareBtn.dataset.index ?? '',
-      10
+      10,
     );
     if (Number.isFinite(idx) && history[idx]) {
       lastWorkout = history[idx];
@@ -563,17 +563,17 @@ function fallbackCopy(text) {
 function handleBodyMetricsSubmit(form) {
   const weightInput = form.querySelector('#weight');
   const bodyFatInput = form.querySelector('#bodyFat');
-  
+
   // Validate input is a proper number before parsing (reject '12abc' as invalid)
   const weightStr = weightInput.value.trim();
   const bodyFatStr = bodyFatInput.value.trim();
-  
+
   // Strict validation: must be a valid number string (no trailing garbage)
   if (!/^\d+(\.\d+)?$/.test(weightStr)) {
     show(t('profile.weight_validation'), 'error');
     return;
   }
-  
+
   const weight = parseFloat(weightStr);
 
   // Validate weight using ValidationService
@@ -591,7 +591,7 @@ function handleBodyMetricsSubmit(form) {
       show(t('profile.body_fat_validation'), 'error');
       return;
     }
-    
+
     bodyFat = parseFloat(bodyFatStr);
     const bodyFatValidation = ValidationService.validateNumber(bodyFat.toString());
     if (!bodyFatValidation.valid) {

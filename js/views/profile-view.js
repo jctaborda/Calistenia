@@ -65,10 +65,10 @@ export async function renderProfileView() {
     ${bodyMetrics
     .map((metric, idx) => {
     // Use metric.index if available, otherwise use array index
-    const metricIndex = typeof metric.index === 'number' ? metric.index : idx;
-    const metricDeleteKey =
+      const metricIndex = typeof metric.index === 'number' ? metric.index : idx;
+      const metricDeleteKey =
       metric.id !== undefined ? metric.id : String(metricIndex);
-    return `
+      return `
     <tr>
     <td>${formatDate(metric.date)}</td>
     <td>${metric.weight}</td>
@@ -266,12 +266,12 @@ async function loadStorageStats() {
     // Validate storageEstimate object before using
     if (storageEstimate && typeof storageEstimate === 'object') {
       const { quota, usage, usagePercent } = storageEstimate;
-      
+
       // Validate that quota and usage are numbers
       if (typeof quota !== 'number' || typeof usage !== 'number') {
         throw new Error('Invalid storage estimate format');
       }
-      
+
       const usageMB = (usage / (1024 * 1024)).toFixed(2);
       const quotaMB = (quota / (1024 * 1024)).toFixed(2);
       const percent = typeof usagePercent === 'number' ? usagePercent : Math.round((usage / quota) * 100);
@@ -343,7 +343,7 @@ function initBodyMetricsForm() {
     const bodyMetrics = [...(user.bodyMetrics || [])];
     const newMetric = {
       id: `metric-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      index: bodyMetrics.length,
+      index: bodyMetrics.length > 0 ? Math.max(...bodyMetrics.map(m => m.index || 0)) + 1 : 0,
       date: new Date().toISOString(), // Keep ISO format for consistency
       weight: parseFloat(weightValue),
       bodyFat: bodyFatValue !== '' ? parseFloat(bodyFatValue) : null,
@@ -376,7 +376,7 @@ function renderWeightPerformanceChart(bodyMetrics, history, container) {
   const sortedMetrics = [...bodyMetrics]
     .filter((m) => m && m.date) // Filter out metrics without dates
     .sort((a, b) => new Date(a.date) - new Date(b.date));
-  
+
   const sortedHistory = [...history]
     .filter((w) => w && w.date) // Filter out workouts without dates
     .sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -401,7 +401,7 @@ function renderWeightPerformanceChart(bodyMetrics, history, container) {
           }
           return sum;
         },
-        0
+        0,
       );
     }
 

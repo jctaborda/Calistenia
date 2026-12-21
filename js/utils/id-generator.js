@@ -11,7 +11,7 @@ export function generateId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
   }
-  
+
   // Fallback: timestamp + random string
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 10);
@@ -58,16 +58,16 @@ export function generateUniqueModuleId(existingIds, prefix = 'module') {
   let id;
   let attempts = 0;
   const maxAttempts = 10;
-  
+
   do {
     id = prefix ? generateModuleId(prefix) : generateId();
     attempts++;
-    
+
     if (attempts >= maxAttempts) {
       console.warn('Max ID generation attempts reached, using timestamp fallback');
       return `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
     }
   } while (hasIdCollision(id, existingIds));
-  
+
   return id;
 }

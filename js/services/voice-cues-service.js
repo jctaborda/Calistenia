@@ -144,7 +144,7 @@ export class VoiceCuesService {
     utterance.lang = locale === 'es' ? 'es-ES' : 'en-US';
     const voices = Array.isArray(this.voices) ? this.voices : [];
     const localeVoice = voices.find(
-      (v) => v && typeof v.lang === 'string' && v.lang.startsWith(langPrefix)
+      (v) => v && typeof v.lang === 'string' && v.lang.startsWith(langPrefix),
     );
     if (localeVoice) {
       utterance.voice = localeVoice;

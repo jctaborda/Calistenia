@@ -20,12 +20,27 @@ function isWorkoutCompleted(workout) {
 
 // Helper function to get rating label
 function getRatingLabel(rating) {
-  const labels = {
+  // Handle string ratings from workout-summary-view (too_easy/just_right/too_hard)
+  const stringLabels = {
+    too_easy: 'beginner',
+    just_right: 'intermediate',
+    too_hard: 'advanced',
+  };
+
+  // Handle numeric ratings (1/2/3)
+  const numericLabels = {
     1: 'Beginner',
     2: 'Intermediate',
     3: 'Advanced',
   };
-  const raw = labels[rating] || `Level ${rating}`;
+
+  let raw;
+  if (typeof rating === 'string' && stringLabels[rating]) {
+    raw = stringLabels[rating];
+  } else {
+    raw = numericLabels[rating] || `Level ${rating}`;
+  }
+
   // Use t() for dynamic lookup so it respects the current locale
   return t(`difficulty.${raw.toLowerCase()}`) || raw;
 }
@@ -151,8 +166,8 @@ async function renderHomeView() {
 
   <!-- t('home.featured.title') -->
   ${
-    state.routines && state.routines.length > 0
-      ? `
+  state.routines && state.routines.length > 0
+    ? `
   <section class="featured-section">
   <h2 class="card-title">${t('home.featured.title')}</h2>
   <div class="programs-grid">
@@ -173,21 +188,21 @@ async function renderHomeView() {
   </div>
   <button class="btn btn-primary" data-start-routine data-routine-index="${state.routines.indexOf(routine)}">${t('home.featured.start')}</button>
   </div>
-  `
+  `,
     )
     .join('')}
   </div>
   </section>
   `
-      : ''
-  }
+    : ''
+}
 
   <!-- t('home.recent.title') -->
   <section class="recent-section">
   <h2 class="card-title">${t('home.recent.title')}</h2>
   ${
-    recentWorkouts.length > 0
-      ? `
+  recentWorkouts.length > 0
+    ? `
   <div class="workout-history">
   ${recentWorkouts
     .map(
@@ -202,18 +217,18 @@ async function renderHomeView() {
   ${workout.rating ? `<span class="badge rating-${workout.rating}">${getRatingLabel(workout.rating)}</span>` : ''}
   </div>
   </div>
-  `
+  `,
     )
     .join('')}
   </div>
   `
-      : `
+    : `
   <div class="no-data">
   <p>${t('home.no_workouts')}</p>
   <button class="btn btn-primary" data-nav="#routines">${t('home.no_workouts.cta')}</button>
   </div>
   `
-  }
+}
   </section>
 
   <!-- Motivational Quote -->

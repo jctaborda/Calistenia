@@ -130,10 +130,10 @@ export class ValidationService {
           ? `${window.location.origin}/`
           : 'https://localhost/';
       const parsed = new URL(raw, base);
-      
+
       // M-13: Accept http, https, and data URLs (for base64 encoded images)
       if (
-        parsed.protocol === 'http:' || 
+        parsed.protocol === 'http:' ||
         parsed.protocol === 'https:' ||
         parsed.protocol === 'data:'
       ) {

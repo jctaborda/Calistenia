@@ -279,7 +279,7 @@ export class AIFeedbackOverlay {
             point.y * this.overlayCanvas.height,
             8, // Increased from 5 to 8 for better visibility
             0,
-            Math.PI * 2
+            Math.PI * 2,
           );
           ctx.fill();
           circleCount++;

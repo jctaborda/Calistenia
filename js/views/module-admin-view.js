@@ -82,7 +82,7 @@ export async function renderModuleAdminView(editId = null) {
   const categoryOptions = categories
     .map(
       (cat) =>
-        `<option value="${escapeHtml(cat.name)}" ${formData.category === cat.name ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`
+        `<option value="${escapeHtml(cat.name)}" ${formData.category === cat.name ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`,
     )
     .join('');
 
@@ -93,9 +93,9 @@ export async function renderModuleAdminView(editId = null) {
   const selectedExercisesHTML =
     selectedExerciseIds.length > 0
       ? selectedExerciseIds
-          .map((exId) => {
-            const exercise = exercises.find((e) => e.id === exId);
-            return `
+        .map((exId) => {
+          const exercise = exercises.find((e) => e.id === exId);
+          return `
           <div class="card margin-bottom-1 selected-exercise-item" data-ex-id="${exId}" draggable="true">
             <div class="flex-between">
               <div class="drag-handle">
@@ -111,8 +111,8 @@ export async function renderModuleAdminView(editId = null) {
             </div>
           </div>
         `;
-          })
-          .join('')
+        })
+        .join('')
       : '<p class="text-center-muted p-2rem">' + t('module_admin.no_exercises_desc') + '</p>';
 
   main.innerHTML =
@@ -214,12 +214,12 @@ export async function renderModuleAdminView(editId = null) {
           
           <div id="available-exercises-list" class="scrollable-mt">
             ${exercises
-              .map((exercise) => {
-                const isSelected = selectedExerciseIds.includes(exercise.id);
-                const itemClass = isSelected
-                  ? 'card margin-bottom-1 exercise-item selected hidden'
-                  : 'card margin-bottom-1 exercise-item';
-                return `
+    .map((exercise) => {
+      const isSelected = selectedExerciseIds.includes(exercise.id);
+      const itemClass = isSelected
+        ? 'card margin-bottom-1 exercise-item selected hidden'
+        : 'card margin-bottom-1 exercise-item';
+      return `
                          <div class="${itemClass}" \
                               data-ex-id="${exercise.id}">
               <label class="flex-between" style="cursor: pointer;">
@@ -236,8 +236,8 @@ export async function renderModuleAdminView(editId = null) {
               </label>
             </div>
           `;
-              })
-              .join('')}
+    })
+    .join('')}
           </div>
         </div>
         
@@ -247,14 +247,14 @@ export async function renderModuleAdminView(editId = null) {
             ${editId ? t('module_admin.save') : t('module_admin.title_create')}
           </button>
           ${
-            editId
-              ? `
+  editId
+    ? `
             <button type="button" class="btn btn-danger" data-confirm-delete data-edit-id="${editId}">
               ${t('module_admin.delete_module')}
             </button>
           `
-              : ''
-          }
+    : ''
+}
           <button type="button" class="btn btn-secondary" data-nav="#skill-modules">
             ${t('common.cancel')}
           </button>

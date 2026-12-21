@@ -117,13 +117,23 @@ export function hasAIConfig(exerciseId) {
  * @returns {boolean}
  */
 export function routineHasAIExercises(routine, exercises) {
+  // M-18: Guard against undefined arrays
+  if (!routine || !exercises) return false;
+
+  // M-18: Build a Set for O(1) lookups instead of O(n) find
+  const exerciseMap = new Map();
+  exercises.forEach((ex) => {
+    exerciseMap.set(String(ex.id), ex);
+  });
+
   const allExerciseData = [
     ...(routine.warmup || []),
-    ...routine.exercises,
+    ...(routine.exercises || []), // Guard against undefined
     ...(routine.cooldown || []),
   ];
+
   return allExerciseData.some((ex) => {
-    const full = exercises.find((e) => String(e.id) === String(ex.exerciseId));
+    const full = exerciseMap.get(String(ex.exerciseId));
     return full && hasAIConfig(full.id);
   });
 }

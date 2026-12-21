@@ -22,7 +22,7 @@ export async function renderBuilderView() {
   let isEditingRoutine = false;
   let editingType = '';
   let editingId = '';
-  let editingModuleName = '';
+  const editingModuleName = editingModule?.module?.name || ''; // M-04 FIX: Initialize from editingModule
   let selectedExercises = [];
   let selectedWarmup = [];
   let selectedCooldown = [];
@@ -39,10 +39,17 @@ export async function renderBuilderView() {
     console.warn('[BuilderView] Module editing is deprecated. Redirecting to module admin view.');
     // Clear the editing state before redirecting
     updateState({ editingModule: null });
-    // Use setTimeout to avoid hash change during render
-    setTimeout(() => {
-      window.location.hash = `#module-admin/${editingModule.id}`;
-    }, 0);
+    // M-04 FIX: Use direct assignment instead of setTimeout to avoid race conditions
+    // and handle case where hash is already the target value
+    const targetHash = `#module-admin/${editingModule.id}`;
+    if (window.location.hash === targetHash) {
+      // Hash is already correct, just re-render
+      setTimeout(() => {
+        window.location.reload();
+      }, 0);
+    } else {
+      window.location.hash = targetHash;
+    }
     return;
   }
 
@@ -59,7 +66,7 @@ export async function renderBuilderView() {
     editingType = editingRoutine.type || 'routine';
     editingId = editingRoutine.id;
 
-    let loadedExercises = editingRoutine.routine.exercises || [];
+    const loadedExercises = editingRoutine.routine.exercises || [];
     selectedExercises = loadedExercises.map((ex) => {
       const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
       return {
@@ -155,8 +162,8 @@ export async function renderBuilderView() {
         </div>
         
         ${
-          createNewRoutine || isEditingRoutine
-            ? `
+  createNewRoutine || isEditingRoutine
+    ? `
         <div class="card margin-bottom-1 mt-2rem">
           <h3>${t('builder.routine_details')}</h3>
           
@@ -177,14 +184,14 @@ export async function renderBuilderView() {
             <select id="routine-category" name="category" class="input-accent">
               <option value="">${t('builder.select_category')}</option>
               ${categories
-                .map(
-                  (cat) => `
+    .map(
+      (cat) => `
                 <option value="${escapeHtml(cat.id)}" ${isEditingRoutine && String(editingRoutine.routine?.category) === String(cat.id) ? 'selected' : ''}>
                   ${escapeHtml(cat.name)}
                 </option>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </select>
           </div>
           
@@ -193,14 +200,14 @@ export async function renderBuilderView() {
             <select id="routine-difficulty" name="difficulty" class="input-accent">
               <option value="">${t('builder.select_difficulty')}</option>
               ${difficulties
-                .map(
-                  (diff) => `
+    .map(
+      (diff) => `
                 <option value="${escapeHtml(diff.label)}" ${isEditingRoutine && String(editingRoutine.routine?.difficulty).toLowerCase() === String(diff.label).toLowerCase() ? 'selected' : ''}>
                   ${escapeHtml(diff.label)}
                 </option>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </select>
           </div>
           
@@ -219,7 +226,7 @@ export async function renderBuilderView() {
           </div>
         </div>
         `
-            : `
+    : `
         <div class="card margin-bottom-1 mt-2rem">
           <h3>${t('builder.module_details')}</h3>
           
@@ -240,14 +247,14 @@ export async function renderBuilderView() {
             <select id="routine-category" name="category" class="input-accent">
               <option value="">${t('builder.select_category')}</option>
               ${categories
-                .map(
-                  (cat) => `
+    .map(
+      (cat) => `
                 <option value="${escapeHtml(cat.id)}" ${!isEditingRoutine && !createNewRoutine && String(editingModule?.module?.category) === String(cat.id) ? 'selected' : ''}>
                   ${escapeHtml(cat.name)}
                 </option>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </select>
           </div>
           
@@ -256,23 +263,23 @@ export async function renderBuilderView() {
             <select id="routine-difficulty" name="difficulty" class="input-accent">
               <option value="">${t('builder.select_difficulty')}</option>
               ${difficulties
-                .map(
-                  (diff) => `
+    .map(
+      (diff) => `
                 <option value="${escapeHtml(diff.label)}" ${!isEditingRoutine && !createNewRoutine && editingModule?.module?.difficulty === diff.label.toLowerCase() ? 'selected' : ''}>
                   ${escapeHtml(diff.label)}
                 </option>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </select>
           </div>
         </div>
         `
-        }
+}
 
         ${
-          createNewRoutine || isEditingRoutine
-            ? `
+  createNewRoutine || isEditingRoutine
+    ? `
         <div class="builder-sections">
           <div class="builder-section-nav">
             <button type="button" class="btn section-tab ${activeSection === 'warmup' ? 'active' : ''}" data-section="warmup">
@@ -286,8 +293,8 @@ export async function renderBuilderView() {
             </button>
           </div>
         `
-            : ''
-        }
+    : ''
+}
 
         <div id="section-warmup" class="builder-section ${activeSection !== 'warmup' ? 'hidden' : ''}">
           <div class="section-header">
@@ -329,11 +336,11 @@ export async function renderBuilderView() {
           >
           <ul id="available-exercises-list" class="checkbox-list">
             ${
-              exercises.length > 0
-                ? exercises
-                    .map((e) => {
-                      const isSelected = isExerciseInActiveList(e.id);
-                      return `
+  exercises.length > 0
+    ? exercises
+      .map((e) => {
+        const isSelected = isExerciseInActiveList(e.id);
+        return `
                 <li data-exercise-name="${escapeHtml(e.name.toLowerCase())}">
                   <label>
                     <input type="checkbox" data-exercise-id="${escapeHtml(e.id)}" data-exercise-name="${escapeHtml(e.name)}" ${isSelected ? 'checked' : ''}>
@@ -341,10 +348,10 @@ export async function renderBuilderView() {
                   </label>
                 </li>
               `;
-                    })
-                    .join('')
-                : '<p>' + t('builder.no_exercises_available') + '</p>'
-            }
+      })
+      .join('')
+    : '<p>' + t('builder.no_exercises_available') + '</p>'
+}
           </ul>
         </div>
         <button class="btn margin-top-1 form-submit-btn" type="submit">${createNewRoutine ? t('builder.create_routine_btn') : isEditingRoutine ? t('builder.update_routine_btn') : t('builder.save_module_btn')}</button>
@@ -652,8 +659,9 @@ export async function renderBuilderView() {
           const moduleDifficulty = main.querySelector('#routine-difficulty')?.value;
 
           if (editingModule) {
+            // M-04 FIX: Use editingModule.id instead of empty editingId
             const updatedModule = {
-              id: editingId,
+              id: editingModule.id,
               name,
               exercises: selectedExercises.map((ex) => ex.exerciseId),
               description: moduleDescription,
@@ -690,7 +698,9 @@ export async function renderBuilderView() {
             window.location.hash = '#skill-modules';
           }
         } else if (createNewRoutine || isEditingRoutine) {
-          const routineId = isEditingRoutine ? parseInt(editingId, 10) : Date.now();
+          // M-04 FIX: Validate editingId before parseInt to prevent NaN
+          const parsedId = parseInt(editingId, 10);
+          const routineId = isEditingRoutine && Number.isFinite(parsedId) ? parsedId : Date.now();
 
           function mapExerciseList(list) {
             return list.map((ex) => {
@@ -763,18 +773,9 @@ export async function renderBuilderView() {
 
   // Clean up view-local listeners on navigation away (router invokes this before re-render)
   main._currentViewCleanup = () => {
-    // Check for unsaved changes before cleanup
-    if (editSessionService.hasActiveSession() && editSessionService.hasUnsavedChanges()) {
-      const confirmed = confirm(
-        t('builder.unsaved_changes_confirm') || 'You have unsaved changes. Are you sure you want to leave?'
-      );
-      if (!confirmed) {
-        // Prevent cleanup if user wants to stay
-        return;
-      }
-      // Cancel the session if user confirms
-      editSessionService.cancelSession();
-    }
+    // M-04 FIX: Remove unsaved changes check from cleanup (cannot cancel router navigation)
+    // The beforeunload handler below will handle browser-level warnings
+    // Session cleanup will happen automatically when the view is destroyed
 
     const currentForm = document.getElementById('builder-form');
     if (currentForm && main._handleBuilderSubmit) {
@@ -793,7 +794,7 @@ export async function renderBuilderView() {
     delete main._handleBuilderSubmit;
     delete main._handleBuilderFilterInput;
     delete main._handleBuilderCheckboxChange;
-    
+
     // Remove any builder remove-confirmation modal appended to body (H-05)
     document.querySelectorAll('body > .modal').forEach((modalEl) => modalEl.remove());
 

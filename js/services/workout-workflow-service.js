@@ -33,7 +33,7 @@ export class WorkoutWorkflowService {
       routine.cooldown && routine.cooldown.length ? routine.cooldown.length : 0;
     const totalExercises = warmupLength + mainExercisesLength + cooldownLength;
 
-    let nextState = { ...activeWorkout };
+    const nextState = { ...activeWorkout };
     let action = 'next_set'; // 'next_set', 'next_exercise', 'complete_workout'
 
     if (newSetIndex >= (currentExerciseData.sets ?? 0)) {

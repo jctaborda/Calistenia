@@ -37,13 +37,13 @@ const fetchPromises = new Map();
 async function fetchLocaleDataDeduped() {
   const locale = getLocale();
   const key = `fetch-${locale}`;
-  
+
   // Return existing promise if fetch is already in progress
   if (fetchPromises.has(key)) {
     logger.log(`[DataCache] Deduplicating fetch for locale: ${locale}`);
     return fetchPromises.get(key);
   }
-  
+
   // Create new fetch promise
   const promise = fetchLocaleData()
     .then(data => {
@@ -54,7 +54,7 @@ async function fetchLocaleDataDeduped() {
       // Clean up promise after completion
       fetchPromises.delete(key);
     });
-  
+
   fetchPromises.set(key, promise);
   return promise;
 }
@@ -177,8 +177,8 @@ async function loadCachedOrNetwork() {
   // Check if we have valid cached data
   // M-15: Include routines in validity check to ensure complete cache
   const hasValidData =
-    existingExercises.length > 0 && 
-    existingCategories.length > 0 && 
+    existingExercises.length > 0 &&
+    existingCategories.length > 0 &&
     existingRoutines.length > 0 &&
     existingDataVersion !== null;
 
@@ -277,7 +277,7 @@ function isUsableLocaleData(data) {
       typeof data === 'object' &&
       Array.isArray(data.exercises) &&
       Array.isArray(data.routines) &&
-      Array.isArray(data.categories)
+      Array.isArray(data.categories),
   );
 }
 

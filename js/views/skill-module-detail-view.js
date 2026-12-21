@@ -100,31 +100,31 @@ export async function renderSkillModuleDetailView(moduleId) {
 
         <div class="list-container">
           ${moduleExercises
-            .map((exerciseId, index) => {
-              const isCompleted = isExerciseCompleted(exerciseId);
-              const exerciseData = getExerciseData(exerciseId);
-              const exerciseName = exerciseData
-                ? exerciseData.name
-                : t('skill_module_detail.exercise_fallback', { id: exerciseId });
-              const description = exerciseData ? exerciseData.description : '';
+    .map((exerciseId, index) => {
+      const isCompleted = isExerciseCompleted(exerciseId);
+      const exerciseData = getExerciseData(exerciseId);
+      const exerciseName = exerciseData
+        ? exerciseData.name
+        : t('skill_module_detail.exercise_fallback', { id: exerciseId });
+      const description = exerciseData ? exerciseData.description : '';
 
-              // Get difficulty class based on exercise difficulty ID (1=beginner, 2=intermediate, 3=advanced)
-              let difficultyClass = '';
-              if (exerciseData && exerciseData.difficulty) {
-                const difficulties = Array.isArray(exerciseData.difficulty)
-                  ? exerciseData.difficulty
-                  : [exerciseData.difficulty];
-                // Check for IDs: 3=advanced, 2=intermediate, 1=beginner
-                if (difficulties.includes(3)) {
-                  difficultyClass = 'difficulty-advanced';
-                } else if (difficulties.includes(2)) {
-                  difficultyClass = 'difficulty-intermediate';
-                } else if (difficulties.includes(1)) {
-                  difficultyClass = 'difficulty-beginner';
-                }
-              }
+      // Get difficulty class based on exercise difficulty ID (1=beginner, 2=intermediate, 3=advanced)
+      let difficultyClass = '';
+      if (exerciseData && exerciseData.difficulty) {
+        const difficulties = Array.isArray(exerciseData.difficulty)
+          ? exerciseData.difficulty
+          : [exerciseData.difficulty];
+        // Check for IDs: 3=advanced, 2=intermediate, 1=beginner
+        if (difficulties.includes(3)) {
+          difficultyClass = 'difficulty-advanced';
+        } else if (difficulties.includes(2)) {
+          difficultyClass = 'difficulty-intermediate';
+        } else if (difficulties.includes(1)) {
+          difficultyClass = 'difficulty-beginner';
+        }
+      }
 
-              return `
+      return `
               <div class="exercise-progression-card ${difficultyClass} ${isCompleted ? 'is-completed' : ''}" data-exercise-id="${escapeHtml(String(exerciseId))}">
                 <div class="flex-container">
                   <div class="flex-1">
@@ -135,53 +135,53 @@ export async function renderSkillModuleDetailView(moduleId) {
                    <p class="exercise-desc">${escapeHtml(description)}</p>
 
                     ${
-                      exerciseData
-                        ? `
+  exerciseData
+    ? `
                       <div class="exercise-meta">
                         ${
-                          exerciseData.equipment
-                            ? `
+  exerciseData.equipment
+    ? `
                           <span>${t('exercise_details.equipment_label')}
                             ${
-                              Array.isArray(exerciseData.equipment)
-                                ? exerciseData.equipment
-                                    .map((eqId) => {
-                                      const equipment = equipmentList.find((e) => e.id === eqId);
-                                      return equipment
-                                        ? escapeHtml(equipment.name)
-                                        : t('skill_module_detail.equipment_fallback', { id: eqId });
-                                    })
-                                    .join(', ')
-                                : t('skill_module_detail.na')
-                            }
+  Array.isArray(exerciseData.equipment)
+    ? exerciseData.equipment
+      .map((eqId) => {
+        const equipment = equipmentList.find((e) => e.id === eqId);
+        return equipment
+          ? escapeHtml(equipment.name)
+          : t('skill_module_detail.equipment_fallback', { id: eqId });
+      })
+      .join(', ')
+    : t('skill_module_detail.na')
+}
                           </span>
                         `
-                            : ''
-                        }
+    : ''
+}
                         <span>${t('skill_module_detail.difficulty')}: 
                           ${
-                            exerciseData.difficulty
-                              ? Array.isArray(exerciseData.difficulty)
-                                ? exerciseData.difficulty
-                                    .map((diffId) => {
-                                      const difficulty = difficultiesList.find(
-                                        (d) => d.id === diffId
-                                      );
-                                      return difficulty
-                                        ? escapeHtml(difficulty.label)
-                                        : t('skill_module_detail.difficulty_fallback', {
-                                            id: diffId,
-                                          });
-                                    })
-                                    .join(', ')
-                                : t('skill_module_detail.na')
-                              : t('skill_module_detail.na')
-                          }
+  exerciseData.difficulty
+    ? Array.isArray(exerciseData.difficulty)
+      ? exerciseData.difficulty
+        .map((diffId) => {
+          const difficulty = difficultiesList.find(
+            (d) => d.id === diffId,
+          );
+          return difficulty
+            ? escapeHtml(difficulty.label)
+            : t('skill_module_detail.difficulty_fallback', {
+              id: diffId,
+            });
+        })
+        .join(', ')
+      : t('skill_module_detail.na')
+    : t('skill_module_detail.na')
+}
                         </span>
                       </div>
                    `
-                        : ''
-                    }
+    : ''
+}
                   </div>
                   <div class="flex-1">
                     <a href="#exercise/${escapeHtml(String(exerciseId))}" class="view-details-link">${t('skill_module_detail.view_details')}</a>
@@ -189,21 +189,21 @@ export async function renderSkillModuleDetailView(moduleId) {
                 </div>
               </div>
             `;
-            })
-            .join('')}
+    })
+    .join('')}
         </div>
       </div>
 
       ${
-        progress === 100
-          ? `
+  progress === 100
+    ? `
         <div class="card completion-card">
           <h3>${t('skill_module_detail.congrats')}</h3>
           <p>${t('skill_module_detail.congrats_desc', { name: escapeHtml(module.name) })}</p>
         </div>
       `
-          : ''
-      }
+    : ''
+}
 
       <button class="btn back-to-modules-btn" data-nav="#skill-modules">${t('skill_module_detail.back_modules')}</button>
     </div>

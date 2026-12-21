@@ -8,6 +8,28 @@ import { escapeHtml } from '../utils/html-helpers.js';
 import { storeWorkout } from '../services/database.js';
 import { generateId } from '../utils/id-generator.js';
 
+/**
+ * Get unit label based on user settings
+ * @returns {string} 'kg' or 'lb'
+ */
+function getWeightUnit() {
+  const state = getState();
+  return state.settings?.units === 'imperial' ? 'lb' : 'kg';
+}
+
+/**
+ * Convert weight from metric to imperial if needed
+ * @param {number} weightKg - Weight in kilograms
+ * @returns {number} Weight in display units
+ */
+function convertWeight(weightKg) {
+  const state = getState();
+  if (state.settings?.units === 'imperial') {
+    return Math.round(weightKg * 2.20462 * 10) / 10; // kg to lb
+  }
+  return weightKg;
+}
+
 export async function renderWorkoutCompletionView() {
   const main = document.getElementById('app');
   const state = getState();
@@ -34,8 +56,8 @@ export async function renderWorkoutCompletionView() {
   <h2>${escapeHtml(routine.name)}</h2>
   
   ${
-    workoutStats.totalDuration
-      ? `
+  workoutStats.totalDuration
+    ? `
   <div class="workout-stats">
     <h3>${t('completion.stats_title')}</h3>
     <p><strong>${t('completion.total_duration')}</strong> ${formatDuration(workoutStats.totalDuration)}</p>
@@ -43,14 +65,14 @@ export async function renderWorkoutCompletionView() {
     <p><strong>${t('completion.avg_rest')}</strong> ${formatDuration(workoutStats.avgRestTime)}</p>
   </div>
   `
-      : ''
-  }
+    : ''
+}
   
   <p>${t('completion.log_reps_prompt')}</p>
   
   ${
-    newlyUnlockedAchievements.length > 0
-      ? `
+  newlyUnlockedAchievements.length > 0
+    ? `
   <div class="achievements-unlocked">
   <h3>${t('completion.achievements_unlocked')}</h3>
   ${newlyUnlockedAchievements
@@ -63,25 +85,30 @@ export async function renderWorkoutCompletionView() {
   <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
-  `
+  `,
     )
     .join('')}
   </div>
   `
-      : ''
-  }
+    : ''
+}
   
   <form id="workout-completion-form">
   ${routine.exercises
     .map((exerciseData, exerciseIndex) => {
       const exercise = exercises.find((e) => String(e.id) === String(exerciseData.exerciseId));
+      // M-13 FIX: Validate and clamp sets to 1..50 to prevent UI lock from corrupt data
+      const rawSets = Number(exerciseData.sets);
+      const sets = Number.isFinite(rawSets) ? Math.max(1, Math.min(50, Math.floor(rawSets))) : 1;
+      const weightUnit = getWeightUnit();
+      const displayWeight = convertWeight(exerciseData.weight || 0);
       return `
   <div class="card completion-exercise-card">
   <h3>${exercise ? escapeHtml(exercise.name) : t('completion.unknown_exercise')}</h3>
-  <p><strong>${t('completion.target', { sets: exerciseData.sets, reps: exerciseData.reps })}</strong></p>
+  <p><strong>${t('completion.target', { sets: sets, reps: exerciseData.reps })}</strong></p>
   
   ${Array.from(
-    { length: exerciseData.sets },
+    { length: sets },
     (_, setIndex) => `
   <div class="set-input-row">
   <label>
@@ -94,19 +121,19 @@ export async function renderWorkoutCompletionView() {
   class="reps-input">
   </label>
   <label class="weight-input-label">
-  ${t('completion.weight_kg')}
+  ${t('completion.weight_kg').replace('kg', weightUnit)}
   <input type="number" 
   name="exercise-${exerciseIndex}-set-${setIndex}-weight" 
   min="0" 
   max="500" 
   step="0.5"
-  value="${exerciseData.weight || 0}"
+  value="${displayWeight}"
   class="weight-input"
   placeholder="0">
-  kg
+  ${weightUnit}
   </label>
   </div>
-  `
+  `,
   ).join('')}
   </div>
   `;
@@ -133,15 +160,18 @@ export async function renderWorkoutCompletionView() {
         date: new Date().toISOString(),
         exercises: routine.exercises.map((exerciseData, exerciseIndex) => {
           const exercise = exercises.find((e) => String(e.id) === String(exerciseData.exerciseId));
-          const sets = Array.from({ length: exerciseData.sets }, (_, setIndex) => {
+          // M-13 FIX: Use the same validated/clamped sets value as in the render
+          const rawSets = Number(exerciseData.sets);
+          const sets = Number.isFinite(rawSets) ? Math.max(1, Math.min(50, Math.floor(rawSets))) : 1;
+          const setArray = Array.from({ length: sets }, (_, setIndex) => {
             const input = form.querySelector(
-              `input[name="exercise-${exerciseIndex}-set-${setIndex}"]`
+              `input[name="exercise-${exerciseIndex}-set-${setIndex}"]`,
             );
             const reps = parseInt(input.value) || 0;
 
             // Collect weight data
             const weightInput = form.querySelector(
-              `input[name="exercise-${exerciseIndex}-set-${setIndex}-weight"]`
+              `input[name="exercise-${exerciseIndex}-set-${setIndex}-weight"]`,
             );
             const weight = weightInput
               ? parseFloat(weightInput.value) || 0
@@ -153,10 +183,10 @@ export async function renderWorkoutCompletionView() {
           return {
             exerciseId: exerciseData.exerciseId,
             exerciseName: exercise ? exercise.name : t('completion.unknown_exercise'),
-            targetSets: exerciseData.sets,
+            targetSets: sets,
             targetReps: exerciseData.reps,
-            actualReps: sets.map((s) => s.reps), // Keep backward compatibility
-            actualRepsWithWeight: sets, // New structure with weight data
+            actualReps: setArray.map((s) => s.reps), // Keep backward compatibility
+            actualRepsWithWeight: setArray, // New structure with weight data
           };
         }),
         // Include setHistory for detailed timing statistics
@@ -187,7 +217,7 @@ export async function renderWorkoutCompletionView() {
           newlyUnlocked.forEach((ach) => {
             show(
               t('completion.achievement_unlocked', { name: ach.name, description: ach.description }),
-              'success'
+              'success',
             );
           });
         }

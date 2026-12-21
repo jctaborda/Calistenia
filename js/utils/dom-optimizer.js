@@ -8,7 +8,7 @@ import { getState } from '../services/state.js';
 /**
  * Compare two arrays of IDs to determine what changed
  * @param {Array} oldIds - Previous item IDs
- * @param {Array} newIds - Current item IDs  
+ * @param {Array} newIds - Current item IDs
  * @returns {Object} - { added: [], removed: [], unchanged: [] }
  */
 export function identifyChanges(oldIds, newIds) {
@@ -268,7 +268,7 @@ export function setupLazyLoadImages(selector = 'img[data-src]') {
         }
       });
     },
-    { rootMargin: '100px' }
+    { rootMargin: '100px' },
   );
 
   document.querySelectorAll(selector).forEach((img) => observer.observe(img));

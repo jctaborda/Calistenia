@@ -26,7 +26,7 @@ export function formatDate(isoString, options = {}) {
   } else {
     date = new Date(isoString);
   }
-  
+
   if (isNaN(date.getTime())) return '-';
 
   const now = new Date();
@@ -96,7 +96,7 @@ export function formatWorkoutDate(isoString, includeTime = true, locale = getDef
   } else {
     date = new Date(isoString);
   }
-  
+
   if (isNaN(date.getTime())) return '-';
 
   // Relative mode

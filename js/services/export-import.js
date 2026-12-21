@@ -431,7 +431,7 @@ async function loadCustomExercises() {
 /**
  * Export all user data to JSON format
  * Includes: workouts/history, routines, skill modules, profile, settings,
- * schedules and custom exercises.
+ * schedules, custom exercises, and user preferences.
  */
 export async function exportUserData() {
   try {
@@ -467,6 +467,10 @@ export async function exportUserData() {
       settings: state.settings || {},
       scheduledWorkouts: Array.isArray(scheduledWorkouts) ? scheduledWorkouts : [],
       customExercises: customExercises,
+      // Include body metrics and other user-owned data
+      bodyMetrics: state.user?.bodyMetrics || [],
+      favoriteExerciseIds: state.user?.favoriteExerciseIds || [],
+      unlockedAchievements: state.user?.unlockedAchievements || [],
     };
 
     return JSON.stringify(exportData, null, 2);
@@ -540,7 +544,7 @@ export async function importUserData(jsonData) {
       const state = getState() || {};
       const stateHistory = Array.isArray(state.history) ? state.history : [];
       const historyIds = new Set(
-        stateHistory.filter((w) => w && w.id !== undefined).map((w) => normalizeId(w.id))
+        stateHistory.filter((w) => w && w.id !== undefined).map((w) => normalizeId(w.id)),
       );
       const historyToAdd = [];
       for (const workout of importData.workouts) {
@@ -828,8 +832,8 @@ export async function getExportMetadata() {
 }
 
 /**
- * Delete all user data (workouts, custom routines, modules)
- * Keeps app settings and reference data intact
+ * Delete all user data (workouts, custom routines, modules, preferences)
+ * Keeps app reference data intact but removes user-specific content
  */
 export async function clearUserData() {
   try {
@@ -843,7 +847,7 @@ export async function clearUserData() {
     // reference data (routines/modules whose ID/flag marks them as default).
     const routines = (await routinesLoad()) || [];
     const customRoutines = routines.filter(
-      (r) => r && (r.isCustom === true || typeof r.id === 'string')
+      (r) => r && (r.isCustom === true || typeof r.id === 'string'),
     );
     const remainingRoutines = routines.filter((r) => !customRoutines.includes(r));
 
@@ -913,6 +917,7 @@ export async function clearUserData() {
       bodyMetrics: [],
       favoriteExerciseIds: [],
       unlockedAchievements: [],
+      lastDifficultyRating: null,
     };
     const defaultSettings = {
       units: 'metric',

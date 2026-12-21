@@ -106,7 +106,7 @@ export async function initExerciseForm(editId, setStateFn) {
             `<label class="checkbox-item">
           <input type="checkbox" name="equipment" value="${escapeHtml(String(eq.id))}">
           ${escapeHtml(eq.name)}
-        </label>`
+        </label>`,
         )
         .join('');
     }
@@ -121,7 +121,7 @@ export async function initExerciseForm(editId, setStateFn) {
             `<label class="checkbox-item">
           <input type="checkbox" name="categories" value="${escapeHtml(String(cat.id))}">
           ${escapeHtml(cat.name)}
-        </label>`
+        </label>`,
         )
         .join('');
     }
@@ -136,7 +136,7 @@ export async function initExerciseForm(editId, setStateFn) {
             `<label class="checkbox-item">
           <input type="checkbox" name="muscles" value="${escapeHtml(String(mus.id))}">
           ${escapeHtml(mus.name_en || mus.name)}
-        </label>`
+        </label>`,
         )
         .join('');
     }
@@ -149,7 +149,7 @@ export async function initExerciseForm(editId, setStateFn) {
             `<label class="checkbox-item">
           <input type="checkbox" name="muscles_secondary" value="${escapeHtml(String(mus.id))}">
           ${escapeHtml(mus.name_en || mus.name)}
-        </label>`
+        </label>`,
         )
         .join('');
     }
@@ -159,7 +159,7 @@ export async function initExerciseForm(editId, setStateFn) {
     const difficultyOptions = difficulties
       .map(
         (d) =>
-          `<option value="${escapeHtml(String(d.id))}">${escapeHtml(d.label || d.name)}</option>`
+          `<option value="${escapeHtml(String(d.id))}">${escapeHtml(d.label || d.name)}</option>`,
       )
       .join('');
 
@@ -174,7 +174,7 @@ export async function initExerciseForm(editId, setStateFn) {
     try {
       // Step 1: Check in-memory references (try both string and numeric comparison)
       let exercise = references.exercises.find(
-        (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId)
+        (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId),
       );
 
       if (!exercise) {
@@ -188,7 +188,7 @@ export async function initExerciseForm(editId, setStateFn) {
         const { exercisesLoad } = await import('../services/database.js');
         const allExercises = await exercisesLoad();
         exercise = allExercises.find(
-          (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId)
+          (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId),
         );
         if (exercise) {
           references.exercises = allExercises;
@@ -199,7 +199,7 @@ export async function initExerciseForm(editId, setStateFn) {
         logger.error(
           '[ExerciseForm] Could not find exercise with ID:',
           exerciseId,
-          'in cached data or IndexedDB'
+          'in cached data or IndexedDB',
         );
         throw new Error(t('exercise_form.exercise_not_found'));
       }
@@ -423,7 +423,7 @@ export async function initExerciseForm(editId, setStateFn) {
 
       try {
         const index = references.exercises.findIndex(
-          (ex) => String(ex.id) === String(editingExerciseId)
+          (ex) => String(ex.id) === String(editingExerciseId),
         );
         if (index === -1) {
           throw new Error(t('exercise_form.exercise_not_found_id', { id: editingExerciseId }));
@@ -480,14 +480,14 @@ export async function initExerciseForm(editId, setStateFn) {
 
     const exercise = references.exercises.find((ex) => String(ex.id) === String(editingExerciseId));
     const confirmed = await showConfirmation(
-      t('exercise_form.delete_confirm', { name: exercise?.name || '' })
+      t('exercise_form.delete_confirm', { name: exercise?.name || '' }),
     );
 
     if (!confirmed) return;
 
     try {
       references.exercises = references.exercises.filter(
-        (ex) => String(ex.id) !== String(editingExerciseId)
+        (ex) => String(ex.id) !== String(editingExerciseId),
       );
 
       await saveExercisesToStorage(references.exercises);

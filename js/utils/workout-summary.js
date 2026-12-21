@@ -15,11 +15,11 @@ export function formatWorkoutSummary(workout) {
   const routine = workout?.routine;
   const date = new Date(workout?.date || Date.now()).toLocaleDateString(intlLocale());
 
-  let summary = `💪 *Workout Summary*\n`;
-  summary += `------------------------------------------------------------\n\n`;
+  let summary = '💪 *Workout Summary*\n';
+  summary += '------------------------------------------------------------\n\n';
   summary += `📅 *Date:* ${date}\n`;
   summary += `🏋 *Routine:* ${routine?.name || 'Custom Workout'}\n\n`;
-  summary += `🔥 *Exercises Completed:* \n`;
+  summary += '🔥 *Exercises Completed:* \n';
 
   const exercises = workout?.exercises || [];
   exercises.forEach((exercise, index) => {
@@ -28,8 +28,8 @@ export function formatWorkoutSummary(workout) {
     summary += `   Actual: ${(exercise.actualReps || []).join(' ✕ ')} reps`;
   });
 
-  summary += `\n\n------------------------------------------------------------\n`;
-  summary += `Great job! Keep pushing your limits! 💯\n`;
+  summary += '\n\n------------------------------------------------------------\n';
+  summary += 'Great job! Keep pushing your limits! 💯\n';
 
   return summary;
 }

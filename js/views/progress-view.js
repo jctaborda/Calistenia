@@ -12,6 +12,37 @@ import { show } from '../services/toast-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { formatDuration } from '../utils/formatters.js';
 
+/**
+ * Get localized day of week name from index (0=Sunday, 6=Saturday)
+ * M-06 FIX: Replace array-based t() call with proper helper
+ * @param {number|string} dayIndex - Day of week (0-6)
+ * @returns {string} Localized day name
+ */
+function getDayOfWeekName(dayIndex) {
+  const dayKeys = [
+    'progress.day_sunday',
+    'progress.day_monday',
+    'progress.day_tuesday',
+    'progress.day_wednesday',
+    'progress.day_thursday',
+    'progress.day_friday',
+    'progress.day_saturday',
+  ];
+
+  const idx = Number(dayIndex);
+  if (Number.isFinite(idx) && idx >= 0 && idx < dayKeys.length) {
+    return t(dayKeys[idx]);
+  }
+
+  // Fallback to Intl.DateTimeFormat if key missing
+  try {
+    const date = new Date(2024, 0, 7 + idx); // Jan 7, 2024 is a Sunday
+    return new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(date);
+  } catch {
+    return `Day ${idx}`;
+  }
+}
+
 // Simple SVG chart renderer (no external dependencies)
 class SimpleChartRenderer {
   static render(container, chartData) {
@@ -69,7 +100,7 @@ class SimpleChartRenderer {
         (dsIndex === 0 ? 'var(--btn-start, #4CAF50)' : 'var(--btn-view, #2196F3)');
 
       // Draw line
-      svgContent += `<path d="`;
+      svgContent += '<path d="';
       dataset.data.forEach((value, i) => {
         const x = padding.left + i * (chartWidth / (dataset.data.length - 1 || 1));
         const y = height - padding.bottom - (value / maxValue) * chartHeight;
@@ -95,7 +126,7 @@ class SimpleChartRenderer {
       }
     });
 
-    svgContent += `</svg>`;
+    svgContent += '</svg>';
 
     container.innerHTML = svgContent;
   }
@@ -150,7 +181,7 @@ class SimpleChartRenderer {
       svgContent += `<text x="${x}" y="${height - padding.bottom + 20}" text-anchor="middle" font-size="10" fill="var(--text-secondary, #666)" transform="rotate(-45 ${x} ${height - padding.bottom + 20})">${escapeHtml(label)}</text>`;
     });
 
-    svgContent += `</svg>`;
+    svgContent += '</svg>';
 
     container.innerHTML = svgContent;
   }
@@ -168,15 +199,15 @@ class SimpleChartRenderer {
     svgContent += `<text x="${center}" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="var(--text-primary, #333)">${escapeHtml(title)}</text>`;
 
     const total = datasets[0].data.reduce((sum, val) => sum + val, 0);
-    
+
     // Guard against division by zero when total is 0
     if (total === 0) {
       svgContent += `<text x="${center}" y="${center}" text-anchor="middle" font-size="14" fill="var(--text-secondary)">No data available</text>`;
-      svgContent += `</svg>`;
+      svgContent += '</svg>';
       container.innerHTML = svgContent;
       return;
     }
-    
+
     let startAngle = -90;
 
     datasets[0].data.forEach((value, i) => {
@@ -210,7 +241,7 @@ class SimpleChartRenderer {
       legendY += 20;
     });
 
-    svgContent += `</svg>`;
+    svgContent += '</svg>';
 
     container.innerHTML = svgContent;
   }
@@ -240,13 +271,15 @@ export async function renderProgressView() {
     delete main._handleCancelScheduleClick;
   }
 
-  // Load data
-  const weeklyVolume = await progressTrackingService.getWeeklyVolume(4);
-  const prs = await progressTrackingService.getExercisePRs();
-  const muscleBalance = await progressTrackingService.getMuscleGroupBalance();
-  const streakData = await progressTrackingService.getStreakData();
-  const scheduleStats = await routineSchedulingService.getStatistics();
-  const durationTrends = await progressTrackingService.getWorkoutDurationTrends(8);
+  // Load data - M-06 FIX: Parallelize independent awaits for better performance
+  const [weeklyVolume, prs, muscleBalance, streakData, scheduleStats, durationTrends] = await Promise.all([
+    progressTrackingService.getWeeklyVolume(4),
+    progressTrackingService.getExercisePRs(),
+    progressTrackingService.getMuscleGroupBalance(),
+    progressTrackingService.getStreakData(),
+    routineSchedulingService.getStatistics(),
+    progressTrackingService.getWorkoutDurationTrends(8),
+  ]);
 
   // M-03: Check if route changed during async operations
   if (renderToken !== window._progressViewRenderToken) {
@@ -333,8 +366,8 @@ export async function renderProgressView() {
             <h3>${t('progress.top_prs') || 'Top Personal Records'}</h3>
             <div class="list-grid">
               ${(prs.slice(0, 10) || [])
-                .map(
-                  (pr) => `
+    .map(
+      (pr) => `
                 <div class="card-row">
                   <div>
                     <strong>${escapeHtml(pr.exerciseName)}</strong>
@@ -345,9 +378,9 @@ export async function renderProgressView() {
                   </div>
                   <button class="btn btn-secondary btn-sm" data-nav="#exercise/${escapeHtml(String(pr.exerciseId))}">${t('common.view') || 'View'}</button>
                 </div>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </div>
           </div>
         </div>
@@ -369,10 +402,10 @@ export async function renderProgressView() {
             <h3>${t('progress.muscle_details') || 'Muscle Group Details'}</h3>
             <div class="list-grid">
               ${Object.values(muscleBalance)
-                .filter((m) => m.volume > 0)
-                .sort((a, b) => b.volume - a.volume)
-                .map(
-                  (m) => `
+    .filter((m) => m.volume > 0)
+    .sort((a, b) => b.volume - a.volume)
+    .map(
+      (m) => `
                   <div class="card-row">
                     <div class="flex-between">
                       <strong>${escapeHtml(m.name)}</strong>
@@ -382,9 +415,9 @@ export async function renderProgressView() {
                       <div class="progress-bar-fill" style="width: ${m.percentage}%;"></div>
                     </div>
                   </div>
-                `
-                )
-                .join('')}
+                `,
+    )
+    .join('')}
             </div>
           </div>
         </div>
@@ -422,8 +455,8 @@ export async function renderProgressView() {
               <h3>${t('progress.upcoming_workouts') || 'Upcoming Workouts'}</h3>
               <div class="list-grid">
                 ${(routineSchedulingService.getUpcomingSchedules(10) || [])
-                  .map(
-                    (schedule) => `
+    .map(
+      (schedule) => `
                   <div class="card-row">
                     <div>
                       <strong>${escapeHtml(schedule.routineName)}</strong>
@@ -437,29 +470,29 @@ export async function renderProgressView() {
                       <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel') || 'Cancel'}</button>
                     </div>
                   </div>
-                `
-                  )
-                  .join('')}
+                `,
+    )
+    .join('')}
               </div>
             </div>
             <div>
               <h3>${t('progress.recurring_workouts') || 'Recurring Workouts'}</h3>
               <div class="list-grid">
                 ${(routineSchedulingService.getRecurringSchedules() || [])
-                  .map(
-                    (schedule) => `
+    .map(
+      (schedule) => `
                   <div class="card-row">
                     <div>
                       <strong>${escapeHtml(schedule.routineName)}</strong>
                       <div class="detail-text">
-                        Every ${(t('progress.day_of_week') || [])[Number(schedule.dayOfWeek)] || 'Day ' + escapeHtml(schedule.dayOfWeek)}
+                        ${t('progress.every')} ${getDayOfWeekName(schedule.dayOfWeek)}
                       </div>
                     </div>
                       <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel') || 'Cancel'}</button>
                   </div>
-                `
-                  )
-                  .join('')}
+                `,
+    )
+    .join('')}
               </div>
             </div>
           </div>
@@ -548,12 +581,14 @@ export async function renderProgressView() {
   main.dataset.progressViewListener = 'true';
 
   // Cancel schedule buttons (delegated — avoids inline handlers referencing module scope)
-  const handleCancelScheduleClick = (e) => {
+  const handleCancelScheduleClick = async (e) => {
     const btn = e.target.closest('[data-cancel-schedule]');
     if (!btn) return;
     e.preventDefault();
-    routineSchedulingService.cancelSchedule(Number(btn.dataset.cancelSchedule));
-    renderProgressView();
+
+    // M-06 FIX: Await cancelSchedule and re-render properly
+    await routineSchedulingService.cancelSchedule(Number(btn.dataset.cancelSchedule));
+    await renderProgressView();
   };
   main._handleCancelScheduleClick = handleCancelScheduleClick;
   main.addEventListener('click', handleCancelScheduleClick);
@@ -579,7 +614,7 @@ export async function renderProgressView() {
         return;
       }
 
-      const routine = state.routines?.find((r) => r.id === parseInt(routineId));
+      const routine = state.routines?.find((r) => String(r.id) === String(routineId));
       if (!routine) {
         show(t('common.error') || 'Error: Routine not found', 'error');
         return;
@@ -597,7 +632,7 @@ export async function renderProgressView() {
         { id: routine.id, name: routine.name },
         scheduledDate,
         recurring ? scheduledDate.getDay() : null,
-        recurring
+        recurring,
       );
 
       show(t('progress.scheduled_success') || 'Workout scheduled successfully!', 'success');
@@ -658,7 +693,7 @@ async function renderWeightProgressChart(container, history, exercises) {
       // Get weight data if available
       const sets = exercise.actualRepsWithWeight || [];
       const maxWeightInWorkout = Math.max(
-        ...sets.map((s) => (typeof s === 'object' ? s.weight || 0 : 0))
+        ...sets.map((s) => (typeof s === 'object' ? s.weight || 0 : 0)),
       );
       const totalVolume = sets.reduce((sum, s) => {
         const reps = typeof s === 'object' ? s.reps : s;
@@ -699,7 +734,7 @@ async function renderWeightProgressChart(container, history, exercises) {
             Total volume: ${escapeHtml(ex.data.reduce((sum, d) => sum + d.totalVolume, 0))}kg
           </div>
         </div>
-      `
+      `,
       )
       .join('');
   }

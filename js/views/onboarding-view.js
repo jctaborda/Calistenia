@@ -14,8 +14,8 @@ export function renderOnboardingView() {
       <form id="onboarding-form" class="onboarding-form">
         <div class="form-group">
           <label for="onboarding-name">${t('onboarding.name_label')} <input type="text" id="onboarding-name" name="name" required maxlength="50" title="${t('onboarding.name_title')}"></label>
-        </div><br><br>
-        <div class="form-group">
+        </div>
+        <div class="form-group" style="margin-top: 1rem;">
           <label for="onboarding-level">${t('onboarding.fitness_level')}
             <select id="onboarding-level" name="level" required>
               <option value="beginner">${t('difficulty.beginner')}</option>
@@ -23,7 +23,7 @@ export function renderOnboardingView() {
               <option value="advanced">${t('difficulty.advanced')}</option>
             </select>
           </label>
-        </div><br><br>
+        </div>
         <button class="btn" type="submit">${t('onboarding.get_started')}</button>
       </form>
     </div>
@@ -50,7 +50,13 @@ export function renderOnboardingView() {
         level: formData.get('level'), // Now uses lowercase IDs matching difficulty data
         onboardingCompleted: true,
       };
-      updateState({ user });
+      
+      // Merge with existing user data instead of replacing (safer for re-runs)
+      const currentState = getState();
+      const existingUser = currentState.user || {};
+      const mergedUser = { ...existingUser, ...user };
+      
+      updateState({ user: mergedUser });
       window.location.hash = '#home';
     };
 

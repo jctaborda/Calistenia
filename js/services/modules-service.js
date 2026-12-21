@@ -50,14 +50,14 @@ function getLocaleModules(cached, locale) {
 function mergeModulesById(defaults, existing) {
   const merged = [...defaults];
   const defaultIds = new Set(merged.map((m) => String(m.id)));
-  
+
   // Add any existing modules that aren't in defaults (custom modules)
   existing.forEach((module) => {
     if (!defaultIds.has(String(module.id))) {
       merged.push(module);
     }
   });
-  
+
   return merged;
 }
 
@@ -102,7 +102,7 @@ export async function loadModules(localeArg) {
       fetchLocaleModules('en'),
       fetchLocaleModules('es'),
     ]);
-    
+
     // Merge with existing custom modules instead of overwriting
     let existingEn = [];
     let existingEs = [];
@@ -181,12 +181,16 @@ export async function getModuleById(id) {
  */
 export async function addModule(module) {
   try {
-    const modules = await loadModules();
+    // Return a copy to avoid mutating the cached array
+    const modules = [...(await loadModules())];
 
     // M-26: generate a unique custom id (not a per-locale numeric id)
     module.id = module.id || generateCustomModuleId();
     modules.push(module);
     await saveModules(modules);
+
+    // Update cache after successful save
+    modulesCache = modules;
 
     return { success: true, module };
   } catch (error) {
@@ -200,7 +204,8 @@ export async function addModule(module) {
  */
 export async function updateModule(module) {
   try {
-    const modules = await loadModules();
+    // Return a copy to avoid mutating the cached array
+    const modules = [...(await loadModules())];
     const index = modules.findIndex((m) => String(m.id) === String(module.id));
 
     if (index === -1) {
@@ -213,6 +218,9 @@ export async function updateModule(module) {
     }
     modules[index] = module;
     await saveModules(modules);
+
+    // Update cache after successful save
+    modulesCache = modules;
 
     return { success: true };
   } catch (error) {

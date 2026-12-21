@@ -516,7 +516,7 @@ export class AIFormService {
     this.canvasCtx = null;
     this.aiConfig = null;
     this.lastViolationTimes = {};
-    
+
     // Clear callbacks to prevent stale references
     this.poseCallback = null;
     this.formCallback = null;

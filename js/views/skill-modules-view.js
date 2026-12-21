@@ -70,11 +70,11 @@ export async function renderSkillModulesView() {
       
       <ul class="modules-list">
         ${modulesData
-          .map((module) => {
-            const progress = isModuleCompleted(module.exercises, history) ? 100 : 0;
-            const isCompleted = progress === 100;
+    .map((module) => {
+      const progress = isModuleCompleted(module.exercises, history) ? 100 : 0;
+      const isCompleted = progress === 100;
 
-            return `
+      return `
             <li class="module-item">
               <div class="workout-card module-card">
                 <h3 class="module-title">${escapeHtml(module.name)}</h3>
@@ -92,8 +92,8 @@ export async function renderSkillModulesView() {
               </div>
             </li>
           `;
-          })
-          .join('')}
+    })
+    .join('')}
       </ul>
     </div>
   `;

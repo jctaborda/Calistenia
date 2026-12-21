@@ -37,7 +37,7 @@ export async function renderExportImportView() {
 
   main.innerHTML = `
     <div class="view-container">
-      ${renderHeader(`${t('export_import.header')}`)}
+      ${renderHeader()}
       
       <div class="content-section">
         <section class="card export-section">
@@ -45,19 +45,19 @@ export async function renderExportImportView() {
           <p class="description">${t('export_import.export_desc')}</p>
           
           ${
-            hasWorkouts || hasPrograms
-              ? `
+  hasWorkouts || hasPrograms
+    ? `
             <button id="btn-download-export" class="btn btn-primary btn-large">
               ${t('export_import.download_btn')}
             </button>
             `
-              : `
+    : `
             <div class="empty-state">
               <p class="empty-icon">[PACKAGE]</p>
               <p>${t('export_import.no_data')}</p>
             </div>
             `
-          }
+}
           
           <div id="export-info" class="info-box hidden">
             <p><strong>${t('export_import.backup_created')}</strong> <span id="export-timestamp"></span></p>
@@ -83,8 +83,8 @@ export async function renderExportImportView() {
         </section>
 
         ${
-          hasWorkouts || hasPrograms
-            ? `
+  hasWorkouts || hasPrograms
+    ? `
         <section class="card danger-section">
           <h3>${t('export_import.clear_user_data')}</h3>
           <p class="description">${t('export_import.clear_desc')}</p>
@@ -96,8 +96,8 @@ export async function renderExportImportView() {
           <div id="clear-status" class="status-box hidden" role="alert" aria-live="polite" aria-atomic="true"></div>
         </section>
         `
-            : ''
-        }
+    : ''
+}
       </div>
     </div>
   `;
@@ -170,7 +170,7 @@ async function handleDownloadExport() {
     // Show success info using routineCount (fixed field name)
     exportInfo.classList.remove('hidden');
     document.getElementById('export-timestamp').textContent = new Date(
-      metadata.exportedAt
+      metadata.exportedAt,
     ).toLocaleString();
     document.getElementById('export-counts').textContent = t('export_import.export_counts', {
       workouts: metadata.workoutCount,
@@ -185,7 +185,7 @@ async function handleDownloadExport() {
       setTimeout(() => {
         downloadBtn.disabled = false;
         downloadBtn.innerHTML = t('export_import.download_another');
-      }, 2000)
+      }, 2000),
     );
   } catch (error) {
     show(`${t('export_import.error_label')}${error.message}`, 'error');
@@ -221,10 +221,10 @@ async function handleImportFile(event) {
           ${stats.skillModules.imported > 0 ? `<li>${t('export_import.stats_modules', { imported: stats.skillModules.imported, skipped: stats.skillModules.skipped })}</li>` : ''}
         </ul>
         ${
-          result.stats.errors.length > 0
-            ? `<p class="error"><strong>${t('export_import.errors')}</strong><br/>${result.stats.errors.map(err => escapeHtml(err)).join('<br/>')}</p>`
-            : ''
-        }
+  result.stats.errors.length > 0
+    ? `<p class="error"><strong>${t('export_import.errors')}</strong><br/>${result.stats.errors.map(err => escapeHtml(err)).join('<br/>')}</p>`
+    : ''
+}
       `;
 
       // M-16 FIX: Track timeout ID so it's cancelled if the user navigates away
@@ -236,7 +236,7 @@ async function handleImportFile(event) {
           if (isStillOnExportImportRoute()) {
             window.location.hash = '#home';
           }
-        }, 3000)
+        }, 3000),
       );
     } else {
       // Handle validation errors with detailed messages
@@ -306,7 +306,7 @@ async function handleClearData() {
         if (isStillOnExportImportRoute()) {
           window.location.hash = '#home';
         }
-      }, 2000)
+      }, 2000),
     );
   } catch (error) {
     clearStatus.classList.remove('hidden');

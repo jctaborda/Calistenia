@@ -164,11 +164,11 @@ export class NotificationService {
     const body =
       type === 'routine-reminder'
         ? t('notification.time_for', {
-            name: routineData?.name || t('notification.scheduled_workout'),
-          })
+          name: routineData?.name || t('notification.scheduled_workout'),
+        })
         : t('notification.time_to_start', {
-            name: workoutData?.exerciseName || t('notification.next_exercise'),
-          });
+          name: workoutData?.exerciseName || t('notification.next_exercise'),
+        });
 
     navigator.serviceWorker.ready
       .then((registration) => {
