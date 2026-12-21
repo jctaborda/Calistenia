@@ -47,22 +47,26 @@ export async function renderSkillsTreeView() {
 
     // Build module exercise set for per-module progress
     const moduleExerciseMap = {};
-    modulesData.forEach((mod) => {
-      moduleExerciseMap[mod.id] = {
-        exerciseIds: new Set(mod.exercises || []),
-        prerequisites: mod.prerequisites || [],
-        name: mod.name,
-      };
-    });
+    if (Array.isArray(modulesData)) {
+      modulesData.forEach((mod) => {
+        moduleExerciseMap[mod.id] = {
+          exerciseIds: new Set(mod.exercises || []),
+          prerequisites: mod.prerequisites || [],
+          name: mod.name,
+        };
+      });
+    }
 
     // Find which modules each exercise belongs to
     const exerciseToModules = {};
-    modulesData.forEach((mod) => {
-      (mod.exercises || []).forEach((exId) => {
-        if (!exerciseToModules[exId]) exerciseToModules[exId] = [];
-        exerciseToModules[exId].push(mod);
+    if (Array.isArray(modulesData)) {
+      modulesData.forEach((mod) => {
+        (mod.exercises || []).forEach((exId) => {
+          if (!exerciseToModules[exId]) exerciseToModules[exId] = [];
+          exerciseToModules[exId].push(mod);
+        });
       });
-    });
+    }
 
     // Transform exercises array into nodes format for tree visualization
     exercisesData = {
@@ -151,6 +155,8 @@ export async function renderSkillsTreeView() {
 
   function findNextExercises() {
     const nextExercises = new Set();
+    if (!Array.isArray(modulesData)) return nextExercises;
+
     modulesData.forEach((mod) => {
       const exerciseIds = mod.exercises || [];
       for (const exId of exerciseIds) {

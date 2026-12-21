@@ -79,11 +79,13 @@ export async function renderModuleAdminView(editId = null) {
   };
 
   // Generate category options from state
+  // M-16: Use cat.id for consistency with builder-view.js (which stores cat.id)
+  // Also handle legacy modules that may have category names instead of IDs
   const categoryOptions = categories
-    .map(
-      (cat) =>
-        `<option value="${escapeHtml(cat.name)}" ${formData.category === cat.name ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`,
-    )
+    .map((cat) => {
+      const isSelected = formData.category === cat.id || formData.category === cat.name;
+      return `<option value="${escapeHtml(cat.id)}" ${isSelected ? 'selected' : ''}>${escapeHtml(cat.name)}</option>`;
+    })
     .join('');
 
   // Track selected exercise IDs

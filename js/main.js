@@ -163,13 +163,12 @@ async function initializeApp() {
   // Periodically check for server-side data updates (stale cache detection)
   scheduleDataSyncCheck();
 
-  // Initialize event delegation after router is set up
-  setTimeout(() => {
-    const main = document.getElementById('app');
-    if (main) {
-      initializeEventDelegation(main);
-    }
-  }, VIEW_INIT_DELAY_MS);
+  // M-20: Initialize event delegation immediately (no timeout)
+  // This ensures clicks work right away, not after 100ms delay
+  const main = document.getElementById('app');
+  if (main) {
+    initializeEventDelegation(main);
+  }
 
   // Wait for the shared cache initialization before marking boot complete.
   await ensureDataCacheInitialized();

@@ -34,7 +34,6 @@ export function initializeEventDelegation(mainElement) {
   const routineHandler = handleRoutinesClick;
   const exerciseHandler = handleExerciseClick;
   const profileHandler = handleProfileClick;
-  const moduleHandler = handleModuleClick;
   const workoutHandler = handleWorkoutClick;
   const errorBoundaryHandler = handleErrorCodeClick;
   const formHandler = handleFormSubmit;
@@ -44,7 +43,6 @@ export function initializeEventDelegation(mainElement) {
   mainElement.addEventListener('click', routineHandler);
   mainElement.addEventListener('click', exerciseHandler);
   mainElement.addEventListener('click', profileHandler);
-  mainElement.addEventListener('click', moduleHandler);
   mainElement.addEventListener('click', workoutHandler);
   mainElement.addEventListener('click', errorBoundaryHandler);
   mainElement.addEventListener('submit', formHandler);
@@ -55,7 +53,6 @@ export function initializeEventDelegation(mainElement) {
     { el: mainElement, type: 'click', fn: routineHandler },
     { el: mainElement, type: 'click', fn: exerciseHandler },
     { el: mainElement, type: 'click', fn: profileHandler },
-    { el: mainElement, type: 'click', fn: moduleHandler },
     { el: mainElement, type: 'click', fn: workoutHandler },
     { el: mainElement, type: 'click', fn: errorBoundaryHandler },
     { el: mainElement, type: 'submit', fn: formHandler },
@@ -89,13 +86,18 @@ async function handleHeaderClicks(e) {
   const themeToggle = e.target.closest('#theme-toggle');
   if (themeToggle) {
     e.preventDefault();
-    const i18n = await import('../i18n.js');
-    const themeUtils = await import('../utils/theme.js');
 
     // H-08: single source of truth is state.settings.appearance.theme.
     // Resolve the current preference, toggle it, apply, and persist to state.
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
     const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+    // Import once and cache for subsequent calls
+    const [{ t }, themeUtils] = await Promise.all([
+      import('../i18n.js'),
+      import('../utils/theme.js'),
+    ]);
+
     themeUtils.applyTheme(newTheme);
 
     const state = getState();
@@ -111,7 +113,7 @@ async function handleHeaderClicks(e) {
 
     const icon = themeToggle.querySelector('.icon');
     if (icon) {
-      icon.textContent = newTheme === 'dark' ? i18n.t('theme.light') : i18n.t('theme.dark');
+      icon.textContent = newTheme === 'dark' ? t('theme.light') : t('theme.dark');
     }
     return;
   }
@@ -141,7 +143,13 @@ function handleRoutinesClick(e) {
     e.preventDefault();
     const routineIndex = startBtn.dataset.routineIndex ?? startBtn.dataset.programIndex;
     const programIndex = Number.parseInt(routineIndex, 10);
-    if (!Number.isFinite(programIndex)) return;
+
+    // M-20: Add NaN guard before using index
+    if (!Number.isFinite(programIndex)) {
+      console.warn('Invalid routine index:', routineIndex);
+      return;
+    }
+
     handleStartRoutinesFromHome(programIndex);
     return;
   }
@@ -343,13 +351,6 @@ function handleProfileClick(e) {
     return;
   }
 }
-
-/**
- * Handle module admin clicks.
- * Module deletion is owned by module-admin-view.js (with undo support) so
- * there is no duplicate handler here.
- */
-function handleModuleClick() {}
 
 /**
  * Handle workout summary clicks
