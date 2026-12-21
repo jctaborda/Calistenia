@@ -1,10 +1,4 @@
 // Export/Import View - Backup and restore user data
-import {
-  downloadExport,
-  importFromFile,
-  getExportMetadata,
-  clearUserData,
-} from '../services/export-import.js';
 import { getState } from '../services/state.js';
 import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
@@ -12,6 +6,15 @@ import { show } from '../services/toast-service.js';
 import { showConfirmation } from '../services/confirmation-modal.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { loadDataToState } from '../services/data-cache.js';
+
+// Lazy load export-import service to reduce initial bundle size
+let exportImportService = null;
+async function getExportImportService() {
+  if (!exportImportService) {
+    exportImportService = await import('../services/export-import.js');
+  }
+  return exportImportService;
+}
 
 // M-16 FIX: Module-level timeout tracking so handlers can register timeouts
 // for cleanup when the view unmounts
@@ -155,12 +158,14 @@ async function handleDownloadExport() {
     downloadBtn.disabled = true;
     downloadBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.generating')}`;
 
+    const service = await getExportImportService();
+
     // Get metadata first (lightweight, no full export)
-    const metadata = await getExportMetadata();
+    const metadata = await service.getExportMetadata();
 
     // Download the file
     const filename = `calisthenics-backup-${new Date().toISOString().split('T')[0]}.json`;
-    await downloadExport(filename);
+    await service.downloadExport(filename);
 
     // Show success info using routineCount (fixed field name)
     exportInfo.classList.remove('hidden');
@@ -200,7 +205,8 @@ async function handleImportFile(event) {
     importBtn.disabled = true;
     importBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.importing')}`;
 
-    const result = await importFromFile(file);
+    const service = await getExportImportService();
+    const result = await service.importFromFile(file);
 
     if (result.success) {
       const stats = result.stats;
@@ -216,7 +222,7 @@ async function handleImportFile(event) {
         </ul>
         ${
           result.stats.errors.length > 0
-            ? `<p class="error"><strong>${t('export_import.errors')}</strong><br/>${result.stats.errors.join('<br/>')}</p>`
+            ? `<p class="error"><strong>${t('export_import.errors')}</strong><br/>${result.stats.errors.map(err => escapeHtml(err)).join('<br/>')}</p>`
             : ''
         }
       `;
@@ -280,7 +286,8 @@ async function handleClearData() {
     clearBtn.disabled = true;
     clearBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.clearing')}`;
 
-    const result = await clearUserData();
+    const service = await getExportImportService();
+    const result = await service.clearUserData();
 
     clearStatus.classList.remove('hidden');
     clearStatus.className = 'status-box success';

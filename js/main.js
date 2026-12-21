@@ -134,11 +134,27 @@ async function initializeApp() {
   // the first render.
   router();
 
-  // Initialize voice cues service
-  voiceCuesService.initialize();
+  // Initialize voice cues service - defer to idle time to improve startup performance
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(() => {
+      voiceCuesService.initialize();
+    }, { timeout: 2000 });
+  } else {
+    setTimeout(() => {
+      voiceCuesService.initialize();
+    }, 1000);
+  }
 
-  // Start periodic checks for scheduled workout reminders
-  routineSchedulingService.startReminderCheck();
+  // Start periodic checks for scheduled workout reminders - defer to idle time
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(() => {
+      routineSchedulingService.startReminderCheck();
+    }, { timeout: 3000 });
+  } else {
+    setTimeout(() => {
+      routineSchedulingService.startReminderCheck();
+    }, 2000);
+  }
 
   // Periodically check for server-side data updates (stale cache detection)
   scheduleDataSyncCheck();

@@ -331,11 +331,11 @@ export async function renderProgressView() {
                   <div>
                     <strong>${escapeHtml(pr.exerciseName)}</strong>
                     <div class="detail-text">
-                      ${pr.maxWeight ? `${pr.maxWeight}kg x ${pr.maxReps} reps` : ''}
-                      ${pr.estimated1RM ? ` | 1RM: ${pr.estimated1RM}kg` : ''}
+                      ${pr.maxWeight ? `${escapeHtml(pr.maxWeight)}kg x ${escapeHtml(pr.maxReps)} reps` : ''}
+                      ${pr.estimated1RM ? ` | 1RM: ${escapeHtml(pr.estimated1RM)}kg` : ''}
                     </div>
                   </div>
-                  <button class="btn btn-secondary btn-sm" data-nav="#exercise/${pr.exerciseId}">${t('common.view') || 'View'}</button>
+                  <button class="btn btn-secondary btn-sm" data-nav="#exercise/${escapeHtml(String(pr.exerciseId))}">${t('common.view') || 'View'}</button>
                 </div>
               `
                 )
@@ -421,12 +421,12 @@ export async function renderProgressView() {
                       <strong>${escapeHtml(schedule.routineName)}</strong>
                       <div class="detail-text">
                         ${new Date(schedule.scheduledDate).toLocaleDateString()}
-                        ${schedule.recurring ? ` • ${t('progress.recurring')} (Day ${schedule.dayOfWeek})` : ''}
+                        ${schedule.recurring ? ` • ${t('progress.recurring')} (Day ${escapeHtml(schedule.dayOfWeek)})` : ''}
                       </div>
                     </div>
                     <div class="btn-group">
-                        <button class="btn btn-secondary btn-sm" data-nav="#routine-details/routine/${schedule.routineId}">${t('common.view') || 'View'}</button>
-                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${schedule.id}">${t('common.cancel') || 'Cancel'}</button>
+                        <button class="btn btn-secondary btn-sm" data-nav="#routine-details/routine/${escapeHtml(String(schedule.routineId))}">${t('common.view') || 'View'}</button>
+                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel') || 'Cancel'}</button>
                     </div>
                   </div>
                 `
@@ -444,10 +444,10 @@ export async function renderProgressView() {
                     <div>
                       <strong>${escapeHtml(schedule.routineName)}</strong>
                       <div class="detail-text">
-                        Every ${(t('progress.day_of_week') || [])[Number(schedule.dayOfWeek)] || 'Day ' + schedule.dayOfWeek}
+                        Every ${(t('progress.day_of_week') || [])[Number(schedule.dayOfWeek)] || 'Day ' + escapeHtml(schedule.dayOfWeek)}
                       </div>
                     </div>
-                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${schedule.id}">${t('common.cancel') || 'Cancel'}</button>
+                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel') || 'Cancel'}</button>
                   </div>
                 `
                   )
@@ -684,11 +684,11 @@ async function renderWeightProgressChart(container, history, exercises) {
         <div style="background: var(--card-bg); padding: 0.75rem; border-radius: 4px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <strong>${escapeHtml(ex.name)}</strong>
-            <span style="color: var(--text-secondary);">${ex.data.length} workouts with weight</span>
+            <span style="color: var(--text-secondary);">${escapeHtml(ex.data.length)} workouts with weight</span>
           </div>
           <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
-            Max weight: ${Math.max(...ex.data.map((d) => d.maxWeight))}kg | 
-            Total volume: ${ex.data.reduce((sum, d) => sum + d.totalVolume, 0)}kg
+            Max weight: ${escapeHtml(Math.max(...ex.data.map((d) => d.maxWeight)))}kg | 
+            Total volume: ${escapeHtml(ex.data.reduce((sum, d) => sum + d.totalVolume, 0))}kg
           </div>
         </div>
       `

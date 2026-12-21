@@ -1,6 +1,45 @@
 // js/utils/helpers.js - Shared utility functions to eliminate duplicate code patterns
 
 /**
+ * Debounce a function - delays execution until after `wait` milliseconds
+ * have elapsed since the last time the function was invoked.
+ * @param {Function} func - Function to debounce
+ * @param {number} wait - Milliseconds to wait
+ * @param {boolean} immediate - Execute on leading edge instead of trailing
+ * @returns {Function} Debounced function
+ */
+export function debounce(func, wait, immediate = false) {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      timeout = null;
+      if (!immediate) func(...args);
+    };
+    const callNow = immediate && !timeout;
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+    if (callNow) func(...args);
+  };
+}
+
+/**
+ * Throttle a function - ensures the function is called at most once per `wait` milliseconds
+ * @param {Function} func - Function to throttle
+ * @param {number} wait - Milliseconds to throttle
+ * @returns {Function} Throttled function
+ */
+export function throttle(func, wait) {
+  let inThrottle;
+  return function executedFunction(...args) {
+    if (!inThrottle) {
+      func(...args);
+      inThrottle = true;
+      setTimeout(() => (inThrottle = false), wait);
+    }
+  };
+}
+
+/**
  * Get CSS class name for difficulty level
  * @param {string|number|Array} difficulty - Difficulty value (string, numeric ID, or array)
  * @returns {string} Difficulty class for CSS styling

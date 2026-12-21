@@ -40,6 +40,7 @@ const DATA_SCHEMA = {
     workouts: {
       type: 'array',
       required: true,
+      maxItems: 10000, // Limit to 10k workouts
       itemSchema: {
         id: { type: 'string|number', required: true },
         routine: { type: 'object', required: true },
@@ -47,9 +48,10 @@ const DATA_SCHEMA = {
         exercises: {
           type: 'array',
           required: true,
+          maxItems: 100, // Limit exercises per workout
           itemSchema: {
             exerciseId: { type: 'string|number', required: true },
-            exerciseName: { type: 'string', required: true },
+            exerciseName: { type: 'string', required: true, maxLength: 200 },
             targetSets: { type: 'number', required: true, min: 1 },
             targetReps: { type: 'number', required: true, min: 0 },
             actualReps: { type: 'array', required: false, itemSchema: { type: 'number' } },
@@ -61,9 +63,10 @@ const DATA_SCHEMA = {
     routines: {
       type: 'array',
       required: false,
+      maxItems: 1000, // Limit to 1k routines
       itemSchema: {
         id: { type: 'string|number', required: true },
-        name: { type: 'string', required: true },
+        name: { type: 'string', required: true, maxLength: 200 },
         exercises: { type: 'array', required: true },
         warmup: { type: 'object', required: false },
         cooldown: { type: 'object', required: false },
@@ -74,8 +77,8 @@ const DATA_SCHEMA = {
       required: false,
       itemSchema: {
         id: { type: 'string|number', required: true },
-        name: { type: 'string', required: true },
-        description: { type: 'string', required: true },
+        name: { type: 'string', required: true, maxLength: 200 },
+        description: { type: 'string', required: true, maxLength: 1000 },
         difficulty: { type: 'string', required: true },
         category: { type: 'string', required: true },
         exercises: { type: 'array', required: true },
@@ -144,8 +147,20 @@ function validateSchema(data, schema, path = 'root') {
     return { success: false, errors };
   }
 
+  // Max length check for strings
+  if (schema.type === 'string' && schema.maxLength !== undefined && data.length > schema.maxLength) {
+    errors.push(`${path}: String length ${data.length} exceeds maximum ${schema.maxLength}`);
+    return { success: false, errors };
+  }
+
   // Array item validation
   if (schema.type === 'array' && schema.itemSchema && Array.isArray(data)) {
+    // Check array size limits
+    if (schema.maxItems !== undefined && data.length > schema.maxItems) {
+      errors.push(`${path}: Array length ${data.length} exceeds maximum ${schema.maxItems}`);
+      return { success: false, errors };
+    }
+
     data.forEach((item, index) => {
       const itemPath = `${path}[${index}]`;
       const itemValidation = validateSchema(item, schema.itemSchema, itemPath);
