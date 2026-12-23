@@ -10,7 +10,7 @@
 
 import { getState, updateState } from '../services/state.js';
 import { renderHeader } from '../components/header.js';
-import { t } from '../i18n.js';
+import { t, getLocale } from '../i18n.js';
 import { workoutTimerService } from '../services/workout-timer-service.js';
 import { workoutModalsService } from '../services/workout-modals-service.js';
 import { workoutWorkflowService } from '../services/workout-workflow-service.js';
@@ -752,8 +752,9 @@ async function startAITracking(exerciseId, aiConfig) {
 
     // Form callback
     aiFormService.setFormCallback((violation) => {
-      const locale = localStorage.getItem('locale') || 'en';
-      const msg = locale === 'es' ? violation.message_es : violation.message_en;
+      // M-26 FIX: Use getLocale() helper instead of direct localStorage access
+      const locale = getLocale();
+      const msg = violation[`message_${locale}`] || violation.message_en || violation.message || '';
       show(msg, 'warning');
 
       if (aiConfig?.voiceCues?.announceForm) {

@@ -187,7 +187,6 @@ async function renderHomeView() {
   ${routine.category ? `<span class="routine-meta-item">📁 ${state.categories?.find((c) => String(c.id) === String(routine.category))?.name || escapeHtml(routine.category)}</span>` : ''}
   </div>
   <button class="btn btn-primary" data-start-routine data-routine-index="${state.routines.indexOf(routine)}">${t('home.featured.start')}</button>
-  </div>
   `,
     )
     .join('')}

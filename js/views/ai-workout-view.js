@@ -3,7 +3,7 @@ import { aiFormService } from '../services/ai-form-service.js';
 import { aiFeedbackOverlay } from '../components/ai-feedback-overlay.js';
 import { show } from '../services/toast-service.js';
 import { voiceCuesService } from '../services/voice-cues-service.js';
-import { t } from '../i18n.js';
+import { t, getLocale } from '../i18n.js';
 import { getState } from '../services/state.js';
 import { getAIConfig } from '../services/ai-config-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
@@ -372,7 +372,8 @@ async function startAITracking(exerciseId, aiConfig = null, viewToken = aiViewTo
   aiFormService.setRepCallback(aiRepCallback);
 
   aiFormService.setFormCallback((violation) => {
-    const locale = (localStorage.getItem('locale') || 'en').toLowerCase();
+    // M-26 FIX: Use getLocale() helper instead of direct localStorage access
+    const locale = getLocale();
     const message =
       violation[`message_${locale}`] || violation.message_en || violation.message || '';
     show(message);

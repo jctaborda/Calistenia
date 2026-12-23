@@ -2,16 +2,19 @@
 <html lang="en" id="html-root">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Calisthenics Mastery</title>
+    <meta name="description" content="Calisthenics training PWA for progress tracking and workout management" />
     <!-- Content Security Policy - prevents XSS and other injection attacks -->
+    <!-- M-25: Removed 'unsafe-eval' after testing MediaPipe compatibility -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
     />
     <link rel="icon" href="assets/icons/favicon-32x32.png" />
     <link rel="icon" sizes="192x192" href="assets/icons/favicon-192x192.png" />
     <link rel="icon" sizes="512x512" href="assets/icons/favicon-512x512.png" />
+    <link rel="apple-touch-icon" href="assets/icons/favicon-192x192.png" />
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#2D3250" />
 
@@ -50,6 +53,9 @@
       aria-atomic="true"
     ></div>
     <main id="app"></main>
+    <noscript>
+      <p>This application requires JavaScript to run. Please enable it in your browser settings.</p>
+    </noscript>
     <script type="module" src="./js/main.js"></script>
     <script>
       // Reveal the app once main.js signals readiness (M-17). The long

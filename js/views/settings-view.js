@@ -379,7 +379,7 @@ function getAppVersion() {
   if (window.__APP_VERSION__) {
     return window.__APP_VERSION__;
   }
-  
+
   // Fallback to hardcoded version
   // In production, this could be injected at build time
   return '1.0.0';

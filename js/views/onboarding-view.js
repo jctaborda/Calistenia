@@ -50,12 +50,12 @@ export function renderOnboardingView() {
         level: formData.get('level'), // Now uses lowercase IDs matching difficulty data
         onboardingCompleted: true,
       };
-      
+
       // Merge with existing user data instead of replacing (safer for re-runs)
       const currentState = getState();
       const existingUser = currentState.user || {};
       const mergedUser = { ...existingUser, ...user };
-      
+
       updateState({ user: mergedUser });
       window.location.hash = '#home';
     };

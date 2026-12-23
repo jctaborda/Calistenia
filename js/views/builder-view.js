@@ -394,9 +394,10 @@ export async function renderBuilderView() {
       if (section === 'warmup') count = selectedWarmup.length;
       else if (section === 'cooldown') count = selectedCooldown.length;
       else count = selectedExercises.length;
+      // M-26 FIX: Use separate i18n keys instead of splitting on parentheses
       const sectionLabel =
         section === 'exercises'
-          ? t('builder.selected_exercises').split('(')[0].trim()
+          ? t('builder.selected_exercises')
           : section === 'warmup'
             ? t('active_workout.warmup')
             : t('active_workout.cooldown');

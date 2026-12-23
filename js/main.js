@@ -1,5 +1,6 @@
 import { initializeState, getState, updateState } from './services/state.js';
 import { ErrorBoundaryService } from './services/error-boundary-service.js';
+import { logger } from './utils/logger.js';
 import { renderHomeView } from './views/home-view.js';
 import { renderExerciseDetailsView } from './views/exercise-details-view.js';
 import { renderRoutinesView } from './views/routines-view.js';
@@ -72,12 +73,12 @@ function installRootErrorHandler() {
 
   // Catch unhandled promise rejections - let error-boundary-service handle specific cases
   window.addEventListener('unhandledrejection', (event) => {
-    console.warn('Unhandled promise rejection:', event.reason);
+    logger.warn('Unhandled promise rejection:', event.reason);
   });
 
   // Catch uncaught synchronous errors - let error-boundary-service handle specific cases
   window.addEventListener('error', (event) => {
-    console.warn('Uncaught error:', event.error);
+    logger.warn('Uncaught error:', event.error);
   });
 }
 
@@ -93,7 +94,7 @@ async function initializeApp() {
   try {
     await initializeState();
   } catch (err) {
-    console.warn('Failed to initialize state:', err);
+    logger.warn('Failed to initialize state:', err);
   }
 
   try {
@@ -102,7 +103,7 @@ async function initializeApp() {
       applyFontSize(initialState.settings.appearance.fontSize);
     }
   } catch (err) {
-    console.warn('Failed to apply initial appearance settings:', err);
+    logger.warn('Failed to apply initial appearance settings:', err);
   }
 
   // Initialize PWA install prompt service and SW listeners BEFORE awaiting network
@@ -113,7 +114,7 @@ async function initializeApp() {
   // Register Service Worker and handle messages (non-blocking)
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
-      console.warn('[SW] Registration failed:', err);
+      logger.warn('[SW] Registration failed:', err);
     });
 
     navigator.serviceWorker.addEventListener('message', (event) => {
@@ -185,7 +186,7 @@ let dataCacheInitializationPromise = null;
 function ensureDataCacheInitialized() {
   if (!dataCacheInitializationPromise) {
     dataCacheInitializationPromise = initializeDataCache().catch((err) => {
-      console.warn('Failed to initialize data cache:', err);
+      logger.warn('Failed to initialize data cache:', err);
     });
   }
   return dataCacheInitializationPromise;
@@ -236,7 +237,7 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
         const data = await fetchFn();
         updateState({ [key]: data });
       } catch (error) {
-        console.error(`Failed to load ${key}:`, error);
+        logger.error(`Failed to load ${key}:`, error);
         if (showErrorView) {
           const main = document.getElementById('app');
           if (main)
@@ -498,7 +499,7 @@ async function router() {
         router();
       })
       .catch((err) => {
-        console.error('[Router] Background data loading failed:', err);
+        logger.error('[Router] Background data loading failed:', err);
       });
 
     hideSpinner();
@@ -551,7 +552,7 @@ async function router() {
       await wrapped.render(...routeConfig.params);
     }
   } catch (error) {
-    console.error('Router error:', error);
+    logger.error('Router error:', error);
     const main = document.getElementById('app');
     if (main) main.innerHTML = renderErrorViewModule(t('error.message'));
   }
@@ -620,7 +621,7 @@ document.addEventListener('localeChange', async () => {
       aiConfigs,
     });
   } catch (err) {
-    console.warn('Could not reload data on locale change:', err);
+    logger.warn('Could not reload data on locale change:', err);
   }
 
   // Re-render current view once (no hash juggling / double route cycles)
@@ -662,7 +663,7 @@ async function checkForDataUpdates() {
       }
     }
   } catch (error) {
-    console.warn('[DataSync] Error checking for updates:', error);
+    logger.warn('[DataSync] Error checking for updates:', error);
   }
 }
 

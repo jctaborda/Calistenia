@@ -4,6 +4,7 @@
  */
 
 import { t, getLocale } from '../i18n.js';
+import { logger } from '../utils/logger.js';
 
 function getBrowserNotificationPermission() {
   if (typeof window === 'undefined' || typeof window.Notification === 'undefined') {
@@ -28,7 +29,7 @@ export class NotificationService {
    */
   async requestPermission() {
     if (typeof window === 'undefined' || typeof window.Notification === 'undefined') {
-      console.warn('Notifications not supported in this browser');
+      logger.warn('Notifications not supported in this browser');
       this.permission = 'not_supported';
       return 'not_supported';
     }
@@ -45,9 +46,9 @@ export class NotificationService {
       const result = await window.Notification.requestPermission();
       this.permission =
         result === 'granted' || result === 'denied' || result === 'default' ? result : 'default';
-      console.log(`Notification permission: ${this.permission}`);
+      logger.info(`Notification permission: ${this.permission}`);
     } catch (error) {
-      console.error('Error requesting notification permission:', error);
+      logger.error('Error requesting notification permission:', error);
       this.permission = 'denied';
     }
     return this.permission;

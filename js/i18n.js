@@ -1,6 +1,8 @@
 // i18n translation module — English (en) and Spanish (es)
 // Usage: import { t } from './i18n.js'; ${t('key', { param: 'value' })
 
+import { logger } from './utils/logger.js';
+
 const translations = {
   en: {
     // Header & Navigation
@@ -2266,7 +2268,7 @@ export function getLocale() {
  */
 export function setLocale(locale) {
   if (!translations[locale]) {
-    console.warn(`i18n: locale "${locale}" not supported, falling back to 'en'`);
+    logger.warn(`i18n: locale "${locale}" not supported, falling back to 'en'`);
     locale = 'en';
   }
   try {
@@ -2331,9 +2333,15 @@ export function t(key, params = {}) {
   if (!text) {
     text = translations.en?.[key];
     if (!text) {
-      console.warn(`i18n: missing translation for "${key}" in "${locale}"`);
+      logger.warn(`i18n: missing translation for "${key}" in "${locale}"`);
       return fallback !== null ? fallback : key; // Return the fallback, or the key itself
     }
+  }
+
+  // M-26 FIX: Handle array values gracefully (e.g., progress.day_of_week)
+  // Arrays are returned as-is for callers that need indexed access
+  if (Array.isArray(text)) {
+    return text;
   }
 
   // Interpolate parameters: {{paramName}}
@@ -2343,7 +2351,7 @@ export function t(key, params = {}) {
 
   // M-23: warn when a placeholder was left unsubstituted.
   if (/\{\{[^{}]+\}\}/.test(text)) {
-    console.warn(`i18n: unsubstituted placeholder in "${key}" (${locale})`);
+    logger.warn(`i18n: unsubstituted placeholder in "${key}" (${locale})`);
   }
 
   return text;
