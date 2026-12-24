@@ -90,6 +90,15 @@ export function getDataFilename() {
 }
 
 /**
+ * Get the appropriate version filename based on current locale
+ * Lightweight file (~92 bytes) containing only the data version
+ */
+function getDataVersionFilename() {
+  const locale = getLocale();
+  return locale === 'es' ? './data/data-version-es.json' : './data/data-version.json';
+}
+
+/**
  * Merge fresh reference exercises with user-added exercises that only exist
  * in IndexedDB (so user-created exercises survive reference data reloads).
  */
@@ -194,17 +203,37 @@ async function loadCachedOrNetwork() {
       dataVersion: existingDataVersion,
     };
 
-    // Try to fetch fresh data in background but don't fail if network is unavailable
-    // M-15: Use deduplicated fetch to avoid duplicate requests
+    // Try to fetch fresh data in background and persist to IndexedDB
+    // This ensures memory cache and IndexedDB stay in sync
     fetchLocaleDataDeduped()
-      .then((data) => {
-        // Preserve user-added exercises (they're in IndexedDB but not in data.json)
-        cachedDataFile = {
-          ...cachedDataFile,
-          ...data,
-          exercises: mergeExercises(data, existingExercises),
-        };
-        logger.log('[DataCache] Updated from network in background');
+      .then(async (data) => {
+        // Check if version changed - if so, persist new data
+        const newVersion = data.dataVersion;
+        if (newVersion && newVersion !== existingDataVersion) {
+          // Persist fresh data to IndexedDB
+          const persisted = await mergeAndPersist(data, existingExercises);
+          
+          // Update memory cache
+          cachedDataFile = persisted;
+          
+          // Update state to trigger re-render
+          try {
+            const { updateState } = await import('./state.js');
+            updateState({
+              exercises: persisted.exercises,
+              routines: persisted.routines,
+              categories: persisted.categories,
+              equipment: persisted.equipment,
+              muscles: persisted.muscles,
+              difficulties: persisted.difficulties,
+            });
+            logger.log('[DataCache] Background sync completed and persisted to IndexedDB');
+          } catch (err) {
+            logger.warn('[DataCache] Failed to update state after background sync:', err);
+          }
+        } else {
+          logger.log('[DataCache] Background fetch: version unchanged, no update needed');
+        }
       })
       .catch(() => {
         // Network unavailable but we have cached data - that's ok
@@ -293,15 +322,14 @@ async function fetchLocaleData() {
   return response.json();
 }
 
-// Fetch the data version from locale-specific data.json
+// Fetch the data version from lightweight version endpoint
+// Uses data-version.json (~92 bytes) instead of downloading entire data.json (~123 KB)
 // A '?t=' cache-buster forces a network request — otherwise the Service Worker
 // would serve its cached copy of the file and isCacheStale() would never see
 // server-side updates.
-// NOTE: This downloads the entire data.json file. For a production fix, consider
-// creating a lightweight data-version.json endpoint that only contains the version.
 async function fetchServerVersion() {
   try {
-    const filename = getDataFilename();
+    const filename = getDataVersionFilename();
     const response = await fetch(filename + '?t=' + Date.now());
     const data = await response.json();
     return data.dataVersion || null;

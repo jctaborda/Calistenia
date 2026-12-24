@@ -136,6 +136,9 @@ const APP_SHELL = [
   '/data/skill-modules-es.json',
   '/data/ai-exercise-config.json',
   '/data/ai-exercise-config-es.json',
+  // Lightweight version files for efficient cache staleness checks
+  '/data/data-version.json',
+  '/data/data-version-es.json',
   // Muscle images - Front view
   '/assets/images/muscles/main/muscle-1.svg',
   '/assets/images/muscles/main/muscle-2.svg',
