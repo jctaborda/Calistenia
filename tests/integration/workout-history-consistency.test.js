@@ -155,9 +155,14 @@ describe('C-02: Workout History Consistency (Complete → Reload → Export → 
     expect(importResult.stats.workouts.imported).toBe(1);
 
     // Verify workouts were stored in IDB
-    expect(mockStoreWorkoutsCalls).toHaveLength(1);
-    expect(mockStoreWorkoutsCalls[0]).toHaveLength(1);
-    expect(mockStoreWorkoutsCalls[0][0].id).toBe('workout-1');
+    // Note: With IDB-only migration, there may be an additional call from initializeState()
+    // that migrates localStorage data to IDB. We need to find the import call.
+    const importCall = mockStoreWorkoutsCalls.find(call => 
+      call.some(w => w.id === 'workout-1')
+    );
+    expect(importCall).toBeDefined();
+    expect(importCall).toHaveLength(1);
+    expect(importCall[0].id).toBe('workout-1');
 
     // Verify state.history was updated
     state = getState();

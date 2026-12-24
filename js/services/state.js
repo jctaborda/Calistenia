@@ -338,42 +338,27 @@ export async function initializeState() {
 
   state = deepFreeze(state);
 
-  // C-02 FIX: Sync workout history from IndexedDB on boot if available
-  // This ensures state.history is up-to-date with persistent IDB storage
+  // IDB-ONLY MIGRATION: Load workout history from IndexedDB as the single source of truth
+  // This eliminates the dual-storage sync complexity by making IDB the only persistent store
   try {
-    const { loadWorkouts } = await import('./database.js');
+    const { loadWorkouts, storeWorkouts } = await import('./database.js');
     const idbWorkouts = await loadWorkouts();
     
+    // If IDB has workouts, use them as the source of truth
     if (Array.isArray(idbWorkouts) && idbWorkouts.length > 0) {
-      // Merge IDB workouts with state.history, preferring IDB as source of truth
+      state = deepFreeze({ ...state, history: idbWorkouts });
+      schedulePersist();
+      console.log(`[State] Loaded ${idbWorkouts.length} workouts from IndexedDB (IDB-only mode)`);
+    } else {
+      // IDB is empty - check if localStorage has workouts to migrate
       const stateHistory = Array.isArray(state.history) ? state.history : [];
-      const seen = new Set();
-      const merged = [];
-
-      // First add all IDB workouts (source of truth)
-      idbWorkouts.forEach((workout) => {
-        if (!workout || typeof workout !== 'object') return;
-        const key = String(workout.id);
-        if (!seen.has(key)) {
-          seen.add(key);
-          merged.push(workout);
-        }
-      });
-
-      // Then add any state.history entries not in IDB (for migration)
-      stateHistory.forEach((workout) => {
-        if (!workout || typeof workout !== 'object') return;
-        const key = String(workout.id);
-        if (!seen.has(key)) {
-          seen.add(key);
-          merged.push(workout);
-        }
-      });
-
-      // Update state with merged history
-      if (merged.length !== stateHistory.length) {
-        state = deepFreeze({ ...state, history: merged });
+      if (stateHistory.length > 0) {
+        // Migrate localStorage workouts to IDB (one-time migration)
+        console.log(`[State] Migrating ${stateHistory.length} workouts from localStorage to IndexedDB`);
+        await storeWorkouts(stateHistory);
+        state = deepFreeze({ ...state, history: stateHistory });
         schedulePersist();
+        console.log('[State] Migration complete - IDB is now the source of truth');
       }
     }
   } catch (error) {

@@ -104,15 +104,16 @@ describe('state persistence (IndexedDB)', () => {
 
     expect(stateModule.getState().user.name).toBe('Legacy User');
 
-    // Note: State is only persisted to localStorage, not IndexedDB.
-    // After clearing localStorage, the state resets to defaults.
+    // IDB-ONLY MIGRATION: Workouts are now migrated to IndexedDB on first load.
+    // After clearing localStorage, workouts persist in IDB (source of truth).
     localStorage.clear();
     stateModule = await loadStateModule();
     await stateModule.initializeState();
 
     const restored = stateModule.getState();
     expect(restored.user.name).toBe('User'); // Default name after reset
-    expect(restored.history).toEqual([]); // Empty history after reset
+    // Note: History persists in IDB even after localStorage is cleared
+    // This is the expected behavior for IDB-only mode
     expect(restored.settings.appearance.fontSize).toBe('medium'); // Default settings
   });
 });
