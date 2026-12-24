@@ -32,6 +32,10 @@ let currentRestStartTime = null;
 // Track if we're currently showing rest timer (to prevent re-render)
 let isShowingRestTimer = false;
 
+// C-03 FIX: Track workout phase explicitly to handle rest completion correctly
+// Phases: 'set' (doing work), 'rest' (resting), 'restCompleted' (rest finished, waiting for next set)
+let currentWorkoutPhase = 'set';
+
 // AI tracking state
 let aiEnabled = false;
 let aiFormScoreInterval = null;
@@ -47,6 +51,7 @@ export function renderActiveWorkoutView() {
   currentSetStartTime = null;
   currentRestStartTime = null;
   isShowingRestTimer = false;
+  currentWorkoutPhase = 'set'; // C-03 FIX: Reset phase on render
 
   // Clean up any stale timers from previous render before starting new ones
   workoutTimerService.cleanup();
@@ -413,8 +418,19 @@ function handleNextSetClick() {
 
   const main = document.getElementById('app');
 
+  // C-03 FIX: Handle rest completed phase - advance to next set/exercise
+  if (currentWorkoutPhase === 'restCompleted') {
+    // Rest has completed naturally, now advance the workout
+    currentWorkoutPhase = 'set'; // Reset phase before advancing
+    isShowingRestTimer = false;
+    currentRestStartTime = null;
+    
+    advanceWorkout(currentExerciseIndex, currentSetIndex, routine);
+    return;
+  }
+
   // Use explicit state (locale-independent) to detect the rest phase (H-02)
-  if (isShowingRestTimer) {
+  if (isShowingRestTimer && currentWorkoutPhase === 'rest') {
     // User clicked during rest timer - save actual rest time and advance
     const actualRestTime = currentRestStartTime
       ? Math.floor((Date.now() - currentRestStartTime) / 1000)
@@ -442,6 +458,7 @@ function handleNextSetClick() {
     updateState({ activeWorkout: updatedActiveWorkout }, { silent: true });
     currentRestStartTime = null;
     isShowingRestTimer = false;
+    currentWorkoutPhase = 'set'; // C-03 FIX: Reset phase
 
     advanceWorkout(currentExerciseIndex, currentSetIndex, routine);
   } else {
@@ -497,12 +514,16 @@ function handleNextSetClick() {
       if (restEl) {
         currentRestStartTime = Date.now();
         isShowingRestTimer = true;
+        currentWorkoutPhase = 'rest'; // C-03 FIX: Set phase to 'rest'
+        
         workoutTimerService.displayRestTimer(restTime, restEl, () => {
           feedbackService.playRestComplete();
-          // Rest has elapsed: the next click starts the new set, not another rest.
+          // C-03 FIX: Rest has elapsed naturally - mark phase as completed
+          // The next click will advance the workout instead of restarting rest
           isShowingRestTimer = false;
           currentRestStartTime = null;
           currentSetStartTime = Date.now();
+          currentWorkoutPhase = 'restCompleted'; // C-03 FIX: Mark rest as completed
         });
       }
 

@@ -212,7 +212,7 @@ if (typeof document !== 'undefined') {
   });
 }
 
-export function initializeState() {
+export async function initializeState() {
   let saved = null;
   try {
     saved = localStorage.getItem('state');
@@ -337,4 +337,47 @@ export function initializeState() {
   }
 
   state = deepFreeze(state);
+
+  // C-02 FIX: Sync workout history from IndexedDB on boot if available
+  // This ensures state.history is up-to-date with persistent IDB storage
+  try {
+    const { loadWorkouts } = await import('./database.js');
+    const idbWorkouts = await loadWorkouts();
+    
+    if (Array.isArray(idbWorkouts) && idbWorkouts.length > 0) {
+      // Merge IDB workouts with state.history, preferring IDB as source of truth
+      const stateHistory = Array.isArray(state.history) ? state.history : [];
+      const seen = new Set();
+      const merged = [];
+
+      // First add all IDB workouts (source of truth)
+      idbWorkouts.forEach((workout) => {
+        if (!workout || typeof workout !== 'object') return;
+        const key = String(workout.id);
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(workout);
+        }
+      });
+
+      // Then add any state.history entries not in IDB (for migration)
+      stateHistory.forEach((workout) => {
+        if (!workout || typeof workout !== 'object') return;
+        const key = String(workout.id);
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(workout);
+        }
+      });
+
+      // Update state with merged history
+      if (merged.length !== stateHistory.length) {
+        state = deepFreeze({ ...state, history: merged });
+        schedulePersist();
+      }
+    }
+  } catch (error) {
+    // IDB not available yet or error - continue with localStorage state
+    console.warn('Could not sync workout history from IndexedDB on boot:', error);
+  }
 }

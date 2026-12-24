@@ -888,6 +888,35 @@ export async function clearUserData() {
       console.warn('Failed to clear custom exercises:', error);
     }
 
+    // C-02 FIX: Clear additional user stores for privacy compliance
+    // Clear shared_comments, shared_workouts, and deleted_items stores
+    try {
+      const db = await import('./database.js');
+      if (db.STORES && db.openDatabase) {
+        const database = await db.openDatabase();
+        
+        // Clear shared_comments store
+        if (database.objectStoreNames.contains(db.STORES.SHARED_COMMENTS)) {
+          const tx = database.transaction([db.STORES.SHARED_COMMENTS], 'readwrite');
+          tx.objectStore(db.STORES.SHARED_COMMENTS).clear();
+        }
+        
+        // Clear shared_workouts store
+        if (database.objectStoreNames.contains(db.STORES.SHARED_WORKOUTS)) {
+          const tx = database.transaction([db.STORES.SHARED_WORKOUTS], 'readwrite');
+          tx.objectStore(db.STORES.SHARED_WORKOUTS).clear();
+        }
+        
+        // Clear deleted_items store (undo history)
+        if (database.objectStoreNames.contains(db.STORES.DELETED_ITEMS)) {
+          const tx = database.transaction([db.STORES.DELETED_ITEMS], 'readwrite');
+          tx.objectStore(db.STORES.DELETED_ITEMS).clear();
+        }
+      }
+    } catch (error) {
+      console.warn('Failed to clear additional user stores:', error);
+    }
+
     // Clear scheduled workouts stored in localStorage
     const rawSchedules = localStorage.getItem('scheduledWorkouts');
     let scheduleCount = 0;
@@ -903,6 +932,26 @@ export async function clearUserData() {
       localStorage.removeItem('scheduledWorkouts');
     } catch {
       // ignore storage restrictions
+    }
+
+    // C-02 FIX: Cancel any scheduled notification reminders
+    try {
+      const { routineSchedulingService } = await import('../services/routine-scheduling-service.js');
+      if (routineSchedulingService) {
+        // Stop periodic reminder checks and clear all schedules
+        if (typeof routineSchedulingService.stopReminderCheck === 'function') {
+          routineSchedulingService.stopReminderCheck();
+        }
+        // Clear all scheduled workouts from memory and localStorage
+        if (Array.isArray(routineSchedulingService.scheduledWorkouts)) {
+          routineSchedulingService.scheduledWorkouts = [];
+          if (typeof routineSchedulingService.saveScheduledWorkouts === 'function') {
+            routineSchedulingService.saveScheduledWorkouts();
+          }
+        }
+      }
+    } catch (error) {
+      console.warn('Failed to cancel scheduled notifications:', error);
     }
 
     // Keep the in-memory state in sync (reset user-owned data, preserve

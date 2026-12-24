@@ -1,18 +1,6 @@
 import { initializeState, getState, updateState } from './services/state.js';
 import { ErrorBoundaryService } from './services/error-boundary-service.js';
 import { logger } from './utils/logger.js';
-import { renderHomeView } from './views/home-view.js';
-import { renderExerciseDetailsView } from './views/exercise-details-view.js';
-import { renderRoutinesView } from './views/routines-view.js';
-import { renderActiveWorkoutView } from './views/active-workout-view.js';
-import { renderWorkoutSummaryView } from './views/workout-summary-view.js';
-import { renderWorkoutCompletionView } from './views/workout-completion-view.js';
-import { renderOnboardingView } from './views/onboarding-view.js';
-import { renderProfileView } from './views/profile-view.js';
-import { renderSettingsView, applyFontSize } from './views/settings-view.js';
-import { renderBuilderView } from './views/builder-view.js';
-import { renderExercisesView } from './views/exercises-view.js';
-import { renderRoutineDetailsView } from './views/routine-details-view.js';
 import {
   fetchExercises,
   fetchRoutines,
@@ -23,24 +11,11 @@ import {
   fetchSkillModules,
   fetchAIConfigs,
 } from './services/api.js';
-import { renderSkillModulesView } from './views/skill-modules-view.js';
-import { renderSkillModuleDetailView } from './views/skill-module-detail-view.js';
-import { renderSharedWorkoutView } from './views/shared-workout-view.js';
-import { renderErrorView as renderErrorViewModule } from './views/error-view.js';
 import { showConfirmation } from './services/confirmation-modal.js';
 import { renderSpinner, hideSpinner } from './components/spinner.js';
-import { renderSkillsTreeView } from './views/skills-tree-view.js';
-import { renderProgressView } from './views/progress-view.js';
-import { renderHeader } from './components/header.js';
 import { initializeDataCache, isCacheStale, syncDataCache } from './services/data-cache.js';
-import { renderExportImportView } from './views/export-import-view.js';
-import { initUndoService, dismissAllUndoToasts } from './services/undo-service.js';
-import { renderExerciseForm } from './views/exercise-form-view.js';
-import { initExerciseForm } from './services/exercise-form-service.js';
-import { renderModuleAdminView } from './views/module-admin-view.js';
+import { initUndoService } from './services/undo-service.js';
 import { initializeEventDelegation } from './services/event-delegation.js';
-import { ValidationService } from './services/validation.js';
-import { VIEW_INIT_DELAY_MS } from './constants.js';
 import { installPromptService } from './services/install-prompt-service.js';
 import { t } from './i18n.js';
 import './components/install-banner.js';
@@ -57,14 +32,30 @@ function installRootErrorHandler() {
   function showRootError(message) {
     const main = document.getElementById('app');
     if (main) {
-      main.innerHTML = renderErrorViewModule(message);
+      // Dynamic import to avoid static dependency on error-view
+      import('./views/error-view.js')
+        .then((module) => {
+          main.innerHTML = module.renderErrorView(message);
+        })
+        .catch((err) => {
+          logger.error('Failed to load error view:', err);
+          main.innerHTML = '<div class="error-view"><h1>Error</h1><p>' + message + '</p></div>';
+        });
     } else {
       // DOM not ready yet — wait for it
       document.addEventListener(
         'DOMContentLoaded',
         () => {
           const m = document.getElementById('app');
-          if (m) m.innerHTML = renderErrorViewModule(message);
+          if (m) {
+            import('./views/error-view.js')
+              .then((module) => {
+                m.innerHTML = module.renderErrorView(message);
+              })
+              .catch(() => {
+                m.innerHTML = '<div class="error-view"><h1>Error</h1><p>' + message + '</p></div>';
+              });
+          }
         },
         { once: true },
       );
@@ -100,7 +91,12 @@ async function initializeApp() {
   try {
     const initialState = getState();
     if (initialState.settings?.appearance?.fontSize) {
-      applyFontSize(initialState.settings.appearance.fontSize);
+      // Dynamic import to avoid static dependency on settings-view
+      import('./views/settings-view.js').then((module) => {
+        module.applyFontSize(initialState.settings.appearance.fontSize);
+      }).catch((err) => {
+        logger.warn('Failed to load settings view for font size:', err);
+      });
     }
   } catch (err) {
     logger.warn('Failed to apply initial appearance settings:', err);
@@ -237,13 +233,22 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
         const data = await fetchFn();
         updateState({ [key]: data });
       } catch (error) {
-        logger.error(`Failed to load ${key}:`, error);
+        logger.error('Failed to load ' + key + ':', error);
         if (showErrorView) {
           const main = document.getElementById('app');
-          if (main)
-            main.innerHTML = renderErrorViewModule(
-              errorMessage || t('error.load_failed', { item: key }),
-            );
+          if (main) {
+            // Dynamic import to avoid static dependency on error-view
+            import('./views/error-view.js')
+              .then((module) => {
+                main.innerHTML = module.renderErrorView(
+                  errorMessage || t('error.load_failed', { item: key }),
+                );
+              })
+              .catch(() => {
+                main.innerHTML =
+                  '<div class="error-view"><h1>Error</h1><p>Failed to load ' + key + '</p></div>';
+              });
+          }
         }
       } finally {
         loadingFlags[key] = false;
@@ -507,12 +512,14 @@ async function router() {
   }
 
   try {
-    // Module admin routes (use direct functions, not lazy-loaded views)
+    // Module admin routes (use dynamic imports, not static)
     if (hash === '#exercise-form' || hash.startsWith('#exercise-form?')) {
+      const { renderExerciseForm } = await import('./views/exercise-form-view.js');
       await renderExerciseForm();
       return;
     }
     if (hash === '#module-admin' || hash.startsWith('#module-admin/')) {
+      const { renderModuleAdminView } = await import('./views/module-admin-view.js');
       if (hash === '#module-admin') {
         await renderModuleAdminView(null);
       } else {
@@ -532,7 +539,16 @@ async function router() {
     // Error/404 fallback
     if (hash.startsWith('#error')) {
       const main = document.getElementById('app');
-      if (main) main.innerHTML = renderErrorViewModule(t('error.page_not_found'));
+      if (main) {
+        // Dynamic import to avoid static dependency on error-view
+        import('./views/error-view.js')
+          .then((module) => {
+            main.innerHTML = module.renderErrorView(t('error.page_not_found'));
+          })
+          .catch(() => {
+            main.innerHTML = '<div class="error-view"><h1>404</h1><p>Page not found</p></div>';
+          });
+      }
       return;
     }
 
@@ -540,7 +556,16 @@ async function router() {
     const routeConfig = resolveRoute(hash);
     if (!routeConfig) {
       const main = document.getElementById('app');
-      if (main) main.innerHTML = renderErrorViewModule(t('error.page_not_found'));
+      if (main) {
+        // Dynamic import to avoid static dependency on error-view
+        import('./views/error-view.js')
+          .then((module) => {
+            main.innerHTML = module.renderErrorView(t('error.page_not_found'));
+          })
+          .catch(() => {
+            main.innerHTML = '<div class="error-view"><h1>404</h1><p>Page not found</p></div>';
+          });
+      }
       return;
     }
 
@@ -554,7 +579,17 @@ async function router() {
   } catch (error) {
     logger.error('Router error:', error);
     const main = document.getElementById('app');
-    if (main) main.innerHTML = renderErrorViewModule(t('error.message'));
+    if (main) {
+      // Dynamic import to avoid static dependency on error-view
+      import('./views/error-view.js')
+        .then((module) => {
+          main.innerHTML = module.renderErrorView(t('error.message'));
+        })
+        .catch(() => {
+          main.innerHTML =
+            '<div class="error-view"><h1>Error</h1><p>' + t('error.message') + '</p></div>';
+        });
+    }
   }
 }
 

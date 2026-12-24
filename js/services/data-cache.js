@@ -297,6 +297,8 @@ async function fetchLocaleData() {
 // A '?t=' cache-buster forces a network request — otherwise the Service Worker
 // would serve its cached copy of the file and isCacheStale() would never see
 // server-side updates.
+// NOTE: This downloads the entire data.json file. For a production fix, consider
+// creating a lightweight data-version.json endpoint that only contains the version.
 async function fetchServerVersion() {
   try {
     const filename = getDataFilename();
@@ -429,6 +431,7 @@ export async function clearDataCache() {
       storeMuscles([]),
       storeDifficulties([]),
       storeRoutines([]),
+      storeDataVersion(null), // Also clear the version to force a fresh fetch
     ]);
     cacheInitialized = false;
     cachedDataFile = null;

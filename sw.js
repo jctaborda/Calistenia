@@ -115,6 +115,7 @@ const APP_SHELL = [
   '/js/views/workout-detail-view.js',
   '/js/views/ai-workout-view.js',
   // MediaPipe pose assets (precached for offline AI tracking)
+  // Only files needed for modelComplexity: 1 (used by ai-form-service.js)
   '/assets/mediapipe/pose.js',
   '/assets/mediapipe/pose_solution_packed_assets.data',
   '/assets/mediapipe/pose_solution_packed_assets_loader.js',
@@ -122,7 +123,6 @@ const APP_SHELL = [
   '/assets/mediapipe/pose_solution_simd_wasm_bin.wasm',
   '/assets/mediapipe/pose_solution_wasm_bin.js',
   '/assets/mediapipe/pose_solution_wasm_bin.wasm',
-  '/assets/mediapipe/pose_landmark_lite.tflite',
   '/assets/mediapipe/pose_landmark_full.tflite',
   '/assets/mediapipe/pose_web.binarypb',
   // PWA icons
