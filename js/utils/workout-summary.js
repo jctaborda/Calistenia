@@ -1,5 +1,5 @@
 // js/utils/workout-summary.js - Shared workout summary formatting and chart helpers
-import { getLocale } from '../i18n.js';
+import { getLocale, t } from '../i18n.js';
 
 // Match the app's locale (getLocale returns 'en'|'es') to an Intl locale tag
 function intlLocale() {
@@ -15,17 +15,17 @@ export function formatWorkoutSummary(workout) {
   const routine = workout?.routine;
   const date = new Date(workout?.date || Date.now()).toLocaleDateString(intlLocale());
 
-  let summary = '💪 *Workout Summary*\n';
+  let summary = `💪 *${t('summary.sharing.workout_complete')}*\n`;
   summary += '------------------------------------------------------------\n\n';
-  summary += `📅 *Date:* ${date}\n`;
-  summary += `🏋 *Routine:* ${routine?.name || 'Custom Workout'}\n\n`;
-  summary += '🔥 *Exercises Completed:* \n';
+  summary += `📅 *${t('summary.sharing.date', { date })}*\n`;
+  summary += `🏋 *${t('summary.sharing.routine', { name: routine?.name || t('summary.custom_workout') })}*\n\n`;
+  summary += `🔥 *${t('summary.sharing.exercises')}*: \n`;
 
   const exercises = workout?.exercises || [];
   exercises.forEach((exercise, index) => {
     summary += `\n${index + 1}. *${exercise.exerciseName}*\n`;
-    summary += `   Target: ${exercise.targetSets ?? '?'} sets ✕ ${exercise.targetReps ?? '?'} reps\n`;
-    summary += `   Actual: ${(exercise.actualReps || []).join(' ✕ ')} reps`;
+    summary += `   ${t('summary.sharing.target', { sets: exercise.targetSets ?? '?', reps: exercise.targetReps ?? '?' })}\n`;
+    summary += `   ${t('summary.sharing.set')}: ${(exercise.actualReps || []).join(' ✕ ')} ${t('summary.sharing.reps')}`;
   });
 
   summary += '\n\n------------------------------------------------------------\n';

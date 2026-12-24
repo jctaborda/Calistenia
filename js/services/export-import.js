@@ -894,19 +894,19 @@ export async function clearUserData() {
       const db = await import('./database.js');
       if (db.STORES && db.openDatabase) {
         const database = await db.openDatabase();
-        
+
         // Clear shared_comments store
         if (database.objectStoreNames.contains(db.STORES.SHARED_COMMENTS)) {
           const tx = database.transaction([db.STORES.SHARED_COMMENTS], 'readwrite');
           tx.objectStore(db.STORES.SHARED_COMMENTS).clear();
         }
-        
+
         // Clear shared_workouts store
         if (database.objectStoreNames.contains(db.STORES.SHARED_WORKOUTS)) {
           const tx = database.transaction([db.STORES.SHARED_WORKOUTS], 'readwrite');
           tx.objectStore(db.STORES.SHARED_WORKOUTS).clear();
         }
-        
+
         // Clear deleted_items store (undo history)
         if (database.objectStoreNames.contains(db.STORES.DELETED_ITEMS)) {
           const tx = database.transaction([db.STORES.DELETED_ITEMS], 'readwrite');

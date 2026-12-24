@@ -424,7 +424,7 @@ function handleNextSetClick() {
     currentWorkoutPhase = 'set'; // Reset phase before advancing
     isShowingRestTimer = false;
     currentRestStartTime = null;
-    
+
     advanceWorkout(currentExerciseIndex, currentSetIndex, routine);
     return;
   }
@@ -515,7 +515,7 @@ function handleNextSetClick() {
         currentRestStartTime = Date.now();
         isShowingRestTimer = true;
         currentWorkoutPhase = 'rest'; // C-03 FIX: Set phase to 'rest'
-        
+
         workoutTimerService.displayRestTimer(restTime, restEl, () => {
           feedbackService.playRestComplete();
           // C-03 FIX: Rest has elapsed naturally - mark phase as completed

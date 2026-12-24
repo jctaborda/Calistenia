@@ -74,13 +74,15 @@ function showQuotaExceededMessage() {
   // Import toast service dynamically to avoid circular dependencies
   import('./toast-service.js')
     .then(({ show }) => {
-      show('Storage full. Go to Profile to clear old data or export a backup.', 'error', {
-        action: {
-          label: 'Go to Profile',
-          onClick: () => {
-            window.location.hash = '#profile';
+      import('../i18n.js').then(({ t }) => {
+        show(t('state.storage_full'), 'error', {
+          action: {
+            label: t('nav.profile'),
+            onClick: () => {
+              window.location.hash = '#profile';
+            },
           },
-        },
+        });
       });
     })
     .catch((err) => {

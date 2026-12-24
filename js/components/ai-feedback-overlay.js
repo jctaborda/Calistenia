@@ -314,7 +314,7 @@ export class AIFeedbackOverlay {
 
       ctx.font = `bold ${16}px Arial`;
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText('REPS', width - 60, 50);
+      ctx.fillText(t('ai_reps'), width - 60, 50);
     } else {
       // Timer
       const minutes = Math.floor(this.elapsedTime / 60);

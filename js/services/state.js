@@ -343,7 +343,7 @@ export async function initializeState() {
   try {
     const { loadWorkouts, storeWorkouts } = await import('./database.js');
     const idbWorkouts = await loadWorkouts();
-    
+
     // If IDB has workouts, use them as the source of truth
     if (Array.isArray(idbWorkouts) && idbWorkouts.length > 0) {
       state = deepFreeze({ ...state, history: idbWorkouts });

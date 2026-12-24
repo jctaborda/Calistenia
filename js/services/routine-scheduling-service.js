@@ -19,6 +19,20 @@ export class RoutineSchedulingService {
   }
 
   /**
+   * Check if workout reminders are enabled in app settings
+   * @returns {boolean}
+   */
+  _isWorkoutRemindersEnabled() {
+    try {
+      const state = getState();
+      return state.settings?.notifications?.workoutReminders !== false;
+    } catch {
+      // Default to enabled if state not available
+      return true;
+    }
+  }
+
+  /**
    * Get state to access routines and history
    */
   async getState() {
@@ -67,7 +81,9 @@ export class RoutineSchedulingService {
   async setReminder(schedule) {
     const { notificationService } = await import('./notification-service.js');
 
+    // Check both browser permission AND app settings
     if (!notificationService.areNotificationsEnabled()) return;
+    if (!this._isWorkoutRemindersEnabled()) return;
 
     const now = new Date();
     const scheduled = new Date(schedule.scheduledDate);
@@ -81,9 +97,10 @@ export class RoutineSchedulingService {
       return;
     }
 
-    // Schedule notification via Service Worker
+    // Schedule notification via Service Worker with per-schedule tag
     notificationService.scheduleRoutineReminder(delaySeconds, {
-      id: schedule.routineId,
+      id: schedule.id,
+      routineId: schedule.routineId,
       name: schedule.routineName,
     });
   }
@@ -122,12 +139,12 @@ export class RoutineSchedulingService {
       this.scheduledWorkouts.splice(index, 1);
       this.saveScheduledWorkouts();
 
-      // Cancel any pending notification scheduled for this routine
+      // Cancel any pending notification scheduled for this schedule (per-schedule tag)
       if (!schedule.recurring && schedule.scheduledDate) {
         import('./notification-service.js')
           .then(({ notificationService }) => {
             notificationService.cancelScheduledNotification(
-              `routine-reminder-${schedule.routineId}`,
+              `routine-reminder-${schedule.id}`,
             );
           })
           .catch(() => {});
@@ -323,6 +340,28 @@ export class RoutineSchedulingService {
     });
 
     this.saveScheduledWorkouts();
+  }
+
+  /**
+   * Reload schedules from localStorage and reschedule notifications
+   * Call this after importing data to ensure service state is in sync
+   */
+  async reloadSchedules() {
+    this.loadScheduledWorkouts();
+
+    // Reschedule notifications for upcoming schedules
+    const now = new Date();
+    for (const schedule of this.scheduledWorkouts) {
+      if (schedule.completed || schedule.notified) continue;
+
+      // Only reschedule non-recurring schedules with future dates
+      if (!schedule.recurring && schedule.scheduledDate) {
+        const scheduled = new Date(schedule.scheduledDate);
+        if (scheduled > now) {
+          await this.setReminder(schedule);
+        }
+      }
+    }
   }
 
   /**

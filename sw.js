@@ -550,6 +550,7 @@ self.addEventListener('message', (event) => {
       title,
       body,
       locale,
+      tag: providedTag,
     } = event.data;
 
     const content = buildNotificationContent(notificationType, {
@@ -562,10 +563,13 @@ self.addEventListener('message', (event) => {
     });
     if (!content) return;
 
-    const tag =
+    // Use provided tag if available, otherwise fall back to type-based tag
+    // Per-schedule tags prevent collisions when multiple schedules exist for same routine
+    const tag = providedTag || (
       notificationType === 'routine-reminder'
         ? `routine-reminder-${routineData?.id}`
-        : notificationType;
+        : notificationType
+    );
 
     const options = {
       body: content.body,

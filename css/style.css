@@ -250,6 +250,10 @@ header h2 {
   letter-spacing: 0.5px;
 }
 
+header h2.app-title {
+  margin: 0;
+}
+
 header .flex-container {
   width: 100%;
   justify-content: space-between;

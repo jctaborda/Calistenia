@@ -121,7 +121,7 @@ export async function renderWorkoutCompletionView() {
   class="reps-input">
   </label>
   <label class="weight-input-label">
-  ${t('completion.weight_kg').replace('kg', weightUnit)}
+  ${t('completion.weight_unit', { unit: weightUnit })}
   <input type="number" 
   name="exercise-${exerciseIndex}-set-${setIndex}-weight" 
   min="0" 

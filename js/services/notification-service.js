@@ -63,6 +63,20 @@ export class NotificationService {
   }
 
   /**
+   * Check if notifications are enabled in app settings
+   * @returns {boolean}
+   */
+  areWorkoutRemindersEnabled() {
+    try {
+      const state = getState();
+      return state.settings?.notifications?.workoutReminders !== false;
+    } catch {
+      // Default to enabled if state not available
+      return true;
+    }
+  }
+
+  /**
    * Send a rest timer notification (for backgrounded app)
    * @param {Object} workoutData - Current workout/rest information
    */
@@ -173,6 +187,17 @@ export class NotificationService {
 
     navigator.serviceWorker.ready
       .then((registration) => {
+        // Check that registration.active exists before posting
+        if (!registration.active) {
+          console.warn('Service Worker registration not active, cannot schedule notification');
+          return;
+        }
+
+        // Use per-schedule tag for routine reminders to avoid collisions
+        const tag = type === 'routine-reminder' && routineData?.id
+          ? `routine-reminder-${routineData.id}`
+          : type;
+
         registration.active.postMessage({
           type: 'SCHEDULE_NOTIFICATION',
           delaySeconds: delaySeconds,
@@ -180,6 +205,7 @@ export class NotificationService {
           title: title,
           body: body,
           locale: getLocale(),
+          tag: tag,
           ...payload,
         });
       })

@@ -3,7 +3,12 @@
  */
 
 import { getState } from './state.js';
-import { t } from '../i18n.js';
+import { t, getLocale } from '../i18n.js';
+
+// Match the app's locale (getLocale returns 'en'|'es') to an Intl locale tag
+function intlLocale() {
+  return getLocale() === 'es' ? 'es-ES' : 'en-US';
+}
 
 export class ProgressTrackingService {
   constructor() {
@@ -686,7 +691,7 @@ export class ProgressTrackingService {
       const durationTrends = await this.getWorkoutDurationTrends(8);
       const durationLabels = durationTrends.trendData.map((d) => {
         const date = new Date(d.date);
-        return `${date.getMonth() + 1}/${date.getDate()}`;
+        return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
       });
       return {
         type: 'line',
@@ -713,7 +718,7 @@ export class ProgressTrackingService {
         title: t('progress.chart.exercise_progression.title', {
           name: await this.getExerciseName(exerciseId),
         }),
-        labels: progression.map((p) => new Date(p.date).toLocaleDateString()),
+        labels: progression.map((p) => new Date(p.date).toLocaleDateString(intlLocale())),
         datasets: [
           {
             label: t('progress.chart.exercise_progression.weight'),

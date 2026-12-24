@@ -212,10 +212,10 @@ async function loadCachedOrNetwork() {
         if (newVersion && newVersion !== existingDataVersion) {
           // Persist fresh data to IndexedDB
           const persisted = await mergeAndPersist(data, existingExercises);
-          
+
           // Update memory cache
           cachedDataFile = persisted;
-          
+
           // Update state to trigger re-render
           try {
             const { updateState } = await import('./state.js');

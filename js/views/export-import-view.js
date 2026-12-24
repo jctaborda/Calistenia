@@ -231,6 +231,9 @@ async function handleImportFile(event) {
       trackTimeout(
         setTimeout(async () => {
           if (!isStillOnExportImportRoute()) return;
+          // Reload schedules to ensure service state is in sync after import
+          const { routineSchedulingService } = await import('../services/routine-scheduling-service.js');
+          await routineSchedulingService.reloadSchedules();
           // Refresh state from IndexedDB after import
           await loadDataToState();
           if (isStillOnExportImportRoute()) {

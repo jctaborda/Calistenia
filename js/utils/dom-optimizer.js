@@ -4,6 +4,7 @@
  */
 
 import { getState } from '../services/state.js';
+import { t } from '../i18n.js';
 
 /**
  * Compare two arrays of IDs to determine what changed
@@ -132,11 +133,11 @@ export function createExerciseCard(exercise, categories, difficulties = []) {
 
   const viewBtn = document.createElement('button');
   viewBtn.className = 'btn view-btn';
-  viewBtn.textContent = 'View';
+  viewBtn.textContent = t('common.view');
 
   const editBtn = document.createElement('button');
   editBtn.className = 'btn edit-btn';
-  editBtn.textContent = 'Edit';
+  editBtn.textContent = t('common.edit');
 
   controls.appendChild(viewBtn);
   controls.appendChild(editBtn);

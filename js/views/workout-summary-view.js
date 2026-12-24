@@ -5,6 +5,12 @@ import { getUnlockedAchievements } from '../services/achievements.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { calculateTotalVolume } from '../utils/workout-stats.js';
 
+// Get the current unit system for volume display
+function getWeightUnit() {
+  const state = getState();
+  return state.settings?.units === 'imperial' ? 'lbs' : 'kg';
+}
+
 export function renderWorkoutSummaryView() {
   const main = document.getElementById('app');
   const { history = [] } = getState();
@@ -24,7 +30,7 @@ export function renderWorkoutSummaryView() {
     <div class="card">
   <h1>${t('summary.complete_title')}</h1>
   
-  ${lastWorkout ? `\n  <h2>${escapeHtml(lastWorkout.routine?.name || t('summary.custom_workout'))}</h2>\n  <p>${t('summary.completed_exercises', { count: lastWorkout.exercises?.length || 0 })}</p>\n  ${totalVolume > 0 ? `<p class="volume-stats"><strong>${t('summary.total_volume')}</strong> ${totalVolume} kg</p>` : ''}\n  ` : ''}
+  ${lastWorkout ? `\n  <h2>${escapeHtml(lastWorkout.routine?.name || t('summary.custom_workout'))}</h2>\n  <p>${t('summary.completed_exercises', { count: lastWorkout.exercises?.length || 0 })}</p>\n  ${totalVolume > 0 ? `<p class="volume-stats"><strong>${t('summary.total_volume')}</strong> ${totalVolume} ${getWeightUnit()}</p>` : ''}\n  ` : ''}
   
   ${
   unlockedAchievements.length > 0

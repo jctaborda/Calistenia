@@ -803,6 +803,7 @@ const translations = {
     'completion.target': 'Target: {{sets}} sets ✕ {{reps}} reps',
     'completion.set_reps': 'Set {{number}} - Reps completed:',
     'completion.weight_kg': 'Weight (kg):',
+    'completion.weight_unit': 'Weight ({{unit}}):',
     'completion.save_log': 'Save Workout Log',
 
     // Workout Detail
@@ -1061,6 +1062,25 @@ const translations = {
     'notification.time_for': 'Time for: {{name}}',
     'notification.next_exercise': 'Next exercise',
     'notification.scheduled_workout': 'Your scheduled workout',
+
+    // Workout Summary Sharing
+    'summary.sharing.workout_complete': 'Workout Complete!',
+    'summary.sharing.routine': 'Routine: {{name}}',
+    'summary.sharing.date': 'Date: {{date}}',
+    'summary.sharing.stats': 'Statistics',
+    'summary.sharing.duration': 'Duration: {{duration}}',
+    'summary.sharing.total_sets': 'Total Sets: {{count}}',
+    'summary.sharing.total_reps': 'Total Reps: {{count}}',
+    'summary.sharing.avg_rest': 'Avg Rest: {{duration}}',
+    'summary.sharing.avg_set': 'Avg Set Time: {{duration}}',
+    'summary.sharing.exercises': 'Exercises',
+    'summary.sharing.exercise_name': 'Exercise: {{name}}',
+    'summary.sharing.target': 'Target: {{sets}} sets ✕ {{reps}} reps',
+    'summary.sharing.set_line': 'Set {{number}}: {{reps}} reps',
+    'summary.sharing.rest_line': 'Rest: {{duration}}',
+    'summary.sharing.weight_line': 'Weight: {{weight}}',
+    'summary.sharing.reps': 'reps',
+    'summary.sharing.set': 'Set',
 
     // Workout Timer
     'workout.rest_time': 'Rest Time',
@@ -1923,7 +1943,8 @@ const translations = {
     'completion.target': 'Objetivo: {{sets}} series ✕ {{reps}} repeticiones',
     'completion.set_reps': 'Serie {{number}} - Repeticiones completadas:',
     'completion.weight_kg': 'Peso (kg):',
-    'completion.save_log': 'Guardar Registro del Entrenamiento',
+    'completion.weight_unit': 'Peso ({{unit}}):',
+    'completion.save_log': 'Guardar Registro de Entrenamiento',
 
     // Detalle del Entrenamiento
     'workout_detail.stats_title': '📊 Estadísticas',
@@ -2187,9 +2208,28 @@ const translations = {
     'notification.rest_complete': '¡Descanso Completado!',
     'notification.time_to_start': '¡Hora de empezar: {{name}}!',
     'notification.workout_time': '¡Hora del Entrenamiento Programado!',
-    'notification.time_for': '¡Hora de: {{name}}!',
+    'notification.time_for': 'Hora de: {{name}}',
     'notification.next_exercise': 'Siguiente ejercicio',
     'notification.scheduled_workout': 'Tu entrenamiento programado',
+
+    // Resumen de entrenamiento - Compartir
+    'summary.sharing.workout_complete': '¡Entrenamiento Completado!',
+    'summary.sharing.routine': 'Rutina: {{name}}',
+    'summary.sharing.date': 'Fecha: {{date}}',
+    'summary.sharing.stats': 'Estadísticas',
+    'summary.sharing.duration': 'Duración: {{duration}}',
+    'summary.sharing.total_sets': 'Series Totales: {{count}}',
+    'summary.sharing.total_reps': 'Repeticiones Totales: {{count}}',
+    'summary.sharing.avg_rest': 'Descanso Promedio: {{duration}}',
+    'summary.sharing.avg_set': 'Tiempo Promedio por Serie: {{duration}}',
+    'summary.sharing.exercises': 'Ejercicios',
+    'summary.sharing.exercise_name': 'Ejercicio: {{name}}',
+    'summary.sharing.target': 'Objetivo: {{sets}} series ✕ {{reps}} repeticiones',
+    'summary.sharing.set_line': 'Serie {{number}}: {{reps}} repeticiones',
+    'summary.sharing.rest_line': 'Descanso: {{duration}}',
+    'summary.sharing.weight_line': 'Peso: {{weight}}',
+    'summary.sharing.reps': 'repeticiones',
+    'summary.sharing.set': 'Serie',
 
     // Workout Timer
     'workout.rest_time': 'Tiempo de Descanso',

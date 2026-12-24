@@ -11,11 +11,14 @@ export function renderHeader() {
   const nextLocale =
     locales[(locales.findIndex((l) => l.code === locale) + 1) % locales.length].code;
 
+  // Get current route for aria-current
+  const currentHash = window.location.hash || '#home';
+
   return `
     <header id="app-header">
       <div class="flex-container">
         <span class="logo-icon" role="img" aria-label="${t('header.logo')}">💪</span>
-        <h2 style="margin:0;">${t('app.title')}</h2>
+        <h2 class="app-title">${t('app.title')}</h2>
         <div class="header-controls">
           <button id="theme-toggle" class="theme-toggle" aria-label="${t('header.toggle_dark_mode')}">
             <span class="icon">${isDarkMode ? t('theme.light') : t('theme.dark')}</span>
@@ -26,13 +29,13 @@ export function renderHeader() {
         </div>
       </div>
       <nav class="flex-container" aria-label="${t('header.main_navigation')}">
-        <a href="#home">${t('nav.home')}</a>
-        <a href="#routines">${t('nav.routines')}</a>
-        <a href="#exercises">${t('nav.exercises')}</a>
-        <a href="#skill-modules">${t('nav.skills')}</a>
-        <a href="#progress">${t('nav.progress', 'Progress')}</a>
-        <a href="#profile">${t('nav.profile')}</a>
-        <a href="#settings">${t('nav.settings', 'Settings')}</a>
+        <a href="#home" ${currentHash === '#home' ? 'aria-current="page"' : ''}>${t('nav.home')}</a>
+        <a href="#routines" ${currentHash === '#routines' ? 'aria-current="page"' : ''}>${t('nav.routines')}</a>
+        <a href="#exercises" ${currentHash === '#exercises' ? 'aria-current="page"' : ''}>${t('nav.exercises')}</a>
+        <a href="#skill-modules" ${currentHash === '#skill-modules' ? 'aria-current="page"' : ''}>${t('nav.skills')}</a>
+        <a href="#progress" ${currentHash === '#progress' ? 'aria-current="page"' : ''}>${t('nav.progress')}</a>
+        <a href="#profile" ${currentHash === '#profile' ? 'aria-current="page"' : ''}>${t('nav.profile')}</a>
+        <a href="#settings" ${currentHash === '#settings' ? 'aria-current="page"' : ''}>${t('nav.settings')}</a>
       </nav>
     </header>
   `;

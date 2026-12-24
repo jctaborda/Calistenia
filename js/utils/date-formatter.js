@@ -65,7 +65,7 @@ export function formatDate(isoString, options = {}) {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-      hour: options.showHours ? '2-digit' : undefined,
+      hour: showTime ? '2-digit' : undefined,
       minute: showTime ? '2-digit' : undefined,
     });
   }
