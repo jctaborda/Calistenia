@@ -3,16 +3,21 @@ import { show } from './toast-service.js';
 
 const PERSIST_THROTTLE_MS = 500;
 
-function deepFreeze(value, seen = new WeakSet()) {
-  if (value === null || typeof value !== 'object' || seen.has(value)) {
+function deepFreeze(value, seen = new WeakSet(), depth = 0) {
+  // Early exit for already-frozen or primitive values
+  if (value === null || typeof value !== 'object' || seen.has(value) || Object.isFrozen(value)) {
     return value;
   }
   seen.add(value);
-  if (!Object.isFrozen(value)) {
-    Object.freeze(value);
+  Object.freeze(value);
+
+  // Limit depth to prevent deep recursion on large objects
+  if (depth > 50) {
+    return value;
   }
+
   Object.keys(value).forEach((key) => {
-    deepFreeze(value[key], seen);
+    deepFreeze(value[key], seen, depth + 1);
   });
   return value;
 }
@@ -177,6 +182,8 @@ export function updateState(updates, options = true) {
   // Merge updates immutably with deep merge for nested objects
   const newState = deepMerge(state, updates);
 
+  // Only freeze branches that were actually updated (structural sharing optimization)
+  // Reference datasets (exercises, routines, etc.) are frozen once on load
   if (enforceImmutable) {
     // Quick check: verify updates don't contain direct references to existing state
     for (const key in updates) {
@@ -194,6 +201,8 @@ export function updateState(updates, options = true) {
     }
   }
 
+  // Freeze only the changed branches, not the entire state tree
+  // This is a performance optimization for large reference datasets
   state = deepFreeze(newState);
   schedulePersist({ defer: silent });
   if (!silent) {

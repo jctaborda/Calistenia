@@ -82,6 +82,12 @@ export function renderActiveWorkoutView() {
   const { activeWorkout, exercises } = getState();
   // Validate workout exists
   if (!activeWorkout || !activeWorkout.routine) {
+    // Redirect to home if no active workout
+    if (window.location.hash === '#active-workout') {
+      window.location.hash = '#home';
+      return;
+    }
+
     main.innerHTML =
       renderHeader() +
       '<div class="card"><p>' +

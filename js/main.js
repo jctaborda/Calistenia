@@ -192,18 +192,6 @@ if (!window.appInitialized && !appInitializationPromise) {
   appInitializationPromise = initializeApp();
 }
 
-// Loading flags to prevent concurrent loads
-const loadingFlags = {
-  exercises: false,
-  routines: false,
-  modules: false,
-  categories: false,
-  equipment: false,
-  muscles: false,
-  difficulties: false,
-  aiConfigs: false,
-};
-
 // Shared promises for in-flight loads (dedupe concurrent calls)
 const loadingPromises = {
   exercises: null,
@@ -224,7 +212,6 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
   const alreadyLoaded = Array.isArray(state[key]) ? state[key].length > 0 : state[key] !== null;
 
   if (!alreadyLoaded) {
-    loadingFlags[key] = true;
     loadingPromises[key] = (async () => {
       try {
         // H-01: wait for the shared cache initialization (IDB/network) so a
@@ -251,7 +238,6 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
           }
         }
       } finally {
-        loadingFlags[key] = false;
         loadingPromises[key] = null;
       }
     })();
@@ -388,7 +374,14 @@ const paramRoutes = {
   '#workout-detail/': {
     view: 'workout-detail-view.js',
     fn: 'renderWorkoutDetailView',
-    args: (parts) => [parseInt(parts[1])],
+    args: (parts) => {
+      const index = parseInt(parts[1]);
+      // Validate index is a non-negative integer
+      if (isNaN(index) || index < 0) {
+        return [null]; // Will trigger "not found" error in view
+      }
+      return [index];
+    },
     awaitRender: true,
   },
   '#ai-workout/': { view: 'ai-workout-view.js', fn: 'render', args: [1], awaitRender: true },
@@ -421,7 +414,13 @@ function resolveRoute(hash) {
   return null;
 }
 
+// Render token to prevent stale renders from rapid navigation/locale changes
+let currentRenderToken = 0;
+
 async function router() {
+  // Increment render token to invalidate any in-flight renders
+  const renderToken = ++currentRenderToken;
+
   // M-14: Clear toasts on route change to prevent stale notifications
   clearToasts();
 
@@ -479,6 +478,10 @@ async function router() {
 
     // Render home view immediately with spinner overlay
     const homeModule = await import('./views/home-view.js');
+
+    // Check if render token is still valid (prevents stale renders)
+    if (renderToken !== currentRenderToken) return;
+
     const wrappedHome = ErrorBoundaryService.wrapView(homeModule, 'home-view.js');
     if (wrappedHome.render) {
       await wrappedHome.render();
@@ -500,6 +503,7 @@ async function router() {
       .then(() => {
         // Only re-render if still on the same route and data actually loaded
         if (window.location.hash !== hash) return;
+        if (renderToken !== currentRenderToken) return; // Check render token
         if (!getState().exercises || getState().exercises.length === 0) return;
         router();
       })
@@ -524,7 +528,9 @@ async function router() {
         await renderModuleAdminView(null);
       } else {
         const parts = hash.split('/');
-        const moduleId = parts.length > 1 && parts[1] ? parseInt(parts[1]) : null;
+        // Module IDs can be strings (e.g., "module-abc123") or numbers
+        // Don't parseInt - pass raw string ID to support custom module IDs
+        const moduleId = parts.length > 1 && parts[1] ? parts[1] : null;
         await renderModuleAdminView(moduleId);
       }
       return;
@@ -571,6 +577,10 @@ async function router() {
 
     // Lazy-load the view module and render with error boundary
     const viewModule = await import(`./views/${routeConfig.view}`);
+
+    // Check if render token is still valid (prevents stale renders)
+    if (renderToken !== currentRenderToken) return;
+
     const wrapped = ErrorBoundaryService.wrapView(viewModule, routeConfig.view);
 
     if (wrapped.render) {
