@@ -593,6 +593,16 @@ async function router() {
   }
 }
 
+// ==================== H-06 FIX: Beforeunload Handler ====================
+window.addEventListener('beforeunload', (e) => {
+  const state = getState();
+  if (state.activeWorkout) {
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+  }
+});
+
 // Listen for hash changes and route accordingly
 window.addEventListener('hashchange', async (event) => {
   const oldUrl = event.oldURL;
@@ -602,20 +612,25 @@ window.addEventListener('hashchange', async (event) => {
   const oldHash = oldUrl ? oldUrl.split('#')[1] : '';
   const newHash = newUrl ? newUrl.split('#')[1] : '';
 
-  // If leaving active workout, show confirmation
+  // If leaving active workout, use safe navigation with lock
   if (oldHash === 'active-workout' && newHash !== 'active-workout') {
     const state = getState();
     if (state.activeWorkout) {
-      const confirmed = await showConfirmation(
-        t('active_workout.confirm_leave', {
-          default: 'You have an active workout in progress. Are you sure you want to leave?',
-        }),
-      );
+      navigationLock = true;
+      try {
+        const confirmed = await showConfirmation(
+          t('active_workout.confirm_leave', {
+            default: 'You have an active workout in progress. Are you sure you want to leave?',
+          }),
+        );
 
-      if (!confirmed) {
-        // Prevent navigation by restoring the hash
-        window.location.hash = '#active-workout';
-        return;
+        if (!confirmed) {
+          // Prevent navigation by restoring the hash
+          window.location.hash = '#active-workout';
+          return;
+        }
+      } finally {
+        navigationLock = false;
       }
     }
   }

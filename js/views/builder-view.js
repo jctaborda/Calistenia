@@ -723,6 +723,7 @@ export async function renderBuilderView() {
             name,
             ...routineDetails,
             exercises: mapExerciseList(selectedExercises),
+            isCustom: true, // H-07 FIX: Explicit origin metadata for custom routines
           };
 
           if (selectedWarmup.length > 0) {

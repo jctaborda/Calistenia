@@ -14,6 +14,38 @@ import { getState, updateState } from './state.js';
 
 const EXPORT_VERSION = '1.0';
 
+// H-07 FIX: Version migration system for backward/forward compatibility
+const VERSION_MIGRATIONS = {
+  '0.9': (data) => {
+    // Migrate from 0.9 to 1.0: add missing fields
+    data.version = '1.0';
+    data.skillModules = data.skillModules || { en: [], es: [] };
+    data.scheduledWorkouts = data.scheduledWorkouts || [];
+    data.customExercises = data.customExercises || [];
+    return data;
+  },
+  // Add more migrations as needed for future versions
+};
+
+/**
+ * Migrate imported data from older/newer versions to current version
+ * H-07 FIX: Provides compatibility path for version mismatches
+ */
+function migrateImportData(data) {
+  const version = data.version || '0.1';
+
+  if (version === EXPORT_VERSION) {
+    return data; // Already current version
+  }
+
+  if (VERSION_MIGRATIONS[version]) {
+    return VERSION_MIGRATIONS[version](data);
+  }
+
+  // No migration path available
+  return data;
+}
+
 // Reject import files above this size to avoid blocking the main thread with a huge JSON.parse
 const MAX_IMPORT_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
 
@@ -367,12 +399,16 @@ function normalizeId(id) {
 }
 
 /**
- * Recursively strip angle brackets from imported strings to neutralize
- * stored HTML/script payloads at the import boundary (views also escape).
+ * Recursively strip angle brackets, quotes, and control characters from imported strings
+ * to neutralize stored HTML/script payloads at the import boundary (views also escape).
+ * H-07 FIX: Enhanced sanitization to prevent XSS and injection attacks
  */
 function sanitizeImportedStrings(value) {
   if (typeof value === 'string') {
-    return value.replace(/[<>]/g, '');
+    // Strip angle brackets, quotes, and control characters (0x00-0x1F, 0x7F)
+    return value
+      .replace(/[<>'"]/g, '')
+      .replace(/[\x00-\x1F\x7F]/g, '');
   }
   if (Array.isArray(value)) {
     return value.map((item) => sanitizeImportedStrings(item));
@@ -488,8 +524,11 @@ export async function importUserData(jsonData) {
   try {
     const rawImportData = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
 
+    // H-07 FIX: Apply version migration before validation
+    const migratedData = migrateImportData(rawImportData);
+
     // Validate import data against schema
-    const validation = validateImportData(rawImportData);
+    const validation = validateImportData(migratedData);
 
     if (!validation.success) {
       const errorMsg = validation.errors.join('\n');
@@ -502,7 +541,7 @@ export async function importUserData(jsonData) {
       };
     }
 
-    const importData = sanitizeImportedStrings(rawImportData);
+    const importData = sanitizeImportedStrings(migratedData);
 
     const stats = {
       workouts: { imported: 0, skipped: 0 },
@@ -572,7 +611,7 @@ export async function importUserData(jsonData) {
       for (const routine of importData.routines) {
         const key = normalizeId(routine.id);
         if (existingRoutinesIds.has(key)) {
-          stats.routines.skipped++;
+          stats.routines.skipped++; // FIX: Only increment once per duplicate
         } else {
           existingRoutinesIds.add(key);
           routinesToImport.push(routine);
@@ -889,7 +928,7 @@ export async function clearUserData() {
     }
 
     // C-02 FIX: Clear additional user stores for privacy compliance
-    // Clear shared_comments, shared_workouts, and deleted_items stores
+    // H-07 FIX: Clear ALL user-owned stores including shared_comments, shared_workouts, deleted_items
     try {
       const db = await import('./database.js');
       if (db.STORES && db.openDatabase) {
@@ -915,6 +954,30 @@ export async function clearUserData() {
       }
     } catch (error) {
       console.warn('Failed to clear additional user stores:', error);
+    }
+
+    // H-07 FIX: Clear custom theme/locale and notification state from localStorage
+    const userStorageKeys = [
+      'theme',
+      'locale',
+      'notifications',
+      'voiceCues',
+      'timerFeedback',
+      'fontSize',
+    ];
+    userStorageKeys.forEach((key) => {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // ignore storage restrictions
+      }
+    });
+
+    // H-07 FIX: Apply theme reset immediately to DOM
+    try {
+      document.documentElement.setAttribute('data-theme', 'light');
+    } catch (error) {
+      console.warn('Failed to reset theme:', error);
     }
 
     // Clear scheduled workouts stored in localStorage

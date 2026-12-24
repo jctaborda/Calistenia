@@ -47,11 +47,25 @@ export function renderActiveWorkoutView() {
   const renderToken = ++activeWorkoutRenderToken;
   const wasAIEnabled = aiEnabled;
 
+  // H-06 FIX: Restore timer state from activeWorkout if available (resume support)
+  const { activeWorkout: existingWorkout } = getState();
+  let restoredSetStartTime = null;
+  let restoredRestStartTime = null;
+  let restoredPhase = 'set';
+  let restoredIsShowingRestTimer = false;
+
+  if (existingWorkout) {
+    restoredSetStartTime = existingWorkout.setStartedAt || null;
+    restoredRestStartTime = existingWorkout.restStartedAt || null;
+    restoredPhase = existingWorkout.phase || 'set';
+    restoredIsShowingRestTimer = restoredPhase === 'rest';
+  }
+
   // Reset module-level view state so stale rest/AI state doesn't leak across renders
-  currentSetStartTime = null;
-  currentRestStartTime = null;
-  isShowingRestTimer = false;
-  currentWorkoutPhase = 'set'; // C-03 FIX: Reset phase on render
+  currentSetStartTime = restoredSetStartTime;
+  currentRestStartTime = restoredRestStartTime;
+  isShowingRestTimer = restoredIsShowingRestTimer;
+  currentWorkoutPhase = restoredPhase; // C-03 FIX: Reset phase on render
 
   // Clean up any stale timers from previous render before starting new ones
   workoutTimerService.cleanup();
@@ -440,8 +454,12 @@ function handleNextSetClick() {
       ? Math.floor((Date.now() - currentSetStartTime) / 1000)
       : 0;
 
+    // H-06 FIX: Persist phase and timing data in activeWorkout for resume support
     const updatedActiveWorkout = {
       ...activeWorkout,
+      phase: 'set', // Reset to set phase after rest
+      restStartedAt: null,
+      setStartedAt: Date.now(), // Mark new set start time
       setHistory: [
         ...(activeWorkout.setHistory || []),
         {
@@ -516,6 +534,14 @@ function handleNextSetClick() {
         isShowingRestTimer = true;
         currentWorkoutPhase = 'rest'; // C-03 FIX: Set phase to 'rest'
 
+        // H-06 FIX: Persist rest phase and start time for resume support
+        const updatedActiveWorkout = {
+          ...activeWorkout,
+          phase: 'rest',
+          restStartedAt: currentRestStartTime,
+        };
+        updateState({ activeWorkout: updatedActiveWorkout }, { silent: true });
+
         workoutTimerService.displayRestTimer(restTime, restEl, () => {
           feedbackService.playRestComplete();
           // C-03 FIX: Rest has elapsed naturally - mark phase as completed
@@ -524,6 +550,22 @@ function handleNextSetClick() {
           currentRestStartTime = null;
           currentSetStartTime = Date.now();
           currentWorkoutPhase = 'restCompleted'; // C-03 FIX: Mark rest as completed
+
+          // H-06 FIX: Update persisted state when rest completes
+          const { activeWorkout: currentWorkout } = getState();
+          if (currentWorkout) {
+            updateState(
+              {
+                activeWorkout: {
+                  ...currentWorkout,
+                  phase: 'restCompleted',
+                  restStartedAt: null,
+                  setStartedAt: Date.now(),
+                },
+              },
+              { silent: true },
+            );
+          }
         });
       }
 
