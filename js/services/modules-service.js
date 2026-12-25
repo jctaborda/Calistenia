@@ -6,7 +6,7 @@
 import { storeModules, modulesLoad } from './database.js';
 import { show } from './toast-service.js';
 import { getLocale, t } from '../i18n.js';
-import { generateModuleId } from '../utils/id-generator.js';
+import { generateModuleId } from '../utils/id-utils.js';
 
 let modulesCache = null;
 

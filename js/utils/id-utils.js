@@ -1,4 +1,5 @@
-// js/utils/array.js - Shared array utilities
+// js/utils/id-utils.js - Combined ID generation and array utilities
+// Merged from array.js and id-generator.js for better organization
 
 /**
  * Normalize a value to an array.
@@ -30,12 +31,27 @@ export function generateNextId(items, idKey = 'id') {
 }
 
 /**
- * Generate a unique workout ID incorporating a timestamp and random suffix.
- * Format: workout-<timestamp>-<random>.
- * @returns {string}
+ * Generate a collision-safe unique ID
+ * Uses crypto.randomUUID() when available, falls back to timestamp + random
+ * @returns {string} Unique ID string
  */
-export function generateWorkoutId() {
+export function generateId() {
+  // Use crypto.randomUUID() if available (modern browsers)
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+
+  // Fallback: timestamp + random string
   const timestamp = Date.now();
-  const random = Math.random().toString(36).slice(2, 10) || '0';
-  return `workout-${timestamp}-${random}`;
+  const random = Math.random().toString(36).substring(2, 10);
+  return `${timestamp}-${random}`;
+}
+
+/**
+ * Generate a module-specific ID
+ * @param {string} prefix - Prefix for the ID (e.g., 'module', 'routine')
+ * @returns {string} Unique ID with prefix
+ */
+export function generateModuleId(prefix = 'module') {
+  return `${prefix}-${generateId()}`;
 }

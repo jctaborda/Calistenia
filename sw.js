@@ -75,7 +75,7 @@ const APP_SHELL = [
   // Utils
   '/js/utils/helpers.js',
   '/js/utils/theme.js',
-  '/js/utils/array.js',
+  '/js/utils/id-utils.js',
   '/js/utils/dom-optimizer.js',
   '/js/utils/html-helpers.js',
   '/js/utils/date-formatter.js',
@@ -83,7 +83,6 @@ const APP_SHELL = [
   '/js/utils/workout-summary.js',
   '/js/utils/logger.js',
   '/js/utils/workout-stats.js',
-  '/js/utils/id-generator.js',
   // Components
   '/js/components/header.js',
   '/js/components/spinner.js',

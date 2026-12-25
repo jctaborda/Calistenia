@@ -89,11 +89,12 @@ export function getDifficultyClass(exerciseId, exercises) {
  * one completed repetition. Supports both the legacy `progress` map shape
  * and the current workout-log shape (`exercises[].actualReps` /
  * `actualRepsWithWeight`).
+ * NOTE: Not exported - internal helper for isExerciseCompleted()
  * @param {Object} workout
  * @param {number|string} exerciseId
  * @returns {boolean}
  */
-export function isExerciseCompletedInWorkout(workout, exerciseId) {
+function isExerciseCompletedInWorkout(workout, exerciseId) {
   if (!workout || typeof workout !== 'object') return false;
   const normalizedId = String(exerciseId);
 
@@ -145,10 +146,11 @@ export function isExerciseCompletedInWorkout(workout, exerciseId) {
 
 /**
  * Normalize a module exercise entry (plain ID or { exerciseId } object).
+ * NOTE: Not exported - internal helper for isModuleCompleted()
  * @param {*} exercise
  * @returns {string}
  */
-export function getModuleExerciseId(exercise) {
+function getModuleExerciseId(exercise) {
   if (exercise && typeof exercise === 'object') {
     return String(exercise.exerciseId ?? exercise.id);
   }

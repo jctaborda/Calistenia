@@ -95,25 +95,8 @@ export async function saveSkillModules(modules) {
   }
 }
 
-export async function addSkillModule(module) {
-  try {
-    const modulesService = await import('./modules-service.js');
-    return modulesService.addModule(module);
-  } catch (error) {
-    console.error('Error adding skill module:', error);
-    throw error;
-  }
-}
-
-export async function updateSkillModule(module) {
-  try {
-    const modulesService = await import('./modules-service.js');
-    return modulesService.updateModule(module);
-  } catch (error) {
-    console.error('Error updating skill module:', error);
-    throw error;
-  }
-}
+// NOTE: addSkillModule, updateSkillModule removed as unused exports (M-04 cleanup)
+// Use modules-service.js directly if needed
 
 export async function deleteSkillModule(id) {
   try {
@@ -140,14 +123,8 @@ export async function fetchAIConfigs() {
 export { ModuleStore } from './modules-service.js';
 
 // Routine CRUD operations
-export async function updateRoutineInDatabase(routine) {
-  try {
-    return await dbUpdateRoutines(routine);
-  } catch (error) {
-    console.error('Error updating routine:', error);
-    throw error;
-  }
-}
+// NOTE: updateRoutineInDatabase removed as unused export (M-04 cleanup)
+// Use database.updateRoutines() directly if needed
 
 export async function deleteRoutineFromDatabase(routineId) {
   try {

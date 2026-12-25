@@ -165,9 +165,9 @@ export function calculateTotalPushUps(history) {
         // Heuristic 2: Skill category contains "push-up"
         const skillMatch = exerciseSkill.includes('push-up');
 
-        // Heuristic 3: Exercise ID in push-up range (1-13)
-        const idMatch =
-          set.exercise?.id && parseInt(set.exercise.id) >= 1 && parseInt(set.exercise.id) <= 13;
+        // Heuristic 3: Exercise ID in push-up set (matching achievements.js)
+        const pushUpIds = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 26, 37]);
+        const idMatch = set.exercise?.id && pushUpIds.has(parseInt(set.exercise.id));
 
         if (nameMatch || skillMatch || idMatch) {
           const reps = parseInt(set.reps) || 0;

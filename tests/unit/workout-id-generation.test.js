@@ -1,28 +1,25 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { generateWorkoutId } from '../../js/utils/array.js';
+import { generateId } from '../../js/utils/id-utils.js';
 
-describe('generateWorkoutId', () => {
-  it('should generate a unique ID with workout prefix', () => {
-    const id = generateWorkoutId();
-    expect(id).toMatch(/^workout-\d+-[a-z0-9]+$/);
+describe('generateId', () => {
+  it('should generate a unique ID', () => {
+    const id = generateId();
+    expect(typeof id).toBe('string');
+    expect(id.length).toBeGreaterThan(0);
   });
 
   it('should generate different IDs on consecutive calls', () => {
-    const id1 = generateWorkoutId();
-    const id2 = generateWorkoutId();
+    const id1 = generateId();
+    const id2 = generateId();
     expect(id1).not.toBe(id2);
   });
 
-  it('should include timestamp in ID', () => {
-    const before = Date.now();
-    const id = generateWorkoutId();
-    const after = Date.now();
-
-    // Extract timestamp from ID (format: workout-{timestamp}-{random})
-    const parts = id.split('-');
-    const timestamp = parseInt(parts[1]);
-
-    expect(timestamp).toBeGreaterThanOrEqual(before);
-    expect(timestamp).toBeLessThanOrEqual(after);
+  it('should generate IDs with consistent format', () => {
+    const id = generateId();
+    // Should be either UUID format or timestamp-random format
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const timestampPattern = /^\d+-[a-z0-9]+$/;
+    
+    expect(uuidPattern.test(id) || timestampPattern.test(id)).toBe(true);
   });
 });

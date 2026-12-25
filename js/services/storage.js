@@ -18,7 +18,7 @@ import {
   loadWorkouts,
   deleteWorkout,
 } from './database.js';
-import { generateNextId } from '../utils/array.js';
+import { generateNextId } from '../utils/id-utils.js';
 import { loadAllExercises, initializeDataCache, refreshCachedExercises } from './data-cache.js';
 import { logger } from '../utils/logger.js';
 

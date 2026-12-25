@@ -106,9 +106,8 @@ export function getAIConfig(exerciseId) {
  * @param {number|string} exerciseId
  * @returns {boolean}
  */
-export function hasAIConfig(exerciseId) {
-  return getAIConfig(exerciseId) !== null;
-}
+// NOTE: hasAIConfig removed as unused export (M-04 cleanup)
+// Use getAIConfig(exerciseId) !== null instead if needed internally
 
 /**
  * Check if any exercise in a routine has AI support
@@ -134,6 +133,6 @@ export function routineHasAIExercises(routine, exercises) {
 
   return allExerciseData.some((ex) => {
     const full = exerciseMap.get(String(ex.exerciseId));
-    return full && hasAIConfig(full.id);
+    return full && getAIConfig(full.id) !== null;
   });
 }

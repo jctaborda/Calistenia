@@ -6,7 +6,7 @@ import { show } from '../services/toast-service.js';
 import { formatDuration } from '../utils/formatters.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { storeWorkout } from '../services/database.js';
-import { generateId } from '../utils/id-generator.js';
+import { generateId } from '../utils/id-utils.js';
 
 /**
  * Get unit label based on user settings

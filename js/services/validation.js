@@ -5,6 +5,7 @@ import {
   TOAST_TIMEOUTS,
 } from '../constants.js';
 import { t } from '../i18n.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 /**
  * ValidationService - Provides comprehensive form validation utilities
  * Centralized validation logic for all forms in the application
@@ -138,7 +139,7 @@ export class ValidationService {
       ) {
         return { valid: true, error: null };
       }
-      
+
       // M-03: Strict data URL validation - only allow safe image types with size limit
       if (parsed.protocol === 'data:') {
         // Only allow raster image formats, never SVG/HTML/scripts
@@ -256,18 +257,14 @@ export class ValidationService {
 
   /**
    * Sanitize text by escaping HTML entities to prevent XSS attacks
+   * DEPRECATED: Use escapeHtml() from html-helpers.js instead for better performance.
+   * This method is kept for backward compatibility but delegates to escapeHtml().
    * @param {string} text - Text to sanitize
    * @returns {string} - Sanitized text safe for rendering in HTML
    */
   static sanitizeText(text) {
-    if (typeof text !== 'string') return '';
-
-    // Create a temporary div element
-    const div = document.createElement('div');
-    // Set textContent to escape all HTML entities automatically
-    div.textContent = text;
-    // Return the escaped HTML
-    return div.innerHTML;
+    // Delegate to pure escapeHtml function (no DOM element creation)
+    return escapeHtml(text);
   }
 
   /**

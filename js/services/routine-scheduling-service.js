@@ -1,7 +1,7 @@
 /**
  * RoutineSchedulingService - Handles scheduled workouts and reminders
  */
-import { generateId } from '../utils/id-generator.js';
+import { generateId } from '../utils/id-utils.js';
 
 function formatLocalDate(date) {
   const y = date.getFullYear();

@@ -5,7 +5,7 @@ import { getExerciseProgressData } from '../utils/workout-summary.js';
 import { ImageService } from '../services/image-service.js';
 import { formatDate } from '../utils/date-formatter.js';
 import { ValidationService } from '../services/validation.js';
-import { normalizeArray } from '../utils/array.js';
+import { normalizeArray } from '../utils/id-utils.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 
 export async function renderExerciseDetailsView(exerciseId) {

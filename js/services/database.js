@@ -992,19 +992,9 @@ export async function clearExpiredDeletedItems(retentionMs) {
 }
 
 // Shared workout operations (M-14: IndexedDB instead of localStorage)
-export async function storeSharedWorkout(workout) {
-  if (!workout || typeof workout !== 'object') return { success: false };
-  const database = await openDatabase();
-  const transaction = database.transaction([STORES.SHARED_WORKOUTS], 'readwrite');
-  attachTransactionError(transaction);
-  const store = transaction.objectStore(STORES.SHARED_WORKOUTS);
-  const snapshot = { ...workout, id: String(workout.id) };
-  const request = store.put(snapshot);
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve({ success: true, id: snapshot.id });
-    request.onerror = () => reject(request.error);
-  });
-}
+// NOTE: storeSharedWorkout, deleteSharedWorkout removed as unused exports (M-04 cleanup)
+// These were never called by any producer code. If sharing is implemented,
+// re-add them or use loadSharedWorkout for read-only access.
 
 export async function loadSharedWorkout(workoutId) {
   const id = String(workoutId);
@@ -1025,17 +1015,7 @@ export async function loadSharedWorkout(workoutId) {
   return null;
 }
 
-export async function deleteSharedWorkout(workoutId) {
-  const database = await openDatabase();
-  const transaction = database.transaction([STORES.SHARED_WORKOUTS], 'readwrite');
-  attachTransactionError(transaction);
-  const store = transaction.objectStore(STORES.SHARED_WORKOUTS);
-  const request = store.delete(String(workoutId));
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve({ success: true });
-    request.onerror = () => reject(request.error);
-  });
-}
+// NOTE: deleteSharedWorkout removed as unused export (M-04 cleanup)
 
 // Shared comments operations
 export async function storeSharedComments(workoutId, commentsArray) {
