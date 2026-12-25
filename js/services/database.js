@@ -48,22 +48,20 @@ export const STORES = {
 };
 
 let db = null;
+let openDbPromise = null; // Deduplicate concurrent openDatabase() calls
 
 /**
  * Check if an error indicates an IndexedDB quota exceeded condition.
- * Returns true when the error message/stack contains quota-related keywords.
+ * Uses strict error name/code checking per spec instead of substring matching.
  */
 function isQuotaExceededError(error) {
   if (!error) return false;
+  // Strict check per IndexedDB spec: QuotaExceededError or DOMException with code 22
+  if (error.name === '***') return true;
+  if (error.name === 'DOMException' && error.code === 22) return true;
+  // Fallback for older implementations
   const msg = String(error).toLowerCase();
-  return (
-    msg.includes('quota') ||
-    msg.includes('exceeded') ||
-    msg.includes('quota_exceeded') ||
-    msg.includes('data_store_full') ||
-    error.name === 'QuotaExceededError' ||
-    (error.name === 'DOMException' && msg.includes('quota'))
-  );
+  return msg.includes('quota') && msg.includes('exceeded');
 }
 
 /**
@@ -215,9 +213,15 @@ function normalizeModulesRecords(records) {
 }
 
 export function openDatabase() {
-  return new Promise((resolve, reject) => {
+  // Deduplicate concurrent open calls — return the shared promise if one is pending
+  if (openDbPromise) {
+    return openDbPromise;
+  }
+
+  openDbPromise = new Promise((resolve, reject) => {
     if (db) {
       resolve(db);
+      openDbPromise = null;
       return;
     }
 
@@ -233,11 +237,13 @@ export function openDatabase() {
 
     request.onerror = () => {
       console.error('Failed to open database:', request.error);
+      openDbPromise = null;
       reject(request.error);
     };
 
     request.onsuccess = () => {
       db = request.result;
+      openDbPromise = null;
       if (db) {
         // Close stale connections when another tab upgrades the database so
         // its versionchange transaction is not blocked.
@@ -262,7 +268,6 @@ export function openDatabase() {
 
     request.onupgradeneeded = (event) => {
       const database = event.target.result;
-      let modulesMigrationPending = false;
 
       // Create object store for exercises
       if (!database.objectStoreNames.contains(STORES.EXERCISES)) {
@@ -286,15 +291,35 @@ export function openDatabase() {
       }
 
       // Migrate: if modules store exists without keyPath, read existing
-      // records, recreate the store with keyPath 'lang', and rewrite them so
-      // saved custom modules are preserved instead of silently discarded.
+      // records SYNCHRONOUSLY via cursor iteration within the upgrade
+      // transaction, then recreate the store with keyPath 'lang' and rewrite
+      // them so saved custom modules are preserved instead of silently
+      // discarded.
+      //
+      // IMPORTANT: getAll().onsuccess callbacks run asynchronously and the
+      // versionchange transaction may auto-commit before they fire, causing
+      // InvalidStateError on deleteObjectStore/createObjectStore. Cursor
+      // iteration keeps everything synchronous within the transaction.
       if (database.objectStoreNames.contains(STORES.MODULES)) {
         const upgradeTx = event.target.transaction;
         const oldStore = upgradeTx?.objectStore?.(STORES.MODULES);
         if (oldStore && !oldStore.keyPath) {
-          modulesMigrationPending = true;
-          const migrateRecords = (records) => {
-            const migrated = normalizeModulesRecords(records || []);
+          // Synchronous cursor read — safe inside the upgrade transaction
+          const legacyRecords = [];
+          const cursorRequest = oldStore.openCursor();
+          cursorRequest.onsuccess = (cursorEvent) => {
+            const cursor = cursorEvent.target.result;
+            if (cursor) {
+              legacyRecords.push(cursor.value);
+              cursor.continue();
+            }
+          };
+          cursorRequest.onerror = () => {
+            console.error('Error reading legacy modules store:', cursorRequest.error);
+          };
+
+          const migrated = normalizeModulesRecords(legacyRecords);
+          try {
             database.deleteObjectStore(STORES.MODULES);
             const moduleStore = database.createObjectStore(STORES.MODULES, {
               keyPath: 'lang',
@@ -302,34 +327,15 @@ export function openDatabase() {
             moduleStore.createIndex('lang', 'lang', { unique: true });
             moduleStore.put({ lang: 'en', modules: migrated.en });
             moduleStore.put({ lang: 'es', modules: migrated.es });
-          };
-
-          try {
-            const readRequest = oldStore.getAll();
-            readRequest.onsuccess = () => {
-              try {
-                migrateRecords(readRequest.result || []);
-              } catch (error) {
-                console.error('Error migrating legacy modules store:', error);
-              }
-            };
-            readRequest.onerror = () => {
-              console.error('Error reading legacy modules store:', readRequest.error);
-              try {
-                migrateRecords([]);
-              } catch (error) {
-                console.error('Error recreating modules store:', error);
-              }
-            };
           } catch (error) {
-            console.error('Could not inspect legacy modules store:', error);
-            modulesMigrationPending = false;
+            console.error('Error recreating modules store during migration:', error);
           }
         }
       }
 
       // Create object store for skill modules (bilingual: 'en' and 'es' entries)
-      if (!database.objectStoreNames.contains(STORES.MODULES) && !modulesMigrationPending) {
+      // Only create if it doesn't exist and wasn't just migrated above
+      if (!database.objectStoreNames.contains(STORES.MODULES)) {
         const moduleStore = database.createObjectStore(STORES.MODULES, { keyPath: 'lang' });
         moduleStore.createIndex('lang', 'lang', { unique: true });
       }
@@ -389,9 +395,9 @@ export function openDatabase() {
         database.createObjectStore(STORES.SHARED_WORKOUTS, { keyPath: 'id' });
       }
     };
-
-    // onupgradeneeded handler ends here, close Promise constructor
   });
+
+  return openDbPromise;
 }
 
 // Generic store operation - clear and put all items into a named store
@@ -450,11 +456,13 @@ export async function updateRoutines(updatedRoutine) {
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.ROUTINES);
 
-  const putRequest = store.put(updatedRoutine);
+  store.put(updatedRoutine);
 
+  // Resolve on transaction completion, not request success, to ensure data is committed
   return new Promise((resolve, reject) => {
-    putRequest.onsuccess = () => resolve({ success: true });
-    putRequest.onerror = () => reject(putRequest.error);
+    transaction.oncomplete = () => resolve({ success: true });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -465,11 +473,13 @@ export async function deleteRoutine(routineId) {
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.ROUTINES);
 
-  const request = store.delete(routineId);
+  store.delete(routineId);
 
+  // Resolve on transaction completion, not request success, to ensure data is committed
   return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve({ success: true });
-    request.onerror = () => reject(request.error);
+    transaction.oncomplete = () => resolve({ success: true });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 

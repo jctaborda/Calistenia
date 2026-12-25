@@ -99,8 +99,17 @@ export class ImageService {
         return true;
       }
       if (protocol === 'data:') {
-        // Allow safe inline images only; never data:text/html or scripts.
-        return /^data:image\//i.test(trimmed);
+        // M-03: Strict data URL validation - only allow safe raster image types
+        // Never allow SVG, HTML, or scripts via data URLs
+        const dataUrlMatch = trimmed.match(/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i);
+        if (!dataUrlMatch) {
+          return false;
+        }
+        // Size limit: 5MB base64 encoded (~3.75MB raw)
+        if (trimmed.length > 5 * 1024 * 1024) {
+          return false;
+        }
+        return true;
       }
       return false;
     } catch {

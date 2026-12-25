@@ -134,9 +134,22 @@ export class ValidationService {
       // M-13: Accept http, https, and data URLs (for base64 encoded images)
       if (
         parsed.protocol === 'http:' ||
-        parsed.protocol === 'https:' ||
-        parsed.protocol === 'data:'
+        parsed.protocol === 'https:'
       ) {
+        return { valid: true, error: null };
+      }
+      
+      // M-03: Strict data URL validation - only allow safe image types with size limit
+      if (parsed.protocol === 'data:') {
+        // Only allow raster image formats, never SVG/HTML/scripts
+        const dataUrlMatch = raw.match(/^data:image\/(png|jpeg|jpg|gif|webp);base64,/i);
+        if (!dataUrlMatch) {
+          return { valid: false, error: t('validation.url_invalid') };
+        }
+        // Size limit: 5MB base64 encoded (~3.75MB raw)
+        if (raw.length > 5 * 1024 * 1024) {
+          return { valid: false, error: t('validation.url_invalid') };
+        }
         return { valid: true, error: null };
       }
     } catch (_) {
