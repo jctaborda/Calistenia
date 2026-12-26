@@ -60,7 +60,8 @@ export function checkAchievements() {
   const workoutCount = history.length;
 
   // Check first workout achievement
-  if (history.length === 1 && !unlockedAchievements.includes('first_workout')) {
+  // Use >= 1 to handle imported/bulk-merged history (multiple workouts at once)
+  if (history.length >= 1 && !unlockedAchievements.includes('first_workout')) {
     unlock(ACHIEVEMENTS.first_workout);
   }
 
@@ -190,6 +191,12 @@ function toFiniteNumber(value) {
 /**
  * Sum push-up reps tracked in workout.setHistory (preferred when entries carry
  * per-set reps + exerciseId). Returns { reps, hasReps }.
+ *
+ * NOTE: Native active-workout setHistory entries only contain timing data
+ * (exerciseIndex/setIndex/completedAt/duration/restTime/actualRestTime),
+ * not reps or exerciseId. This branch is only useful for imported data
+ * or future enhancements that enrich setHistory with rep counts.
+ * The fallback to sumPushupsFromExercises handles native logs correctly.
  */
 function sumPushupsFromSetHistory(workout) {
   const setHistory = Array.isArray(workout.setHistory) ? workout.setHistory : [];

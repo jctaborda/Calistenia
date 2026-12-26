@@ -3,7 +3,7 @@
  */
 
 import { renderHeader } from '../components/header.js';
-import { t } from '../i18n.js';
+import { t, getLocale } from '../i18n.js';
 import { getState } from '../services/state.js';
 import { notificationService } from '../services/notification-service.js';
 import { progressTrackingService } from '../services/progress-tracking-service.js';
@@ -11,6 +11,11 @@ import { routineSchedulingService } from '../services/routine-scheduling-service
 import { show } from '../services/toast-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { formatDuration } from '../utils/formatters.js';
+
+// Match the app's locale (getLocale returns 'en'|'es') to an Intl locale tag
+function intlLocale() {
+  return getLocale() === 'es' ? 'es-ES' : 'en-US';
+}
 
 /**
  * Get localized day of week name from index (0=Sunday, 6=Saturday)
@@ -272,14 +277,13 @@ export async function renderProgressView() {
   }
 
   // Load data - M-06 FIX: Parallelize independent awaits for better performance
-  const [weeklyVolume, prs, muscleBalance, streakData, scheduleStats, durationTrends] = await Promise.all([
-    progressTrackingService.getWeeklyVolume(4),
-    progressTrackingService.getExercisePRs(),
-    progressTrackingService.getMuscleGroupBalance(),
-    progressTrackingService.getStreakData(),
-    routineSchedulingService.getStatistics(),
-    progressTrackingService.getWorkoutDurationTrends(8),
-  ]);
+  // Note: Progress tracking methods are now synchronous, so we can call them directly
+  const weeklyVolume = progressTrackingService.getWeeklyVolume(4);
+  const prs = progressTrackingService.getExercisePRs();
+  const muscleBalance = progressTrackingService.getMuscleGroupBalance();
+  const streakData = progressTrackingService.getStreakData();
+  const scheduleStats = routineSchedulingService.getStatistics();
+  const durationTrends = progressTrackingService.getWorkoutDurationTrends(8);
 
   // M-03: Check if route changed during async operations
   if (renderToken !== window._progressViewRenderToken) {
@@ -504,24 +508,24 @@ export async function renderProgressView() {
   // Render charts
   const weeklyVolumeChart = document.getElementById('weekly-volume-chart');
   if (weeklyVolumeChart) {
-    const chartData = await progressTrackingService.getChartData('weekly-volume');
+    const chartData = progressTrackingService.getChartData('weekly-volume');
     SimpleChartRenderer.render(weeklyVolumeChart, chartData);
   }
 
   const exercisePRsChart = document.getElementById('exercise-prs-chart');
   if (exercisePRsChart) {
-    const chartData = await progressTrackingService.getChartData('exercise-pr');
+    const chartData = progressTrackingService.getChartData('exercise-pr');
     SimpleChartRenderer.render(exercisePRsChart, chartData);
   }
 
   const weightProgressChart = document.getElementById('weight-progress-chart');
   if (weightProgressChart) {
-    await renderWeightProgressChart(weightProgressChart, state.history, state.exercises);
+    renderWeightProgressChart(weightProgressChart, state.history, state.exercises);
   }
 
   const muscleBalanceChart = document.getElementById('muscle-balance-chart');
   if (muscleBalanceChart) {
-    const chartData = await progressTrackingService.getChartData('muscle-balance');
+    const chartData = progressTrackingService.getChartData('muscle-balance');
     SimpleChartRenderer.render(muscleBalanceChart, chartData);
   }
 
@@ -546,31 +550,31 @@ export async function renderProgressView() {
     if (tabName === 'weekly-volume') {
       const chart = document.getElementById('weekly-volume-chart');
       if (chart) {
-        const chartData = await progressTrackingService.getChartData('weekly-volume');
+        const chartData = progressTrackingService.getChartData('weekly-volume');
         SimpleChartRenderer.render(chart, chartData);
       }
     } else if (tabName === 'exercise-prs') {
       const chart = document.getElementById('exercise-prs-chart');
       if (chart) {
-        const chartData = await progressTrackingService.getChartData('exercise-pr');
+        const chartData = progressTrackingService.getChartData('exercise-pr');
         SimpleChartRenderer.render(chart, chartData);
       }
     } else if (tabName === 'weight-progress') {
       const chart = document.getElementById('weight-progress-chart');
       if (chart) {
         const st = getState();
-        await renderWeightProgressChart(chart, st.history, st.exercises);
+        renderWeightProgressChart(chart, st.history, st.exercises);
       }
     } else if (tabName === 'muscle-balance') {
       const chart = document.getElementById('muscle-balance-chart');
       if (chart) {
-        const chartData = await progressTrackingService.getChartData('muscle-balance');
+        const chartData = progressTrackingService.getChartData('muscle-balance');
         SimpleChartRenderer.render(chart, chartData);
       }
     } else if (tabName === 'duration-trends') {
       const chart = document.getElementById('duration-trends-chart');
       if (chart) {
-        const chartData = await progressTrackingService.getChartData('duration-trends');
+        const chartData = progressTrackingService.getChartData('duration-trends');
         SimpleChartRenderer.render(chart, chartData);
       }
     }
@@ -675,7 +679,7 @@ export default { render: renderProgressView };
  * @param {Array} history - Workout history
  * @param {Array} exercises - Exercise list
  */
-async function renderWeightProgressChart(container, history, exercises) {
+function renderWeightProgressChart(container, history, exercises) {
   // Collect weight progression data by exercise
   const exerciseWeights = {};
 
@@ -703,7 +707,7 @@ async function renderWeightProgressChart(container, history, exercises) {
 
       if (maxWeightInWorkout > 0) {
         exerciseWeights[exId].data.push({
-          date: new Date(workout.date).toLocaleDateString(),
+          date: new Date(workout.date).toLocaleDateString(intlLocale()),
           maxWeight: maxWeightInWorkout,
           totalVolume: totalVolume,
         });

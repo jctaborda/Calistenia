@@ -1,6 +1,8 @@
 // js/utils/workout-stats.js - Shared workout statistics calculation utility
 // Eliminates duplication between workout-completion-view and workout-summary-view
 
+import { calculateVolumeMetrics } from './volume-calculator.js';
+
 /**
  * Calculate workout statistics from setHistory
  * @param {Object} workout - Workout object with setHistory array
@@ -48,28 +50,21 @@ export function calculateWorkoutStats(workout) {
 
 /**
  * Calculate total volume (reps × weight) for workout
+ * Now uses unified volume calculator with separate metrics support
  * @param {Object} workout - Workout object
- * @returns {number} Total volume in kg
+ * @param {Object} options - Calculation options
+ * @param {boolean} options.separateMetrics - Return separate weighted/bodyweight metrics (default: false for backward compat)
+ * @returns {number|Object} Total volume or volume metrics object
  */
-export function calculateTotalVolume(workout) {
-  let totalVolume = 0;
-
-  (workout?.exercises || []).forEach((exercise) => {
-    const sets =
-      exercise.actualRepsWithWeight ||
-      (exercise.actualReps ? exercise.actualReps.map((reps) => ({ reps })) : []);
-
-    sets.forEach((set) => {
-      const reps = typeof set === 'object' ? set.reps : set;
-      const weight = typeof set === 'object' ? set.weight || 0 : 0;
-
-      if (weight > 0) {
-        totalVolume += reps * weight;
-      }
-    });
-  });
-
-  return totalVolume;
+export function calculateTotalVolume(workout, options = {}) {
+  const metrics = calculateVolumeMetrics(workout, options);
+  
+  if (options.separateMetrics) {
+    return metrics;
+  }
+  
+  // Backward compatibility - return single volume value
+  return metrics.totalVolume;
 }
 
 /**

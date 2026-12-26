@@ -4,6 +4,7 @@
 
 import { getState } from './state.js';
 import { t, getLocale } from '../i18n.js';
+import { calculateVolumeMetrics, calculateExerciseVolume } from '../utils/volume-calculator.js';
 
 // Match the app's locale (getLocale returns 'en'|'es') to an Intl locale tag
 function intlLocale() {
@@ -17,9 +18,10 @@ export class ProgressTrackingService {
 
   /**
    * Get workout history from state
+   * Note: Made synchronous since getState() is synchronous - eliminates unnecessary async overhead
    */
-  async getHistory() {
-    const state = await getState();
+  getHistory() {
+    const state = getState();
     return [...(state.history || [])];
   }
 
@@ -118,22 +120,23 @@ export class ProgressTrackingService {
   }
 
   /**
-   * Calculate volume for an exercise entry, supporting bodyweight (weight=0)
+   * Calculate volume for an exercise entry using unified volume calculator
+   * Supports separate tracking of weighted and bodyweight volume
    * @param {Object} exerciseEntry - Workout exercise entry
-   * @returns {number} Volume (weight*reps*sets for weighted, totalReps for bodyweight)
+   * @param {Object} options - Calculation options
+   * @param {boolean} options.includeBodyweight - Include bodyweight exercises (default: true)
+   * @param {boolean} options.separateMetrics - Return separate metrics (default: false for backward compat)
+   * @returns {number|Object} Volume or volume metrics object
    */
-  _calculateExerciseVolume(exerciseEntry) {
-    const sets = this._normalizeSets(exerciseEntry);
-    if (sets.length === 0) return 0;
-
-    const hasWeight = sets.some((s) => s.weight > 0);
-
-    if (hasWeight) {
-      return sets.reduce((sum, s) => sum + s.weight * s.reps, 0);
+  _calculateExerciseVolume(exerciseEntry, options = {}) {
+    const metrics = calculateExerciseVolume(exerciseEntry, options);
+    
+    if (options.separateMetrics) {
+      return metrics;
     }
-
-    // Bodyweight: use total reps as volume
-    return sets.reduce((sum, s) => sum + s.reps, 0);
+    
+    // Backward compatibility - return total volume
+    return metrics.totalVolume;
   }
 
   /**
@@ -141,8 +144,8 @@ export class ProgressTrackingService {
    * @param {number} exerciseId - Exercise ID
    * @returns {Array} Array of workout entries for this exercise
    */
-  async getExerciseHistory(exerciseId) {
-    const history = await this.getHistory();
+  getExerciseHistory(exerciseId) {
+    const history = this.getHistory();
     const exerciseHistory = [];
 
     history.forEach((workout) => {
@@ -171,8 +174,8 @@ export class ProgressTrackingService {
    * @param {number} exerciseId - Exercise ID
    * @returns {Object} 1RM stats
    */
-  async getExercise1RM(exerciseId) {
-    const history = await this.getExerciseHistory(exerciseId);
+  getExercise1RM(exerciseId) {
+    const history = this.getExerciseHistory(exerciseId);
 
     if (history.length === 0) {
       return {
@@ -219,8 +222,8 @@ export class ProgressTrackingService {
    * @param {number} exerciseId - Exercise ID
    * @returns {Array} Progression data points
    */
-  async getExerciseProgression(exerciseId) {
-    const history = await this.getExerciseHistory(exerciseId);
+  getExerciseProgression(exerciseId) {
+    const history = this.getExerciseHistory(exerciseId);
 
     // Get last 10 entries sorted by date ascending
     const last10 = history.slice(0, 10).sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -240,8 +243,8 @@ export class ProgressTrackingService {
    * @param {number} targetReps - Target rep range (e.g., 8-12)
    * @returns {Object} Progression recommendation
    */
-  async shouldProgressExercise(exerciseId, targetReps = 10) {
-    const history = await this.getExerciseHistory(exerciseId);
+  shouldProgressExercise(exerciseId, targetReps = 10) {
+    const history = this.getExerciseHistory(exerciseId);
 
     if (history.length < 2) {
       return { shouldProgress: false, reason: 'Not enough data' };
@@ -263,12 +266,15 @@ export class ProgressTrackingService {
   }
 
   /**
-   * Calculate weekly volume (total reps * weight) for all exercises
+   * Calculate weekly volume (separate metrics for weighted and bodyweight)
    * @param {number} weeks - Number of weeks to look back (default: 4)
+   * @param {Object} options - Calculation options
+   * @param {boolean} options.separateMetrics - Return separate weighted/bodyweight metrics (default: true)
    * @returns {Array} Weekly volume data points
    */
-  async getWeeklyVolume(weeks = 4) {
-    const history = await this.getHistory();
+  getWeeklyVolume(weeks = 4, options = {}) {
+    const { separateMetrics = true } = options;
+    const history = this.getHistory();
     const now = new Date();
     const weeklyData = [];
 
@@ -280,25 +286,38 @@ export class ProgressTrackingService {
       const weekEnd = new Date(weekStart);
       weekEnd.setDate(weekEnd.getDate() + 7);
 
+      let weightedVolume = 0;
+      let bodyweightVolume = 0;
       let totalVolume = 0;
       let totalWorkouts = 0;
 
       history.forEach((workout) => {
         const workoutDate = new Date(workout.date);
         if (workoutDate >= weekStart && workoutDate < weekEnd) {
-          (workout.exercises || []).forEach((ex) => {
-            totalVolume += this._calculateExerciseVolume(ex);
-          });
+          const metrics = calculateVolumeMetrics(workout, { separateMetrics: true });
+          weightedVolume += metrics.weightedVolume;
+          bodyweightVolume += metrics.bodyweightVolume;
+          totalVolume += metrics.totalVolume;
           totalWorkouts++;
         }
       });
 
-      weeklyData.unshift({
+      const weekData = {
         weekStart: weekStart.toISOString().split('T')[0],
         weekEnd: weekEnd.toISOString().split('T')[0],
-        volume: totalVolume,
-        workouts: totalWorkouts,
-      });
+      };
+
+      if (separateMetrics) {
+        weekData.weightedVolume = weightedVolume;
+        weekData.bodyweightVolume = bodyweightVolume;
+        weekData.totalVolume = totalVolume;
+      } else {
+        // Backward compatibility
+        weekData.volume = totalVolume;
+      }
+
+      weekData.workouts = totalWorkouts;
+      weeklyData.unshift(weekData);
     }
 
     return weeklyData;
@@ -309,8 +328,8 @@ export class ProgressTrackingService {
    * @param {number} limit - Number of recent workouts to analyze (default: 8)
    * @returns {Object} Duration statistics and trend data
    */
-  async getWorkoutDurationTrends(limit = 8) {
-    const history = await this.getHistory();
+  getWorkoutDurationTrends(limit = 8) {
+    const history = this.getHistory();
 
     if (history.length === 0) {
       return {
@@ -384,12 +403,13 @@ export class ProgressTrackingService {
 
   /**
    * Calculate exercise PRs (Personal Records)
+   * Now tracks separate PRs for weighted and bodyweight exercises
    * @returns {Array} All exercise PRs
    */
-  async getExercisePRs() {
-    const state = await getState();
+  getExercisePRs() {
+    const state = getState();
     const exercises = state.exercises || [];
-    const history = await this.getHistory();
+    const history = this.getHistory();
 
     const prs = [];
 
@@ -398,12 +418,13 @@ export class ProgressTrackingService {
       let bestReps = 0;
       let bestVolume = 0;
       let bestWorkout = null;
+      let isBodyweightPR = false;
 
       history.forEach((workout) => {
         (workout.exercises || []).forEach((exEntry) => {
           if (String(exEntry.exerciseId) === String(exercise.id)) {
             const sets = this._normalizeSets(exEntry);
-            const volume = this._calculateExerciseVolume(exEntry);
+            const metrics = calculateExerciseVolume(exEntry, { separateMetrics: true });
             if (sets.length === 0) return;
 
             // Best weighted set: highest weight, then most reps at that weight.
@@ -411,51 +432,55 @@ export class ProgressTrackingService {
               if (set.weight > bestWeight) {
                 bestWeight = set.weight;
                 bestReps = set.reps;
-                bestVolume = volume;
+                bestVolume = metrics.weightedVolume;
                 bestWorkout = {
                   date: workout.date,
                   sets: sets.length,
                   reps: set.reps,
                   weight: set.weight,
                 };
+                isBodyweightPR = false;
               } else if (
                 set.weight === bestWeight &&
                 set.weight > 0 &&
                 set.reps > bestReps
               ) {
                 bestReps = set.reps;
-                bestVolume = volume;
+                bestVolume = metrics.weightedVolume;
                 bestWorkout = {
                   date: workout.date,
                   sets: sets.length,
                   reps: set.reps,
                   weight: set.weight,
                 };
+                isBodyweightPR = false;
               }
             });
 
             // Bodyweight exercises: PR is max single-set reps.
-            if (bestWeight === 0) {
+            if (bestWeight === 0 && metrics.isBodyweight) {
               const maxSetReps = Math.max(...sets.map((s) => s.reps));
               const totalReps = sets.reduce((sum, s) => sum + s.reps, 0);
               if (maxSetReps > bestReps) {
                 bestReps = maxSetReps;
-                bestVolume = volume;
+                bestVolume = metrics.bodyweightVolume;
                 bestWorkout = {
                   date: workout.date,
                   sets: sets.length,
                   reps: maxSetReps,
                   weight: 0,
                 };
+                isBodyweightPR = true;
               } else if (bestWorkout === null && totalReps > 0) {
                 bestReps = maxSetReps;
-                bestVolume = volume;
+                bestVolume = metrics.bodyweightVolume;
                 bestWorkout = {
                   date: workout.date,
                   sets: sets.length,
                   reps: maxSetReps,
                   weight: 0,
                 };
+                isBodyweightPR = true;
               }
             }
           }
@@ -472,6 +497,7 @@ export class ProgressTrackingService {
           maxVolume: bestVolume,
           estimated1RM: estimated1RM,
           date: bestWorkout.date,
+          isBodyweight: isBodyweightPR,
         });
       }
     });
@@ -482,18 +508,24 @@ export class ProgressTrackingService {
 
   /**
    * Calculate muscle group balance
+   * Now tracks separate volume metrics for weighted and bodyweight exercises
+   * @param {Object} options - Calculation options
+   * @param {boolean} options.separateMetrics - Return separate weighted/bodyweight metrics (default: true)
    * @returns {Object} Muscle group stats
    */
-  async getMuscleGroupBalance() {
-    const state = await getState();
+  getMuscleGroupBalance(options = {}) {
+    const { separateMetrics = true } = options;
+    const state = getState();
     const muscles = state.muscles || [];
-    const history = await this.getHistory();
+    const history = this.getHistory();
 
     const muscleStats = {};
     muscles.forEach((m) => {
       muscleStats[m.id] = {
         name: m.name,
-        volume: 0,
+        weightedVolume: 0,
+        bodyweightVolume: 0,
+        totalVolume: 0,
         workouts: 0,
       };
     });
@@ -505,11 +537,13 @@ export class ProgressTrackingService {
           (e) => String(e.id) === String(exEntry.exerciseId),
         );
         if (exercise && exercise.muscles) {
-          const volume = this._calculateExerciseVolume(exEntry);
+          const metrics = calculateExerciseVolume(exEntry, { separateMetrics: true });
 
           exercise.muscles.forEach((muscleId) => {
             if (muscleStats[muscleId]) {
-              muscleStats[muscleId].volume += volume;
+              muscleStats[muscleId].weightedVolume += metrics.weightedVolume;
+              muscleStats[muscleId].bodyweightVolume += metrics.bodyweightVolume;
+              muscleStats[muscleId].totalVolume += metrics.totalVolume;
               muscleStats[muscleId].workouts += 1;
             }
           });
@@ -518,15 +552,31 @@ export class ProgressTrackingService {
     });
 
     // Calculate percentages
-    const totalVolume = Object.values(muscleStats).reduce((sum, m) => sum + m.volume, 0);
+    const totalWeightedVolume = Object.values(muscleStats).reduce((sum, m) => sum + m.weightedVolume, 0);
+    const totalBodyweightVolume = Object.values(muscleStats).reduce((sum, m) => sum + m.bodyweightVolume, 0);
+    const totalVolume = Object.values(muscleStats).reduce((sum, m) => sum + m.totalVolume, 0);
+    
     const muscleBalance = {};
 
     Object.keys(muscleStats).forEach((id) => {
       const muscle = muscleStats[id];
-      muscleBalance[id] = {
+      const stats = {
         ...muscle,
-        percentage: totalVolume > 0 ? Math.round((muscle.volume / totalVolume) * 100) : 0,
+        weightedPercentage: totalWeightedVolume > 0 ? Math.round((muscle.weightedVolume / totalWeightedVolume) * 100) : 0,
+        bodyweightPercentage: totalBodyweightVolume > 0 ? Math.round((muscle.bodyweightVolume / totalBodyweightVolume) * 100) : 0,
+        percentage: totalVolume > 0 ? Math.round((muscle.totalVolume / totalVolume) * 100) : 0,
       };
+      
+      if (!separateMetrics) {
+        // Backward compatibility - only include percentage and volume
+        delete stats.weightedVolume;
+        delete stats.bodyweightVolume;
+        delete stats.weightedPercentage;
+        delete stats.bodyweightPercentage;
+        stats.volume = muscle.totalVolume;
+      }
+      
+      muscleBalance[id] = stats;
     });
 
     return muscleBalance;
@@ -536,8 +586,8 @@ export class ProgressTrackingService {
    * Get streak data from history
    * @returns {Object} Streak statistics
    */
-  async getStreakData() {
-    const history = await this.getHistory();
+  getStreakData() {
+    const history = this.getHistory();
 
     if (history.length === 0) {
       return {
@@ -624,10 +674,10 @@ export class ProgressTrackingService {
    * @param {number} exerciseId - Optional exercise ID for exercise-specific charts
    * @returns {Object} Chart data
    */
-  async getChartData(chartType, exerciseId = null) {
+  getChartData(chartType, exerciseId = null) {
     switch (chartType) {
-    case 'weekly-volume':
-      const weeklyVolume = await this.getWeeklyVolume(4);
+    case 'weekly-volume': {
+      const weeklyVolume = this.getWeeklyVolume(4);
       return {
         type: 'line',
         title: t('progress.chart.weekly_volume.title'),
@@ -644,9 +694,10 @@ export class ProgressTrackingService {
           },
         ],
       };
+    }
 
-    case 'exercise-pr':
-      const prs = await this.getExercisePRs();
+    case 'exercise-pr': {
+      const prs = this.getExercisePRs();
       const topPRs = prs.slice(0, 10);
       return {
         type: 'bar',
@@ -660,9 +711,10 @@ export class ProgressTrackingService {
           },
         ],
       };
+    }
 
-    case 'muscle-balance':
-      const muscleBalance = await this.getMuscleGroupBalance();
+    case 'muscle-balance': {
+      const muscleBalance = this.getMuscleGroupBalance();
       const muscleData = Object.values(muscleBalance)
         .filter((m) => m.volume > 0)
         .sort((a, b) => b.volume - a.volume);
@@ -686,9 +738,10 @@ export class ProgressTrackingService {
           },
         ],
       };
+    }
 
-    case 'duration-trends':
-      const durationTrends = await this.getWorkoutDurationTrends(8);
+    case 'duration-trends': {
+      const durationTrends = this.getWorkoutDurationTrends(8);
       const durationLabels = durationTrends.trendData.map((d) => {
         const date = new Date(d.date);
         return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
@@ -707,16 +760,17 @@ export class ProgressTrackingService {
           },
         ],
       };
+    }
 
-    case 'exercise-progression':
+    case 'exercise-progression': {
       if (!exerciseId) {
         return { error: t('progress.chart.exercise_progression.error') };
       }
-      const progression = await this.getExerciseProgression(exerciseId);
+      const progression = this.getExerciseProgression(exerciseId);
       return {
         type: 'line',
         title: t('progress.chart.exercise_progression.title', {
-          name: await this.getExerciseName(exerciseId),
+          name: this.getExerciseName(exerciseId),
         }),
         labels: progression.map((p) => new Date(p.date).toLocaleDateString(intlLocale())),
         datasets: [
@@ -734,6 +788,7 @@ export class ProgressTrackingService {
           },
         ],
       };
+    }
 
     default:
       return { error: t('progress.chart.unknown_type') };
@@ -742,10 +797,11 @@ export class ProgressTrackingService {
 
   /**
    * Get exercise name by ID (helper)
+   * @param {number|string} exerciseId - Exercise ID
+   * @returns {string} Exercise name or fallback
    */
-  async getExerciseName(exerciseId) {
-    const { getState } = await import('./state.js');
-    const state = await getState();
+  getExerciseName(exerciseId) {
+    const state = getState();
     const exercise = state.exercises?.find(
       (e) => String(e.id) === String(exerciseId),
     );

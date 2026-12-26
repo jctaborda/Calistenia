@@ -78,7 +78,7 @@ describe('Workout Stats Utility', () => {
       };
 
       const volume = calculateTotalVolume(workout);
-      expect(volume).toBe(0); // No weight data
+      expect(volume).toBe(30); // Bodyweight: 10 + 8 + 12 = 30 reps
     });
 
     it('should handle mixed set formats', () => {

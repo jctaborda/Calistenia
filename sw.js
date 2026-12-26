@@ -83,6 +83,7 @@ const APP_SHELL = [
   '/js/utils/workout-summary.js',
   '/js/utils/logger.js',
   '/js/utils/workout-stats.js',
+  '/js/utils/volume-calculator.js',
   // Components
   '/js/components/header.js',
   '/js/components/spinner.js',

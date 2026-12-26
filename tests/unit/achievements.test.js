@@ -505,10 +505,10 @@ describe('Achievements Service', () => {
       const { newlyUnlocked } = checkAchievements();
 
       // With 10 workouts and no prior unlocks:
-      // Should unlock: week_consistent (if consistent), five_workouts, ten_workouts
-      // Should NOT unlock: first_workout (requires history.length === 1)
+      // Should unlock: first_workout (>= 1), week_consistent (if consistent), five_workouts, ten_workouts
+      // Note: first_workout now unlocks with >= 1 workout to handle imported/bulk-merged history
       const unlockedIds = newlyUnlocked.map((a) => a.id);
-      expect(unlockedIds).not.toContain('first_workout');
+      expect(unlockedIds).toContain('first_workout');
       expect(unlockedIds).toContain('five_workouts');
       expect(unlockedIds).toContain('ten_workouts');
     });
