@@ -50,24 +50,11 @@ export class AIFeedbackOverlay {
 
     // Create main video canvas
     this.canvas = document.createElement('canvas');
-    this.canvas.style.width = '100%';
-    this.canvas.style.height = '100%';
-    this.canvas.style.position = 'absolute';
-    this.canvas.style.top = '0';
-    this.canvas.style.left = '0';
-    this.canvas.style.zIndex = '5';
-    this.canvas.style.visibility = 'visible';
+    this.canvas.className = 'ai-overlay-canvas ai-overlay-canvas--main';
 
     // Create overlay canvas on top
     this.overlayCanvas = document.createElement('canvas');
-    this.overlayCanvas.style.position = 'absolute';
-    this.overlayCanvas.style.top = '0';
-    this.overlayCanvas.style.left = '0';
-    this.overlayCanvas.style.width = '100%';
-    this.overlayCanvas.style.height = '100%';
-    this.overlayCanvas.style.pointerEvents = 'none';
-    this.overlayCanvas.style.zIndex = '100'; // Increased from 10 to ensure it's on top
-    this.overlayCanvas.style.visibility = 'visible';
+    this.overlayCanvas.className = 'ai-overlay-canvas ai-overlay-canvas--overlay';
 
     this.container.appendChild(this.canvas);
     this.container.appendChild(this.overlayCanvas);
@@ -77,6 +64,16 @@ export class AIFeedbackOverlay {
 
     this.resizeHandler = () => this.resize();
     window.addEventListener('resize', this.resizeHandler);
+
+    // Pause/resume drawing when tab visibility changes
+    this.visibilityHandler = () => {
+      if (document.hidden) {
+        this.stop();
+      } else if (this.videoElement) {
+        this.start();
+      }
+    };
+    document.addEventListener('visibilitychange', this.visibilityHandler);
 
     if (this.initTimer) clearTimeout(this.initTimer);
     this.initTimer = setTimeout(() => {
@@ -296,7 +293,12 @@ export class AIFeedbackOverlay {
     const width = this.overlayCanvas.width;
     const height = this.overlayCanvas.height;
 
-    ctx.font = `bold ${this.fontSize}px Arial`;
+    // Use CSS variable for font family instead of hardcoded Arial
+    const fontFamily = getComputedStyle(document.documentElement)
+      .getPropertyValue('--font-sans')
+      .trim() || 'system-ui, sans-serif';
+
+    ctx.font = `bold ${this.fontSize}px ${fontFamily}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
 
@@ -305,14 +307,14 @@ export class AIFeedbackOverlay {
     // Rep counter or timer
     if (this.mode === 'reps') {
       // Large rep counter
-      ctx.font = `bold ${60}px Arial`;
+      ctx.font = `bold 60px ${fontFamily}`;
       ctx.fillStyle = '#FFFFFF';
       ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
       ctx.shadowBlur = 4;
       ctx.fillText(this.repCount, width - 80, 10);
       ctx.shadowBlur = 0;
 
-      ctx.font = `bold ${16}px Arial`;
+      ctx.font = `bold 16px ${fontFamily}`;
       ctx.fillStyle = '#FFFFFF';
       ctx.fillText(t('ai_reps'), width - 60, 50);
     } else {
@@ -321,7 +323,7 @@ export class AIFeedbackOverlay {
       const seconds = Math.floor(this.elapsedTime % 60);
       const timeStr = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
-      ctx.font = `bold ${60}px Arial`;
+      ctx.font = `bold 60px ${fontFamily}`;
       ctx.fillStyle = '#FFFFFF';
       ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
       ctx.shadowBlur = 4;
@@ -330,16 +332,17 @@ export class AIFeedbackOverlay {
     }
 
     // Form score
-    ctx.font = `bold ${16}px Arial`;
+    ctx.font = `bold 16px ${fontFamily}`;
     ctx.fillStyle = '#FFFFFF';
     ctx.textAlign = 'left';
     ctx.fillText(`${t('ai_form_score')}: ${this.formScore}%`, 10, yOffset);
     yOffset += 25;
 
-    // Confidence indicator
-    if (this.poseData && this.poseData.isValid !== undefined) {
+    // Confidence indicator - use actual landmark count instead of hardcoded 33
+    if (this.poseData && this.poseData.landmarks && this.poseData.isValid !== undefined) {
       const confidence = this.poseData.visibleCount || 0;
-      const confidencePercent = Math.round((confidence / 33) * 100);
+      const totalLandmarks = this.poseData.landmarks.length;
+      const confidencePercent = totalLandmarks > 0 ? Math.round((confidence / totalLandmarks) * 100) : 0;
 
       ctx.fillStyle = confidencePercent > 70 ? '#00FF00' : '#FFFF00';
       ctx.fillText(`${t('ai_confidence')}: ${confidencePercent}%`, 10, yOffset);
@@ -348,7 +351,7 @@ export class AIFeedbackOverlay {
 
     // Violation messages
     if (this.violations.length > 0) {
-      ctx.font = `bold ${14}px Arial`;
+      ctx.font = `bold 14px ${fontFamily}`;
       ctx.fillStyle = '#FF0000';
       ctx.textAlign = 'center';
 
@@ -370,9 +373,9 @@ export class AIFeedbackOverlay {
     if (this.animationId) return;
 
     const animate = () => {
-      // Only draw if state changed or if we're in a "live" mode (e.g., showing video)
-      // This prevents redundant draws when nothing has changed
-      if (this.needsRedraw || this.videoElement) {
+      // Only draw when state has changed - reduces CPU/GPU usage
+      // Video frames are captured by the video element itself, not re-drawn
+      if (this.needsRedraw) {
         this.draw();
         this.needsRedraw = false;
       }
@@ -411,6 +414,12 @@ export class AIFeedbackOverlay {
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = null;
+    }
+
+    // Remove visibility change listener
+    if (this.visibilityHandler) {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+      this.visibilityHandler = null;
     }
 
     if (this.canvas && this.canvas.parentNode) {

@@ -3635,6 +3635,25 @@ textarea.error:focus {
   color: var(--text-secondary);
 }
 
+/* AI Overlay Canvases */
+.ai-overlay-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  visibility: visible;
+}
+
+.ai-overlay-canvas--main {
+  z-index: 5;
+}
+
+.ai-overlay-canvas--overlay {
+  pointer-events: none;
+  z-index: 100;
+}
+
 /* Dark mode bottom-sheet */
 html.dark .bottom-sheet {
   background: var(--dark-card-bg);
