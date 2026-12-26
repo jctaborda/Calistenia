@@ -184,7 +184,7 @@ async function renderHomeView() {
   <div class="routine-stats">
   <span>📅 ${routine.duration || `${t('routine_details.duration')}: 30 min`}</span>
   <span>💪 ${t('home.featured.exercises_count', { count: routine.exercises?.length || 0 })}</span>
-  ${routine.category ? `<span class="routine-meta-item">📁 ${state.categories?.find((c) => String(c.id) === String(routine.category))?.name || escapeHtml(routine.category)}</span>` : ''}
+  ${routine.category ? `<span class="routine-meta-item">📁 ${escapeHtml(state.categories?.find((c) => String(c.id) === String(routine.category))?.name || routine.category)}</span>` : ''}
   </div>
   <button class="btn btn-primary" data-start-routine data-routine-index="${state.routines.indexOf(routine)}">${t('home.featured.start')}</button>
   `,

@@ -41,7 +41,7 @@ const INSTALL_BANNER_DISMISSED_KEY = 'pwa_install_banner_dismissed';
 function isBannerDismissedForVersion() {
   const dismissed = localStorage.getItem(INSTALL_BANNER_DISMISSED_KEY);
   if (!dismissed) return false;
-  
+
   try {
     const data = JSON.parse(dismissed);
     return data.version === INSTALL_BANNER_VERSION;
@@ -56,7 +56,7 @@ function isBannerDismissedForVersion() {
 function markBannerDismissed() {
   localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, JSON.stringify({
     version: INSTALL_BANNER_VERSION,
-    timestamp: Date.now()
+    timestamp: Date.now(),
   }));
 }
 

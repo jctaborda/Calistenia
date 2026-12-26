@@ -40,12 +40,8 @@ export class AIFormService {
   async initialize() {
     if (this.pose) return;
 
-    // Check online status before attempting to load model assets
-    if (!navigator.onLine) {
-      const error = new Error('AI model requires internet connection for first load');
-      error.name = 'OfflineError';
-      throw error;
-    }
+    // C8 FIX: Removed online requirement - all assets are precached locally
+    // The service worker precaches pose.js, WASM, and tflite models for offline use
 
     try {
       // Resolve paths relative to this module so the app works when deployed

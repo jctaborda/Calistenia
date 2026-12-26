@@ -314,7 +314,7 @@ export async function renderRoutinesView() {
               </div>
               ${p.description ? `<p class="routine-desc">${escapeHtml(p.description)}</p>` : ''}
               <div class="routine-meta">
-                ${p.category ? `<span class="routine-meta-item" role="img" aria-label="category">📁 ${categories.find((c) => String(c.id) === String(p.category))?.name || escapeHtml(p.category)}</span>` : ''}
+                ${p.category ? `<span class="routine-meta-item" role="img" aria-label="category">📁 ${escapeHtml(categories.find((c) => String(c.id) === String(p.category))?.name || p.category)}</span>` : ''}
                 ${p.duration ? `<span class="routine-meta-item" role="img" aria-label="duration">⏱ ${p.duration} min</span>` : ''}
               </div>
               <div class="routine-actions">

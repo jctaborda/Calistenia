@@ -129,7 +129,7 @@ export async function renderRoutineDetailsView(type, id) {
         ${routine.difficulty ? `<span class="difficulty-badge difficulty-${escapeHtml(String(routine.difficulty).toLowerCase())}">${escapeHtml(routine.difficulty)}</span>` : ''}
         ${routine.description ? `<p class="routine-desc">${escapeHtml(routine.description)}</p>` : ''}
         <div class="routine-meta">
-          ${routine.category ? `<span class="routine-meta-item">📁 ${categories.find((c) => String(c.id) === String(routine.category))?.name || escapeHtml(routine.category)}</span>` : ''}
+          ${routine.category ? `<span class="routine-meta-item">📁 ${escapeHtml(categories.find((c) => String(c.id) === String(routine.category))?.name || routine.category)}</span>` : ''}
           ${routine.duration ? `<span class="routine-meta-item">⏱ ${t('routine_details.duration_min', { minutes: routine.duration })}</span>` : ''}
         </div>
         ${renderExerciseList(routine.warmup, t('routine_details.warmup'))}

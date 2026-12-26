@@ -695,8 +695,10 @@ export async function importUserData(jsonData) {
           if (toAdd.length > 0) {
             await db.storeExercises([...existingExercises, ...toAdd]);
             stats.customExercises.imported = toAdd.length;
+            // C11 FIX: Refresh state exercises after import
+            const refreshedExercises = await db.exercisesLoad();
             const state = getState() || {};
-            updateState({ exercises: [...(state.exercises || []), ...toAdd] });
+            updateState({ exercises: refreshedExercises });
           }
         }
       } catch (error) {
@@ -884,10 +886,9 @@ export async function clearUserData() {
 
     // Remove only user-created routines/modules; always keep built-in
     // reference data (routines/modules whose ID/flag marks them as default).
+    // C10 FIX: Use explicit isCustom flag instead of heuristic
     const routines = (await routinesLoad()) || [];
-    const customRoutines = routines.filter(
-      (r) => r && (r.isCustom === true || typeof r.id === 'string'),
-    );
+    const customRoutines = routines.filter((r) => r && r.isCustom === true);
     const remainingRoutines = routines.filter((r) => !customRoutines.includes(r));
 
     const modules = normalizeModulesForTransfer(await modulesLoad());
@@ -933,23 +934,24 @@ export async function clearUserData() {
       const db = await import('./database.js');
       if (db.STORES && db.openDatabase) {
         const database = await db.openDatabase();
+        if (database && database.objectStoreNames) {
+          // Clear shared_comments store
+          if (database.objectStoreNames.contains(db.STORES.SHARED_COMMENTS)) {
+            const tx = database.transaction([db.STORES.SHARED_COMMENTS], 'readwrite');
+            tx.objectStore(db.STORES.SHARED_COMMENTS).clear();
+          }
 
-        // Clear shared_comments store
-        if (database.objectStoreNames.contains(db.STORES.SHARED_COMMENTS)) {
-          const tx = database.transaction([db.STORES.SHARED_COMMENTS], 'readwrite');
-          tx.objectStore(db.STORES.SHARED_COMMENTS).clear();
-        }
+          // Clear shared_workouts store
+          if (database.objectStoreNames.contains(db.STORES.SHARED_WORKOUTS)) {
+            const tx = database.transaction([db.STORES.SHARED_WORKOUTS], 'readwrite');
+            tx.objectStore(db.STORES.SHARED_WORKOUTS).clear();
+          }
 
-        // Clear shared_workouts store
-        if (database.objectStoreNames.contains(db.STORES.SHARED_WORKOUTS)) {
-          const tx = database.transaction([db.STORES.SHARED_WORKOUTS], 'readwrite');
-          tx.objectStore(db.STORES.SHARED_WORKOUTS).clear();
-        }
-
-        // Clear deleted_items store (undo history)
-        if (database.objectStoreNames.contains(db.STORES.DELETED_ITEMS)) {
-          const tx = database.transaction([db.STORES.DELETED_ITEMS], 'readwrite');
-          tx.objectStore(db.STORES.DELETED_ITEMS).clear();
+          // Clear deleted_items store (undo history)
+          if (database.objectStoreNames.contains(db.STORES.DELETED_ITEMS)) {
+            const tx = database.transaction([db.STORES.DELETED_ITEMS], 'readwrite');
+            tx.objectStore(db.STORES.DELETED_ITEMS).clear();
+          }
         }
       }
     } catch (error) {
@@ -1017,9 +1019,26 @@ export async function clearUserData() {
       console.warn('Failed to cancel scheduled notifications:', error);
     }
 
+    // C10 FIX: Update state for exercises after removing custom ones
+    const state = getState() || {};
+    let remainingExercises = [];
+    try {
+      const db = await import('./database.js');
+      if (typeof db.exercisesLoad === 'function') {
+        const allExercises = (await db.exercisesLoad()) || [];
+        remainingExercises = allExercises.filter((ex) => !ex.isCustom);
+      }
+    } catch (error) {
+      console.warn('Failed to load exercises for state update:', error);
+    }
+
+    // Get modules for current locale
+    const { getLocale } = await import('../i18n.js');
+    const currentLocale = getLocale();
+    const modulesForLocale = currentLocale === 'es' ? remainingEs : remainingEn;
+
     // Keep the in-memory state in sync (reset user-owned data, preserve
     // onboarding completion so the user is not forced through onboarding).
-    const state = getState() || {};
     const defaultUser = {
       name: 'User',
       email: null,
@@ -1036,7 +1055,7 @@ export async function clearUserData() {
       notifications: { enabled: true, workoutReminders: true, achievements: true },
       appearance: { theme: 'light', fontSize: 'medium' },
       voiceCues: { enabled: true },
-      timerFeedback: { sound: true, vibration: true },
+      timerFeedback: { sound: true, vibration: true, enabled: true },
     };
     updateState({
       history: [],
@@ -1044,7 +1063,8 @@ export async function clearUserData() {
       user: defaultUser,
       settings: defaultSettings,
       routines: remainingRoutines,
-      modules: [...remainingEn],
+      modules: modulesForLocale,
+      exercises: remainingExercises,
     });
 
     return {

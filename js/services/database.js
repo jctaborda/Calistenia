@@ -59,6 +59,12 @@ function isQuotaExceededError(error) {
   // Strict check per IndexedDB spec: QuotaExceededError or DOMException with code 22
   if (error.name === '***') return true;
   if (error.name === 'DOMException' && error.code === 22) return true;
+  // Firefox uses NS_ERROR_DOM_QUOTA_REACHED
+  if (error.name === 'NS_ERROR_DOM_QUOTA_REACHED') return true;
+  // Safari/WebKit uses code 1014
+  if (error.code === 1014) return true;
+  // Code 22 for DOMException quota
+  if (error.code === 22) return true;
   // Fallback for older implementations
   const msg = String(error).toLowerCase();
   return msg.includes('quota') && msg.includes('exceeded');
@@ -312,24 +318,26 @@ export function openDatabase() {
             if (cursor) {
               legacyRecords.push(cursor.value);
               cursor.continue();
+            } else {
+              // Cursor exhausted — now safe to delete and recreate the store
+              // while the upgrade transaction is still active
+              const migrated = normalizeModulesRecords(legacyRecords);
+              try {
+                database.deleteObjectStore(STORES.MODULES);
+                const moduleStore = database.createObjectStore(STORES.MODULES, {
+                  keyPath: 'lang',
+                });
+                moduleStore.createIndex('lang', 'lang', { unique: true });
+                moduleStore.put({ lang: 'en', modules: migrated.en });
+                moduleStore.put({ lang: 'es', modules: migrated.es });
+              } catch (error) {
+                console.error('Error recreating modules store during migration:', error);
+              }
             }
           };
           cursorRequest.onerror = () => {
             console.error('Error reading legacy modules store:', cursorRequest.error);
           };
-
-          const migrated = normalizeModulesRecords(legacyRecords);
-          try {
-            database.deleteObjectStore(STORES.MODULES);
-            const moduleStore = database.createObjectStore(STORES.MODULES, {
-              keyPath: 'lang',
-            });
-            moduleStore.createIndex('lang', 'lang', { unique: true });
-            moduleStore.put({ lang: 'en', modules: migrated.en });
-            moduleStore.put({ lang: 'es', modules: migrated.es });
-          } catch (error) {
-            console.error('Error recreating modules store during migration:', error);
-          }
         }
       }
 

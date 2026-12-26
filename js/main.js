@@ -37,9 +37,11 @@ function installRootErrorHandler() {
         .then((module) => {
           main.innerHTML = module.renderErrorView(message);
         })
-        .catch((err) => {
+        .catch(async (err) => {
           logger.error('Failed to load error view:', err);
-          main.innerHTML = '<div class="error-view"><h1>Error</h1><p>' + message + '</p></div>';
+          // C9 FIX: Escape message to prevent XSS
+          const { escapeHtml } = await import('./utils/html-helpers.js');
+          main.innerHTML = '<div class="error-view"><h1>Error</h1><p>' + escapeHtml(message) + '</p></div>';
         });
     } else {
       // DOM not ready yet — wait for it
@@ -52,8 +54,10 @@ function installRootErrorHandler() {
               .then((module) => {
                 m.innerHTML = module.renderErrorView(message);
               })
-              .catch(() => {
-                m.innerHTML = '<div class="error-view"><h1>Error</h1><p>' + message + '</p></div>';
+              .catch(async () => {
+                // C9 FIX: Escape message to prevent XSS
+                const { escapeHtml } = await import('./utils/html-helpers.js');
+                m.innerHTML = '<div class="error-view"><h1>Error</h1><p>' + escapeHtml(message) + '</p></div>';
               });
           }
         },
@@ -626,13 +630,13 @@ window.addEventListener('hashchange', async (event) => {
   if (oldHash === 'active-workout' && newHash !== 'active-workout') {
     const state = getState();
     if (state.activeWorkout) {
-      navigationLock = true;
+      // Guard against re-entrant navigation while confirmation is pending
+      if (window._navigationLock) {
+        return;
+      }
+      window._navigationLock = true;
       try {
-        const confirmed = await showConfirmation(
-          t('active_workout.confirm_leave', {
-            default: 'You have an active workout in progress. Are you sure you want to leave?',
-          }),
-        );
+        const confirmed = await showConfirmation(t('active_workout.confirm_leave'));
 
         if (!confirmed) {
           // Prevent navigation by restoring the hash
@@ -640,7 +644,7 @@ window.addEventListener('hashchange', async (event) => {
           return;
         }
       } finally {
-        navigationLock = false;
+        window._navigationLock = false;
       }
     }
   }

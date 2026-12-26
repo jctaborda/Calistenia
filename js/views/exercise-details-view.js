@@ -104,7 +104,7 @@ export async function renderExerciseDetailsView(exerciseId) {
       const equip = equipment.find((e) => e.id === equipmentId);
       return equip
         ? ValidationService.sanitizeText(equip.name)
-        : `${t('exercise_details.none_specified')} ${equipmentId}`;
+        : `${t('exercise_details.none_specified')} ${escapeHtml(String(equipmentId))}`;
     })
     .join(', ');
 
@@ -115,7 +115,7 @@ export async function renderExerciseDetailsView(exerciseId) {
       const diff = difficulties.find((d) => d.id === diffId);
       return diff
         ? ValidationService.sanitizeText(diff.label)
-        : `${t('exercise_details.none_specified')} ${diffId}`;
+        : `${t('exercise_details.none_specified')} ${escapeHtml(String(diffId))}`;
     })
     .join(', ');
 

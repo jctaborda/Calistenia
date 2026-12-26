@@ -9,7 +9,7 @@ import { saveForUndo } from './undo-service.js';
 import { show } from './toast-service.js';
 import { showConfirmation as showConfirmationModal } from './confirmation-modal.js';
 import { formatWorkoutSummary } from '../utils/workout-summary.js';
-import { deleteRoutine as dbDeleteRoutine } from './database.js';
+import { deleteRoutine as dbDeleteRoutine, deleteWorkout, storeWorkout } from './database.js';
 import { routinesLoad } from './database.js';
 import { storeSharedComments, loadSharedComments } from './database.js';
 import { ValidationService } from './validation.js';
@@ -447,7 +447,7 @@ async function handleDeleteRoutines(type, id) {
 }
 
 function handleDeleteMetric(index) {
-  showConfirmationModal(t('profile.delete_metric_confirm')).then((confirmed) => {
+  showConfirmationModal(t('profile.delete_metric_confirm')).then(async (confirmed) => {
     if (!confirmed) return;
 
     const state = getState();
@@ -456,7 +456,7 @@ function handleDeleteMetric(index) {
 
     const metricToDelete = bodyMetrics[index];
     if (metricToDelete) {
-      saveForUndo('body-metric', metricToDelete, index);
+      await saveForUndo('body-metric', metricToDelete, index);
     }
 
     bodyMetrics.splice(index, 1);
@@ -473,20 +473,31 @@ function handleDeleteMetric(index) {
   });
 }
 
-function handleDeleteWorkoutHistory(index) {
-  showConfirmationModal(t('profile.delete_workout_confirm')).then((confirmed) => {
-    if (!confirmed) return;
-    const state = getState();
-    const historyItem = state.history[index];
-    if (!historyItem) return;
-    saveForUndo('workout-history', historyItem, index);
+async function handleDeleteWorkoutHistory(index) {
+  const confirmed = await showConfirmationModal(t('profile.delete_workout_confirm'));
+  if (!confirmed) return;
+
+  const state = getState();
+  const historyItem = state.history[index];
+  if (!historyItem) return;
+
+  try {
+    // Save for undo and persist deletion to IndexedDB
+    await saveForUndo('workout-history', historyItem, index);
+    await deleteWorkout(historyItem.id);
+
+    // Update state
     const newHistory = state.history.filter((_, i) => i !== index);
     updateState({ history: newHistory });
+
     // Re-render profile view
     import('../views/profile-view.js').then(({ renderProfileView }) => {
       renderProfileView();
     });
-  });
+  } catch (error) {
+    console.error('Failed to delete workout:', error);
+    show(t('profile.delete_workout_failed') || 'Failed to delete workout', 'error');
+  }
 }
 
 function handleShareWorkout(shareBtn = null) {

@@ -130,11 +130,11 @@ export class ProgressTrackingService {
    */
   _calculateExerciseVolume(exerciseEntry, options = {}) {
     const metrics = calculateExerciseVolume(exerciseEntry, options);
-    
+
     if (options.separateMetrics) {
       return metrics;
     }
-    
+
     // Backward compatibility - return total volume
     return metrics.totalVolume;
   }
@@ -555,7 +555,7 @@ export class ProgressTrackingService {
     const totalWeightedVolume = Object.values(muscleStats).reduce((sum, m) => sum + m.weightedVolume, 0);
     const totalBodyweightVolume = Object.values(muscleStats).reduce((sum, m) => sum + m.bodyweightVolume, 0);
     const totalVolume = Object.values(muscleStats).reduce((sum, m) => sum + m.totalVolume, 0);
-    
+
     const muscleBalance = {};
 
     Object.keys(muscleStats).forEach((id) => {
@@ -566,7 +566,7 @@ export class ProgressTrackingService {
         bodyweightPercentage: totalBodyweightVolume > 0 ? Math.round((muscle.bodyweightVolume / totalBodyweightVolume) * 100) : 0,
         percentage: totalVolume > 0 ? Math.round((muscle.totalVolume / totalVolume) * 100) : 0,
       };
-      
+
       if (!separateMetrics) {
         // Backward compatibility - only include percentage and volume
         delete stats.weightedVolume;
@@ -575,7 +575,7 @@ export class ProgressTrackingService {
         delete stats.bodyweightPercentage;
         stats.volume = muscle.totalVolume;
       }
-      
+
       muscleBalance[id] = stats;
     });
 
@@ -677,7 +677,8 @@ export class ProgressTrackingService {
   getChartData(chartType, exerciseId = null) {
     switch (chartType) {
     case 'weekly-volume': {
-      const weeklyVolume = this.getWeeklyVolume(4);
+      // C12 FIX: Use separateMetrics: false to get 'volume' field instead of 'totalVolume'
+      const weeklyVolume = this.getWeeklyVolume(4, { separateMetrics: false });
       return {
         type: 'line',
         title: t('progress.chart.weekly_volume.title'),
@@ -714,7 +715,8 @@ export class ProgressTrackingService {
     }
 
     case 'muscle-balance': {
-      const muscleBalance = this.getMuscleGroupBalance();
+      // C12 FIX: Use separateMetrics: false to get 'volume' field instead of 'totalVolume'
+      const muscleBalance = this.getMuscleGroupBalance({ separateMetrics: false });
       const muscleData = Object.values(muscleBalance)
         .filter((m) => m.volume > 0)
         .sort((a, b) => b.volume - a.volume);

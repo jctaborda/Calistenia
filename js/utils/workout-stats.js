@@ -58,11 +58,11 @@ export function calculateWorkoutStats(workout) {
  */
 export function calculateTotalVolume(workout, options = {}) {
   const metrics = calculateVolumeMetrics(workout, options);
-  
+
   if (options.separateMetrics) {
     return metrics;
   }
-  
+
   // Backward compatibility - return single volume value
   return metrics.totalVolume;
 }

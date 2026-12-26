@@ -30,6 +30,19 @@ function convertWeight(weightKg) {
   return weightKg;
 }
 
+/**
+ * Convert weight from imperial to metric (canonical kg) on save
+ * @param {number} weight - Weight in display units
+ * @returns {number} Weight in kilograms
+ */
+function convertWeightToKg(weight) {
+  const state = getState();
+  if (state.settings?.units === 'imperial') {
+    return Math.round((weight / 2.20462) * 10) / 10; // lb to kg
+  }
+  return weight;
+}
+
 export async function renderWorkoutCompletionView() {
   const main = document.getElementById('app');
   const state = getState();
@@ -173,9 +186,12 @@ export async function renderWorkoutCompletionView() {
             const weightInput = form.querySelector(
               `input[name="exercise-${exerciseIndex}-set-${setIndex}-weight"]`,
             );
-            const weight = weightInput
+            const weightDisplay = weightInput
               ? parseFloat(weightInput.value) || 0
               : exerciseData.weight || 0;
+
+            // Convert to canonical kg on save
+            const weight = convertWeightToKg(weightDisplay);
 
             return { reps, weight };
           });

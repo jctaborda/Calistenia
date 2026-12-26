@@ -20,7 +20,7 @@ export function calculateVolumeMetrics(workout, options = {}) {
 
   (workout?.exercises || []).forEach((exercise) => {
     const sets = normalizeSets(exercise);
-    
+
     if (sets.length === 0) return;
 
     const hasWeight = sets.some((s) => s.weight > 0);
@@ -67,9 +67,9 @@ function normalizeSets(exerciseEntry) {
   if (Array.isArray(exerciseEntry.actualRepsWithWeight) && exerciseEntry.actualRepsWithWeight.length > 0) {
     return exerciseEntry.actualRepsWithWeight.map((set) => {
       if (set && typeof set === 'object') {
-        return { 
-          reps: Number(set.reps) || 0, 
-          weight: Number(set.weight) || 0 
+        return {
+          reps: Number(set.reps) || 0,
+          weight: Number(set.weight) || 0,
         };
       }
       // Handle legacy numeric format
@@ -79,9 +79,9 @@ function normalizeSets(exerciseEntry) {
 
   // Support legacy actualReps format
   if (Array.isArray(exerciseEntry.actualReps) && exerciseEntry.actualReps.length > 0) {
-    return exerciseEntry.actualReps.map((reps) => ({ 
-      reps: Number(reps) || 0, 
-      weight: 0 
+    return exerciseEntry.actualReps.map((reps) => ({
+      reps: Number(reps) || 0,
+      weight: 0,
     }));
   }
 
@@ -97,7 +97,7 @@ function normalizeSets(exerciseEntry) {
 export function calculateExerciseVolume(exerciseEntry, options = {}) {
   const { includeBodyweight = true } = options;
   const sets = normalizeSets(exerciseEntry);
-  
+
   if (sets.length === 0) {
     return {
       weightedVolume: 0,
@@ -179,15 +179,15 @@ export function aggregateVolumeMetrics(workouts, options = {}) {
  */
 export function formatVolume(volume, isBodyweight = false) {
   if (volume === 0) return '0';
-  
+
   if (isBodyweight) {
     return `${volume} reps`;
   }
-  
+
   // Format weighted volume with K suffix for thousands
   if (volume >= 1000) {
     return `${(volume / 1000).toFixed(1).replace(/\.0$/, '')}K kg`;
   }
-  
+
   return `${volume} kg`;
 }
