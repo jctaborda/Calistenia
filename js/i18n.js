@@ -20,6 +20,8 @@ const translations = {
     // Header ARIA labels (M-21 FIX)
     'header.logo': 'logo',
     'header.toggle_dark_mode': 'Toggle dark mode',
+    'header.dark_mode_on': 'Dark mode: ON',
+    'header.dark_mode_off': 'Dark mode: OFF',
     'header.toggle_language': 'Toggle language',
     'header.main_navigation': 'Main navigation',
 
@@ -1149,6 +1151,8 @@ const translations = {
     // Header ARIA labels (M-21 FIX)
     'header.logo': 'logotipo',
     'header.toggle_dark_mode': 'Cambiar modo oscuro',
+    'header.dark_mode_on': 'Modo oscuro: ACTIVADO',
+    'header.dark_mode_off': 'Modo oscuro: DESACTIVADO',
     'header.toggle_language': 'Cambiar idioma',
     'header.main_navigation': 'Navegación principal',
 

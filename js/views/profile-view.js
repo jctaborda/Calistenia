@@ -285,7 +285,7 @@ async function loadStorageStats() {
       } else {
         quotaBar = '<div class="quota-bar quota-bar-success">';
       }
-      quotaBar += `<div class="quota-bar-fill" style="width: ${Math.min(percent, 100)}%;"></div></div>`;
+      quotaBar += `<div class="quota-bar-fill" ></div></div>`;
 
       statsContainer.innerHTML = `
         <p><strong>${t('profile.storage_used')}</strong> ${usageMB} MB / ${quotaMB} MB (${percent}% full)</p>
@@ -424,7 +424,7 @@ function renderWeightPerformanceChart(bodyMetrics, history, container) {
 
   const maxWorkouts = Math.max(...chartData.map((d) => d.totalReps), 1);
 
-  let svgContent = `<svg viewBox="0 0 ${width} ${height}" class="chart-svg" style="background: var(--card-bg, #fff); border-radius: 8px; border: 1px solid var(--gray-200);">`;
+  let svgContent = `<svg viewBox="0 0 ${width} ${height}" class="chart-svg" class="chart-svg">`;
 
   // Draw axes
   svgContent += `<line x1="${padding}" y1="${padding}" x2="${padding}" y2="${height - padding}" stroke="var(--gray-400)" stroke-width="1"/>`;

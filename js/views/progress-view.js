@@ -300,21 +300,21 @@ export async function renderProgressView() {
       </div>
 
       <!-- Statistics Overview -->
-      <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+      <div class="stats-grid" >
         <div class="stat-card stat-card--overview">
-          <div class="stat-value" style="color: var(--btn-start, #4CAF50);">${streakData.totalWorkouts}</div>
+          <div class="stat-value" class="stat-value-success">${streakData.totalWorkouts}</div>
           <div class="stat-label">${t('progress.total_workouts') || 'Total Workouts'}</div>
         </div>
         <div class="stat-card stat-card--overview">
-          <div class="stat-value" style="color: var(--warning-dark, #FF9800);">${streakData.currentStreak}</div>
+          <div class="stat-value" class="stat-value-warning">${streakData.currentStreak}</div>
           <div class="stat-label">${t('progress.current_streak') || 'Day Streak'}</div>
         </div>
         <div class="stat-card stat-card--overview">
-          <div class="stat-value" style="color: var(--btn-view, #2196F3);">${scheduleStats.upcoming}</div>
+          <div class="stat-value" class="stat-value-info">${scheduleStats.upcoming}</div>
           <div class="stat-label">${t('progress.upcoming') || 'Scheduled'}</div>
         </div>
         <div class="stat-card stat-card--overview">
-          <div class="stat-value" style="color: var(--purple, #9C27B0);">${scheduleStats.completionRate}%</div>
+          <div class="stat-value" class="stat-value-purple">${scheduleStats.completionRate}%</div>
           <div class="stat-label">${t('progress.completion_rate') || 'Completion'}</div>
         </div>
       </div>
@@ -433,19 +433,19 @@ export async function renderProgressView() {
             <h3>${t('progress.duration_stats') || 'Duration Statistics'}</h3>
             <div class="stats-mini-grid">
               <div class="text-center">
-                <div class="stat-value" style="color: var(--btn-view, #2196F3);">${durationTrends.avgDuration ? formatDuration(durationTrends.avgDuration) : '0'}</div>
+                <div class="stat-value" class="stat-value-info">${durationTrends.avgDuration ? formatDuration(durationTrends.avgDuration) : '0'}</div>
                 <div class="stat-label">${t('progress.avg_duration') || 'Average Duration'}</div>
               </div>
               <div class="text-center">
-                <div class="stat-value" style="color: var(--btn-start, #4CAF50);">${durationTrends.maxDuration ? formatDuration(durationTrends.maxDuration) : '0'}</div>
+                <div class="stat-value" class="stat-value-success">${durationTrends.maxDuration ? formatDuration(durationTrends.maxDuration) : '0'}</div>
                 <div class="stat-label">${t('progress.max_duration') || 'Longest Workout'}</div>
               </div>
               <div class="text-center">
-                <div class="stat-value" style="color: var(--warning-dark, #FF9800);">${durationTrends.minDuration ? formatDuration(durationTrends.minDuration) : '0'}</div>
+                <div class="stat-value" class="stat-value-warning">${durationTrends.minDuration ? formatDuration(durationTrends.minDuration) : '0'}</div>
                 <div class="stat-label">${t('progress.min_duration') || 'Shortest Workout'}</div>
               </div>
               <div class="text-center">
-                <div class="stat-value" style="color: var(--purple, #9C27B0);">${durationTrends.workoutsCount || 0}</div>
+                <div class="stat-value" class="stat-value-purple">${durationTrends.workoutsCount || 0}</div>
                 <div class="stat-label">${t('progress.total_workouts') || 'Total Workouts'}</div>
               </div>
             </div>
@@ -728,12 +728,12 @@ function renderWeightProgressChart(container, history, exercises) {
       .slice(0, 5)
       .map(
         (ex) => `
-        <div style="background: var(--card-bg); padding: 0.75rem; border-radius: 4px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div >
+          <div >
             <strong>${escapeHtml(ex.name)}</strong>
             <span style="color: var(--text-secondary);">${escapeHtml(ex.data.length)} workouts with weight</span>
           </div>
-          <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+          <div >
             Max weight: ${escapeHtml(Math.max(...ex.data.map((d) => d.maxWeight)))}kg | 
             Total volume: ${escapeHtml(ex.data.reduce((sum, d) => sum + d.totalVolume, 0))}kg
           </div>

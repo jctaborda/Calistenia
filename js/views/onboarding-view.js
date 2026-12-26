@@ -15,7 +15,7 @@ export function renderOnboardingView() {
         <div class="form-group">
           <label for="onboarding-name">${t('onboarding.name_label')} <input type="text" id="onboarding-name" name="name" required maxlength="50" title="${t('onboarding.name_title')}"></label>
         </div>
-        <div class="form-group" style="margin-top: 1rem;">
+        <div class="form-group" class="mt-1rem">
           <label for="onboarding-level">${t('onboarding.fitness_level')}
             <select id="onboarding-level" name="level" required>
               <option value="beginner">${t('difficulty.beginner')}</option>

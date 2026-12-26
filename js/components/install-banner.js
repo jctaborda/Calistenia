@@ -30,19 +30,47 @@ export function renderInstallBanner() {
   `;
 }
 
+// Cache version for install banner dismissal
+const INSTALL_BANNER_VERSION = '1.0.0';
+const INSTALL_BANNER_DISMISSED_KEY = 'pwa_install_banner_dismissed';
+
+/**
+ * Check if install banner was dismissed for current version
+ * @returns {boolean}
+ */
+function isBannerDismissedForVersion() {
+  const dismissed = localStorage.getItem(INSTALL_BANNER_DISMISSED_KEY);
+  if (!dismissed) return false;
+  
+  try {
+    const data = JSON.parse(dismissed);
+    return data.version === INSTALL_BANNER_VERSION;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Mark install banner as dismissed for current version
+ */
+function markBannerDismissed() {
+  localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, JSON.stringify({
+    version: INSTALL_BANNER_VERSION,
+    timestamp: Date.now()
+  }));
+}
+
 /**
  * Show the install banner
  */
 export function showInstallBanner() {
   // Check if app is already installed
   if (installPromptService.isAppInstalled()) {
-    console.log('[InstallBanner] App already installed, hiding banner');
     return;
   }
 
-  // Check if prompt was already shown
-  if (localStorage.getItem('pwa_install_prompt_shown') === 'true') {
-    console.log('[InstallBanner] Prompt already shown, hiding banner');
+  // Check if banner was dismissed for this version
+  if (isBannerDismissedForVersion()) {
     return;
   }
 
@@ -57,20 +85,31 @@ export function showInstallBanner() {
   // Show banner (add visible class)
   requestAnimationFrame(() => {
     bannerEl.classList.add('visible');
+    // Move focus to banner for accessibility
+    const firstButton = bannerEl.querySelector('button');
+    if (firstButton) {
+      firstButton.focus();
+    }
   });
+
+  // Store previous focus to restore when banner is dismissed
+  const previousFocus = document.activeElement;
 
   // Wire up install button
   const installBtn = bannerEl.querySelector('#install-banner-install');
   if (installBtn) {
     installBtn.addEventListener('click', () => {
-      console.log('[InstallBanner] Install button clicked');
-
       // Hide banner
       bannerEl.classList.remove('visible');
       setTimeout(() => bannerEl.remove(), 300);
 
-      // Mark as shown so we don't show again in this session
-      localStorage.setItem('pwa_install_prompt_shown', 'true');
+      // Mark as dismissed for this version
+      markBannerDismissed();
+
+      // Restore focus
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus();
+      }
 
       // Accept the prompt so the service triggers the native OS dialog
       installPromptService.handleInstallChoice('accepted');
@@ -81,14 +120,17 @@ export function showInstallBanner() {
   const dismissBtn = bannerEl.querySelector('#install-banner-dismiss');
   if (dismissBtn) {
     dismissBtn.addEventListener('click', () => {
-      console.log('[InstallBanner] Dismiss button clicked');
-
       // Hide banner
       bannerEl.classList.remove('visible');
       setTimeout(() => bannerEl.remove(), 300);
 
-      // Mark as shown so we don't show again in this session
-      localStorage.setItem('pwa_install_prompt_shown', 'true');
+      // Mark as dismissed for this version
+      markBannerDismissed();
+
+      // Restore focus
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus();
+      }
 
       // Notify the pending prompt so it resolves instead of timing out
       installPromptService.handleInstallChoice('dismissed');

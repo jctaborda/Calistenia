@@ -24,10 +24,11 @@ export function showConfirmation(message) {
     overlay.className = 'confirm-modal-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'confirm-modal-title');
     const escapedMessage = ValidationService.sanitizeText(message);
     overlay.innerHTML = `
       <div class="confirm-modal-content">
-        <h2>${t('common.confirm')}</h2>
+        <h2 id="confirm-modal-title">${t('common.confirm')}</h2>
         <p>${escapedMessage}</p>
         <div class="confirm-modal-actions">
           <button class="btn btn-secondary confirm-cancel">${t('common.cancel')}</button>

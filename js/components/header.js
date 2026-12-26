@@ -14,17 +14,22 @@ export function renderHeader() {
   // Get current route for aria-current
   const currentHash = window.location.hash || '#home';
 
+  // Dynamic theme toggle label based on current state
+  const themeLabel = isDarkMode 
+    ? t('header.dark_mode_on') 
+    : t('header.dark_mode_off');
+
   return `
     <header id="app-header">
       <div class="flex-container">
         <span class="logo-icon" role="img" aria-label="${t('header.logo')}">💪</span>
         <h2 class="app-title">${t('app.title')}</h2>
         <div class="header-controls">
-          <button id="theme-toggle" class="theme-toggle" aria-label="${t('header.toggle_dark_mode')}">
+          <button id="theme-toggle" class="theme-toggle" aria-label="${themeLabel}" aria-pressed="${isDarkMode}">
             <span class="icon">${isDarkMode ? t('theme.light') : t('theme.dark')}</span>
           </button>
-          <button id="locale-toggle" class="locale-toggle" aria-label="${t('header.toggle_language')}">
-            <span class="icon">🌐 ${nextLocale.toUpperCase()}</span>
+          <button id="locale-toggle" class="locale-toggle" aria-label="${t('header.toggle_language')}" lang="${locale}">
+            <span class="icon">🌐 ${locale.toUpperCase()} → ${nextLocale.toUpperCase()}</span>
           </button>
         </div>
       </div>

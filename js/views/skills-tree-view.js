@@ -610,7 +610,9 @@ export async function renderSkillsTreeView() {
           <button id="reset-view-btn" class="btn btn-secondary btn-sm" aria-label="Reset view">⟲</button>
         </div>
         <div class="skills-tree-viewport-inner" id="skills-tree-viewport-inner">
-          <svg width="${treeLayout.width}" height="${treeLayout.height}" id="skills-tree-svg" class="chart-svg">
+          <svg width="${treeLayout.width}" height="${treeLayout.height}" id="skills-tree-svg" class="chart-svg" role="img" aria-labelledby="skills-tree-title skills-tree-desc">
+            <title id="skills-tree-title">${t('skills_tree.exercise_progression')}</title>
+            <desc id="skills-tree-desc">${t('skills_tree.desc_1')} ${t('skills_tree.desc_2')} ${t('skills_tree.desc_3')}</desc>
             ${treeLayout.connections}
             ${treeLayout.nodes}
           </svg>

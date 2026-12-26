@@ -4461,3 +4461,73 @@ html.dark .install-banner a {
   justify-content: flex-end;
   flex-wrap: wrap;
 }
+
+/* ===== UTILITY CLASSES FOR INLINE STYLE REPLACEMENTS ===== */
+
+/* Stats grid layout */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+/* Stat value colors */
+.stat-value-success {
+  color: var(--btn-start, #4CAF50);
+}
+
+.stat-value-warning {
+  color: var(--warning-dark, #FF9800);
+}
+
+.stat-value-info {
+  color: var(--btn-view, #2196F3);
+}
+
+.stat-value-purple {
+  color: var(--purple, #9C27B0);
+}
+
+/* Progress bar fill */
+.progress-bar-fill {
+  height: 100%;
+  background: var(--success);
+  transition: width 0.3s;
+}
+
+/* Weight tracking card */
+.weight-tracking-card {
+  background: var(--card-bg);
+  padding: 0.75rem;
+  border-radius: 4px;
+}
+
+.weight-tracking-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.weight-tracking-meta {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+}
+
+/* Cursor pointer utility */
+.cursor-pointer {
+  cursor: pointer;
+}
+
+/* Margin top utility */
+.mt-1rem {
+  margin-top: 1rem;
+}
+
+/* Chart SVG styling */
+.chart-svg {
+  background: var(--card-bg, #fff);
+  border-radius: 8px;
+  border: 1px solid var(--gray-200);
+}
