@@ -40,6 +40,13 @@ export class AIFormService {
   async initialize() {
     if (this.pose) return;
 
+    // Check online status before attempting to load model assets
+    if (!navigator.onLine) {
+      const error = new Error('AI model requires internet connection for first load');
+      error.name = 'OfflineError';
+      throw error;
+    }
+
     try {
       // Resolve paths relative to this module so the app works when deployed
       // under a subpath (e.g. GitHub Pages at /Calistenia/).
@@ -91,6 +98,10 @@ export class AIFormService {
       await this.pose.initialize();
     } catch (error) {
       console.error('[AIFormService] Failed to initialize MediaPipe:', error);
+      // Enhance error with context for better error classification
+      if (!error.name) {
+        error.name = 'MediaPipeError';
+      }
       throw error;
     }
   }

@@ -745,6 +745,7 @@ const translations = {
     ai_camera_not_found: 'No camera found on this device.',
     ai_camera_in_use: 'Camera is in use by another app. Close other camera apps and try again.',
     ai_model_load_error: 'AI model failed to load. Check your connection and try again.',
+    ai_offline_error: 'AI tracking requires internet connection for first load. Please connect and try again.',
     ai_start_camera: 'Allow Camera Access',
     ai_permission_explainer:
       'AI form tracking needs camera access to analyze your form in real time.',
@@ -1884,6 +1885,8 @@ const translations = {
       'La cámara está en uso por otra app. Cierra otras aplicaciones de cámara e intenta de nuevo.',
     ai_model_load_error:
       'El modelo de IA no se pudo cargar. Verifica tu conexión e intenta de nuevo.',
+    ai_offline_error:
+      'El seguimiento de IA requiere conexión a internet para la primera carga. Por favor conéctate e intenta de nuevo.',
     ai_start_camera: 'Permitir Acceso a Cámara',
     ai_permission_explainer:
       'El seguimiento de forma con IA necesita acceso a la cámara para analizar tu forma en tiempo real.',
