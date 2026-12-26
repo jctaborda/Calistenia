@@ -416,7 +416,7 @@ export async function renderProgressView() {
                       <span class="text-secondary">${m.percentage}%</span>
                     </div>
                     <div class="progress-bar-track">
-                      <div class="progress-bar-fill" style="width: ${m.percentage}%;"></div>
+                      <div class="progress-bar-fill" style="--pct: ${m.percentage}%"></div>
                     </div>
                   </div>
                 `,

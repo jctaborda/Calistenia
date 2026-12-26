@@ -171,6 +171,21 @@
   --orange-900: #e65100;
 }
 
+/* Light mode defaults - ensure these are applied when html.dark is NOT present */
+html:not(.dark) {
+  background: var(--body-bg);
+  color: var(--text-primary);
+}
+
+html:not(.dark) body {
+  background: var(--body-bg);
+  color: var(--text-primary);
+}
+
+html:not(.dark) #app {
+  background: var(--body-bg);
+}
+
 /* Emoji support */
 .achievement-emoji {
   font-family: var(--emoji-font);
@@ -184,7 +199,8 @@
 html,
 body {
   height: 100%;
-  min-height: 100vh;
+  min-height: 100vh; /* Fallback for older browsers */
+  min-height: 100dvh; /* Dynamic viewport height for mobile */
 }
 
 #app {
@@ -411,7 +427,63 @@ li {
 }
 
 .hidden {
-  display: none;
+}
+
+/* Additional utility classes */
+.flex-end {
+  justify-content: flex-end;
+}
+
+.flex-gap {
+  gap: 1rem;
+}
+
+.flex-btn {
+  flex: 1;
+}
+
+.mb-05rem {
+  margin-bottom: 0.5rem;
+}
+
+.mb-1rem {
+  margin-bottom: 1rem;
+}
+
+.mt-2rem {
+  margin-top: 2rem;
+}
+
+.ml-1rem {
+  margin-left: 1rem;
+}
+
+.p-2rem {
+  padding: 2rem;
+}
+
+.max-w-400 {
+  max-width: 400px;
+}
+
+.min-h-80 {
+  min-height: 80px;
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.pointer-events-none {
+  pointer-events: none;
+}
+
+.input-accent {
+  accent-color: var(--btn-primary);
+}
+
+.textarea-accent {
+  accent-color: var(--btn-primary);
 }
 
 .bottom-sheet-overlay.hidden {
@@ -423,8 +495,159 @@ li {
 }
 
 .text-muted {
+}
+
+/* Text color utilities */
+.text-secondary {
+  color: var(--text-secondary);
+}
+
+.text-gray-600 {
   color: var(--gray-600);
 }
+
+.text-center-muted {
+  text-align: center;
+  color: var(--gray-600);
+}
+/* Form and card utility classes */
+.form-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--gray-300);
+  border-radius: 6px;
+  background: var(--gray-100);
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.form-hint {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+}
+
+.card-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+}
+
+.icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+}
+
+.view {
+  min-height: 100vh;
+}
+
+.view-container {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.content-section {
+  margin-bottom: 2rem;
+}
+
+.content-block {
+  margin-bottom: 1.5rem;
+}
+
+.filter-section {
+  margin-bottom: 1.5rem;
+}
+
+.exercise-card-name {
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+}
+
+.exercise-card-description {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin: 0.5rem 0;
+}
+
+.exercise-card-tags {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+.exercise-card-controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.selected-exercise-item {
+  background: var(--gray-100);
+  border: 2px solid var(--btn-primary);
+  border-radius: 6px;
+  padding: 0.75rem;
+}
+
+.tree-filter-control {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--gray-300);
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+
+.tree-filter-select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--gray-300);
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+
+.onboarding-form {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.error-view {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+
+.error-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.stats-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.workout-stats {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.potential-achievements {
+  background: var(--gray-100);
+  padding: 1rem;
+  border-radius: 8px;
+  margin-top: 1rem;
+}
+
 .text-success {
   color: var(--success);
 }
@@ -475,7 +698,7 @@ li {
   background: var(--bg-secondary);
   color: var(--text-primary);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   font-weight: 600;
   text-align: center;
 }
@@ -581,13 +804,24 @@ li {
 }
 
 .draggable-item {
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .draggable-item:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 16px var(--shadow-blue-2);
 }
+
+/* Drag and drop feedback */
+.draggable-item.drag-over {
+  background: var(--gray-200);
+  border: 2px dashed var(--btn-primary);
+  opacity: 0.7;
+}
+/* Dragging state for drag-and-drop */
+.dragging {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
 
 .drag-handle {
   cursor: grab;
@@ -783,9 +1017,62 @@ li {
   margin-top: 0;
   color: var(--btn-primary);
 }
+/* Timer and HIIT classes */
+.hiit-timer-active {
+  border: 2px solid var(--btn-primary);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.hiit-phase {
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.hiit-time {
+  font-size: 2rem;
+  font-weight: bold;
+  color: var(--btn-primary);
+}
+
+.hiit-round {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.rest-timer-container {
+  background: var(--gray-100);
+  padding: 1.5rem;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.timer-display {
+  font-size: 3rem;
+  font-weight: bold;
+  color: var(--btn-primary);
+  font-variant-numeric: tabular-nums;
+}
+
 
 /* Modal styles */
 .modal-content {
+
+/* Modal wrapper - base positioning */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: var(--z-modal);
+}
   background: var(--white);
   padding: 2rem;
   border-radius: 10px;
@@ -828,10 +1115,25 @@ select:focus {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Add focus-visible styles for better accessibility */
+button:focus-visible,
+.btn:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--btn-primary);
+  outline-offset: 2px;
+}
 }
 
 /* Dark Mode */
@@ -1061,6 +1363,85 @@ html.dark .ai-feedback-card {
 html.dark .stat-info {
   color: var(--tag-bg);
 }
+/* Additional dark mode overrides for missing classes */
+html.dark .setting-item {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .favorite-toggle {
+  background: var(--dark-input-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .workout-count {
+  background: var(--dark-input-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .status-indicator {
+  background: var(--dark-input-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .error-details {
+  background: var(--dark-input-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .suggestion-box {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .card-muted {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .skills-tree-viewport {
+  background: var(--dark-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .section-tab {
+  background: var(--dark-input-bg);
+  color: var(--tag-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .card-row {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .schedule-section {
+  background: var(--dark-card-bg);
+  color: var(--tag-bg);
+}
+
+html.dark .progress-bar-track {
+  background: var(--dark-input-bg);
+}
+
+html.dark .quota-bar {
+  background: var(--dark-input-bg);
+}
+
+html.dark .btn-icon:hover {
+  background: var(--gray-800);
+}
+
+html.dark .setting-select {
+  background: var(--dark-input-bg);
+  color: var(--tag-bg);
+  border-color: var(--dark-border);
+}
+
+html.dark .chart-container {
+  background: var(--dark-card-bg);
+}
+
 
 /* Exercise Manager Form */
 .exercise-form-container {
@@ -1087,7 +1468,7 @@ html.dark .stat-info {
   color: var(--text-primary);
   cursor: pointer;
   font-size: 1rem;
-  transition: all 0.3s ease;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
   border-radius: 4px 4px 0 0;
   font-family: inherit;
   font-weight: 600;
@@ -1249,7 +1630,7 @@ html.dark .stat-info {
   border-left-color: var(--diff-advanced);
 }
 
-.loading {
+body.loading {
   text-align: center;
   color: var(--gray-600);
   padding: 2rem;
@@ -1552,9 +1933,13 @@ html.dark .loading {
 }
 
 .node:hover circle {
-  stroke: var(--warning-orange);
+}
+
+/* Keyboard focus indicator for tree nodes */
+.node.node-focused circle {
+  stroke: var(--btn-primary);
   stroke-width: 3px;
-  cursor: pointer;
+  filter: drop-shadow(0 0 4px var(--btn-primary));
 }
 
 .exercise-label {
@@ -2113,6 +2498,24 @@ small {
   background: var(--light-hover);
 }
 
+
+/* Undo toast container */
+.undo-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--gray-800);
+  color: var(--white);
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  animation: toast-slide-up 0.3s ease;
+}
 .undo-toast::after {
   content: '';
   position: absolute;
@@ -2330,7 +2733,7 @@ small {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
   text-align: center;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
   border: none;
   width: 100%;
 }
@@ -2620,7 +3023,7 @@ html.dark h2 {
   border-radius: var(--radius-md);
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   border: 2px solid transparent;
   background: var(--gray-100);
   color: var(--gray-700);
@@ -2816,7 +3219,7 @@ html.dark .content-value {
   border-radius: 8px;
   margin-bottom: 0.5rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .checkbox-list label:hover {
@@ -2842,7 +3245,7 @@ html.dark .content-value {
   padding: 0.75rem 1rem;
   margin-bottom: 0.5rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .bottom-sheet .checkbox-item:hover {
@@ -2939,9 +3342,12 @@ html.dark .content-value {
 .app-toast__dismiss:focus-visible {
   opacity: 1;
 }
-.app-toast.toast-success,
 .app-toast.toast-info {
   background: var(--btn-primary);
+  color: var(--white);
+}
+.app-toast.toast-success {
+  background: var(--success);
   color: var(--white);
 }
 .app-toast.toast-error {
@@ -2951,10 +3357,6 @@ html.dark .content-value {
 .app-toast.toast-warning {
   background: var(--warning-dark);
   color: var(--gray-900);
-}
-.app-toast.toast-success {
-  background: var(--success);
-  color: var(--white);
 }
 
 @keyframes toast-in {
@@ -3156,7 +3558,7 @@ html.dark .content-value {
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   min-width: 2.5rem;
   text-align: center;
   display: inline-block;
@@ -3646,12 +4048,12 @@ textarea.error:focus {
 }
 
 .ai-overlay-canvas--main {
-  z-index: 5;
+  z-index: var(--z-tree-circle);
 }
 
 .ai-overlay-canvas--overlay {
   pointer-events: none;
-  z-index: 100;
+  z-index: var(--z-tree-controls);
 }
 
 /* Dark mode bottom-sheet */
@@ -3979,7 +4381,22 @@ html.dark .install-banner a {
 }
 
 .btn-icon:hover {
-  background: var(--gray-200);
+}
+
+/* Storage status indicators */
+.storage-status-text {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.storage-warning {
+  color: var(--warning-orange);
+  font-weight: 600;
+}
+
+.storage-critical {
+  color: var(--btn-danger);
+  font-weight: 600;
 }
 
 .btn-small {

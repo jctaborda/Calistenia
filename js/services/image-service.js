@@ -32,7 +32,7 @@ export class ImageService {
         img.src = fallbackSrc;
       } else {
         // Use a generic placeholder or hide the image
-        img.style.display = 'none';
+        img.classList.add('hidden');
 
         // Optionally add a tooltip or message
         img.title = t('image_service.image_not_available');
