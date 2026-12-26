@@ -5,6 +5,7 @@
 
 import { t, getLocale } from '../i18n.js';
 import { logger } from '../utils/logger.js';
+import { getState } from './state.js';
 
 function getBrowserNotificationPermission() {
   if (typeof window === 'undefined' || typeof window.Notification === 'undefined') {
@@ -71,8 +72,8 @@ export class NotificationService {
       const state = getState();
       return state.settings?.notifications?.workoutReminders !== false;
     } catch {
-      // Default to enabled if state not available
-      return true;
+      // H5 FIX: Return false on error instead of true
+      return false;
     }
   }
 

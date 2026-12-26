@@ -505,11 +505,13 @@ export async function putExercise(exercise) {
   const transaction = database.transaction([STORES.EXERCISES], 'readwrite');
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.EXERCISES);
-  const putRequest = store.put(exercise);
+  store.put(exercise);
 
+  // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
-    putRequest.onsuccess = () => resolve({ success: true, exercise });
-    putRequest.onerror = () => reject(putRequest.error);
+    transaction.oncomplete = () => resolve({ success: true, exercise });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -518,11 +520,13 @@ export async function deleteExercise(id) {
   const transaction = database.transaction([STORES.EXERCISES], 'readwrite');
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.EXERCISES);
-  const deleteRequest = store.delete(id);
+  store.delete(id);
 
+  // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
-    deleteRequest.onsuccess = () => resolve({ success: true, id });
-    deleteRequest.onerror = () => reject(deleteRequest.error);
+    transaction.oncomplete = () => resolve({ success: true, id });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -573,11 +577,13 @@ export async function storeDataVersion(version) {
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.DATA_VERSION);
 
-  const putRequest = store.put({ key: 'dataVersion', version });
+  store.put({ key: 'dataVersion', version });
 
+  // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
-    putRequest.onsuccess = () => resolve({ success: true });
-    putRequest.onerror = () => reject(putRequest.error);
+    transaction.oncomplete = () => resolve({ success: true });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -618,11 +624,17 @@ export async function storeAIConfigs(data) {
 
   // Store keyed by lang ('en'/'es') so entries don't overwrite each other
   const storeKeyPath = store.keyPath;
-  const putRequest = storeKeyPath ? store.put(data) : store.put(data, data.lang);
+  if (storeKeyPath) {
+    store.put(data);
+  } else {
+    store.put(data, data.lang);
+  }
 
+  // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
-    putRequest.onsuccess = () => resolve({ success: true });
-    putRequest.onerror = () => reject(putRequest.error);
+    transaction.oncomplete = () => resolve({ success: true });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -692,16 +704,17 @@ export async function storeWorkout(workout) {
   const store = transaction.objectStore(STORES.WORKOUTS);
 
   const putRequest = store.put(workout);
+  putRequest.onerror = () => {
+    if (isQuotaExceededError(putRequest.error)) {
+      showQuotaExceededMessage();
+    }
+  };
 
+  // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
-    putRequest.onsuccess = () => resolve({ success: true });
-    putRequest.onerror = () => {
-      if (isQuotaExceededError(putRequest.error)) {
-        showQuotaExceededMessage();
-      }
-      console.error('Error storing workout:', putRequest.error);
-      reject(putRequest.error);
-    };
+    transaction.oncomplete = () => resolve({ success: true });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -746,12 +759,13 @@ export async function deleteWorkout(workoutId) {
   const transaction = database.transaction([STORES.WORKOUTS], 'readwrite');
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.WORKOUTS);
+  store.delete(workoutId);
 
-  const deleteRequest = store.delete(workoutId);
-
+  // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
-    deleteRequest.onsuccess = () => resolve({ success: true });
-    deleteRequest.onerror = () => reject(deleteRequest.error);
+    transaction.oncomplete = () => resolve({ success: true });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -924,9 +938,11 @@ export async function saveDeletedItem(type, item, originalId) {
 
   const putRequest = store.put(itemData);
 
+  // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
-    putRequest.onsuccess = () => resolve({ success: true, id: putRequest.result });
-    putRequest.onerror = () => reject(putRequest.error);
+    transaction.oncomplete = () => resolve({ success: true, id: putRequest.result });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -956,12 +972,13 @@ export async function deleteDeletedItem(id) {
   const transaction = database.transaction([STORES.DELETED_ITEMS], 'readwrite');
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.DELETED_ITEMS);
+  store.delete(id);
 
-  const deleteRequest = store.delete(id);
-
+  // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
-    deleteRequest.onsuccess = () => resolve({ success: true });
-    deleteRequest.onerror = () => reject(deleteRequest.error);
+    transaction.oncomplete = () => resolve({ success: true });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -990,7 +1007,10 @@ export async function clearExpiredDeletedItems(retentionMs) {
         });
       }
 
-      resolve({ deletedCount });
+      // H7 FIX: Resolve on transaction completion, not request success
+      transaction.oncomplete = () => resolve({ deletedCount });
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
     };
     request.onerror = () => {
       console.error('Error clearing expired deleted items:', request.error);
@@ -1040,16 +1060,17 @@ export async function storeSharedComments(workoutId, commentsArray) {
   const store = transaction.objectStore(STORES.SHARED_COMMENTS);
 
   const putRequest = store.put({ workoutId, comments: sanitizedComments });
+  putRequest.onerror = () => {
+    if (isQuotaExceededError(putRequest.error)) {
+      showQuotaExceededMessage();
+    }
+  };
 
+  // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
-    putRequest.onsuccess = () => resolve({ success: true });
-    putRequest.onerror = () => {
-      if (isQuotaExceededError(putRequest.error)) {
-        showQuotaExceededMessage();
-      }
-      console.error('Error storing shared comments:', putRequest.error);
-      reject(putRequest.error);
-    };
+    transaction.oncomplete = () => resolve({ success: true });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 

@@ -20,11 +20,7 @@ import { show } from './toast-service.js';
 import { loadFromCacheOrFetch } from './cache-utils.js';
 import { t } from '../i18n.js';
 import { logger } from '../utils/logger.js';
-
-// Avoid circular dependency with i18n.js - get locale from localStorage directly
-function getLocale() {
-  return localStorage.getItem('locale') || 'en';
-}
+import { getLocale } from '../i18n.js';
 
 // ==================== M-15: Request Deduplication ====================
 // Prevents duplicate fetchLocaleData calls for the same locale
@@ -451,22 +447,25 @@ export async function loadAllRoutines() {
 
 // Clear all data cache (for debugging/testing)
 export async function clearDataCache() {
-  try {
-    await Promise.all([
-      storeExercises([]),
-      storeCategories([]),
-      storeEquipment([]),
-      storeMuscles([]),
-      storeDifficulties([]),
-      storeRoutines([]),
-      storeDataVersion(null), // Also clear the version to force a fresh fetch
-    ]);
-    cacheInitialized = false;
-    cachedDataFile = null;
-  } catch (error) {
-    logger.error('Error clearing data cache:', error);
-    show(t('data_cache.clear_failed'), 'error');
-  }
+  // H6 FIX: Serialize through mutation chain to prevent races with in-flight loads
+  return runCacheMutation(async () => {
+    try {
+      await Promise.all([
+        storeExercises([]),
+        storeCategories([]),
+        storeEquipment([]),
+        storeMuscles([]),
+        storeDifficulties([]),
+        storeRoutines([]),
+        storeDataVersion(null), // Also clear the version to force a fresh fetch
+      ]);
+      cacheInitialized = false;
+      cachedDataFile = null;
+    } catch (error) {
+      logger.error('Error clearing data cache:', error);
+      show(t('data_cache.clear_failed'), 'error');
+    }
+  });
 }
 
 // Get the current cached data (for admin page and other consumers)

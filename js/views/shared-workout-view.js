@@ -25,27 +25,18 @@ export async function renderSharedWorkoutView(workoutId) {
 
     // M-01: Validate workout payload structure
     if (!workout || typeof workout !== 'object') {
-      main.innerHTML = renderHeader() + renderErrorView(t('shared_workout.not_found'));
+      // H10 FIX: Use renderErrorView alone (it already includes renderHeader)
+      main.innerHTML = renderErrorView(t('shared_workout.not_found'));
       return;
     }
 
     if (!workout.exercises || !Array.isArray(workout.exercises)) {
-      main.innerHTML = renderHeader() + renderErrorView(t('shared_workout.malformed_data'));
+      // H10 FIX: Use renderErrorView alone (it already includes renderHeader)
+      main.innerHTML = renderErrorView(t('shared_workout.malformed_data'));
       return;
     }
 
-    if (!workout) {
-      main.innerHTML =
-        renderHeader() +
-        `
-         <div class="card">
-           <h1>${t('shared_workout.not_found')}</h1>
-           <p>${t('shared_workout.not_found_desc')}</p>
-           <button class="btn" data-nav="#home">${t('shared_workout.back')}</button>
-         </div>
-       `;
-      return;
-    }
+    // H10 FIX: Removed unreachable dead block (line 37 was unreachable due to early return above)
 
     // M-01: Load comments with error handling
     let sharedComments = [];
@@ -134,7 +125,8 @@ export async function renderSharedWorkoutView(workoutId) {
     // Comment form is handled by event-delegation.js
   } catch (error) {
     console.error('[SharedWorkoutView] Failed to render:', error);
-    main.innerHTML = renderHeader() + renderErrorView(t('shared_workout.load_error'));
+    // H10 FIX: Use renderErrorView alone (it already includes renderHeader)
+    main.innerHTML = renderErrorView(t('shared_workout.load_error'));
   }
 }
 

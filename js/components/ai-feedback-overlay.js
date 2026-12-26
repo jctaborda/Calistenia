@@ -70,6 +70,8 @@ export class AIFeedbackOverlay {
       if (document.hidden) {
         this.stop();
       } else if (this.videoElement) {
+        // H1 FIX: Force a redraw when coming back from background
+        this.needsRedraw = true;
         this.start();
       }
     };
@@ -114,6 +116,17 @@ export class AIFeedbackOverlay {
    */
   setVideo(video) {
     if (!video) return;
+
+    // H1 FIX: Guard against null canvases (can happen after destroy/restart)
+    // Re-initialize if canvases don't exist
+    if (!this.canvas || !this.overlayCanvas) {
+      this.init(this.container?.id);
+      // If init failed (no container), we can't proceed
+      if (!this.canvas || !this.overlayCanvas) {
+        console.warn('[AIFeedbackOverlay] Cannot set video - canvases not initialized');
+        return;
+      }
+    }
 
     // Store video element reference
     this.videoElement = video;

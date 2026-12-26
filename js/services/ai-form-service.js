@@ -221,6 +221,7 @@ export class AIFormService {
     this.exerciseId = exerciseId;
     this.aiConfig = aiConfig;
     this.mode = mode;
+    // H2 FIX: Set isRunning AFTER all async work completes and before starting loop
     this.isRunning = true;
     this.lastVideoTime = 0;
     this.repCount = 0;
@@ -231,6 +232,7 @@ export class AIFormService {
       stream.getTracks().forEach((t) => t.stop());
       this.video?.remove();
       this.video = null;
+      this.isRunning = false;
       const err = new Error('AI tracking start cancelled');
       err.name = 'AbortError';
       throw err;

@@ -437,6 +437,8 @@ export async function initExerciseForm(editId, setStateFn) {
           ...existingExercise,
           ...data,
           id: existingExercise.id,
+          // H3 FIX: Preserve isCustom flag when editing
+          isCustom: existingExercise.isCustom === true,
         };
 
         await saveExercisesToStorage(references.exercises);
@@ -456,6 +458,9 @@ export async function initExerciseForm(editId, setStateFn) {
           .filter((id) => typeof id === 'number');
         const maxId = numericIds.length > 0 ? Math.max(...numericIds) : 0;
         data.id = maxId + 1;
+
+        // H3 FIX: Mark user-created exercises with isCustom flag
+        data.isCustom = true;
 
         references.exercises.push(data);
 
@@ -503,6 +508,10 @@ export async function initExerciseForm(editId, setStateFn) {
 
   function cancelEdit() {
     editingExerciseId = null;
-    document.getElementById('exerciseForm').reset();
+    // H12 FIX: Add null guard before reset
+    const form = document.getElementById('exerciseForm');
+    if (form) {
+      form.reset();
+    }
   }
 }

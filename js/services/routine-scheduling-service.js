@@ -2,6 +2,7 @@
  * RoutineSchedulingService - Handles scheduled workouts and reminders
  */
 import { generateId } from '../utils/id-utils.js';
+import { getState } from './state.js';
 
 function formatLocalDate(date) {
   const y = date.getFullYear();
@@ -27,8 +28,8 @@ export class RoutineSchedulingService {
       const state = getState();
       return state.settings?.notifications?.workoutReminders !== false;
     } catch {
-      // Default to enabled if state not available
-      return true;
+      // H5 FIX: Return false on error instead of true
+      return false;
     }
   }
 
