@@ -85,8 +85,8 @@ export async function renderSkillModulesView() {
                   <span class="tag">${(module.exercises || []).length} ${t('skills.exercises')}</span>
                 </div>
                 <div class="controls">
-                  <button class="view-btn module-action-btn" data-type="view" data-id="${escapeHtml(module.id)}">${t('common.view')}</button>
-                  <button class="edit-btn module-action-btn" data-type="edit" data-id="${escapeHtml(module.id)}">${t('common.edit')}</button>
+                  <button class="view-btn module-action-btn" data-type="view" data-id="${encodeURIComponent(module.id)}">${t('common.view')}</button>
+                  <button class="edit-btn module-action-btn" data-type="edit" data-id="${encodeURIComponent(module.id)}">${t('common.edit')}</button>
                   ${isCompleted ? '<span class="completed-badge">✅ ' + t('skills.complete') + '</span>' : ''}
                 </div>
               </div>
@@ -119,13 +119,14 @@ export async function renderSkillModulesView() {
     const moduleActionBtn = target.closest('.module-action-btn');
     if (moduleActionBtn) {
       const type = moduleActionBtn.getAttribute('data-type');
-      const id = moduleActionBtn.getAttribute('data-id');
+      // M9 FIX: Decode the ID that was encoded with encodeURIComponent
+      const id = decodeURIComponent(moduleActionBtn.getAttribute('data-id'));
 
       if (type === 'view') {
-        window.location.hash = `#skill-module/${id}`;
+        window.location.hash = `#skill-module/${encodeURIComponent(id)}`;
       } else if (type === 'edit') {
         // Navigate to dedicated module admin view
-        window.location.hash = `#module-admin/${id}`;
+        window.location.hash = `#module-admin/${encodeURIComponent(id)}`;
       }
     }
   };

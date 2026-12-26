@@ -3,7 +3,7 @@
  */
 
 import { getLocale, t } from '../i18n.js';
-import { getState } from './state.js';
+import { getState, updateState } from './state.js';
 
 export class VoiceCuesService {
   constructor(synth = undefined) {
@@ -80,18 +80,48 @@ export class VoiceCuesService {
   }
 
   /**
-   * Enable voice cues
+   * Enable voice cues and persist to state
    */
   enable() {
     this.voiceEnabled = true;
+    // M14 FIX: Persist preference to state
+    try {
+      const state = getState();
+      updateState({
+        settings: {
+          ...state.settings,
+          voiceCues: {
+            ...state.settings?.voiceCues,
+            enabled: true,
+          },
+        },
+      });
+    } catch (error) {
+      console.warn('Failed to persist voice cues enabled state:', error);
+    }
   }
 
   /**
-   * Disable voice cues
+   * Disable voice cues and persist to state
    */
   disable() {
     this.voiceEnabled = false;
     this.stop();
+    // M14 FIX: Persist preference to state
+    try {
+      const state = getState();
+      updateState({
+        settings: {
+          ...state.settings,
+          voiceCues: {
+            ...state.settings?.voiceCues,
+            enabled: false,
+          },
+        },
+      });
+    } catch (error) {
+      console.warn('Failed to persist voice cues disabled state:', error);
+    }
   }
 
   /**

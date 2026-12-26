@@ -64,7 +64,17 @@ export class FilterStateService {
    * @private
    */
   _applyUpdates(updates) {
-    this.filters = { ...this.filters, ...updates };
+    // Clone arrays to prevent shared reference mutations
+    const cloned = { ...this.filters };
+    Object.keys(updates).forEach((key) => {
+      const value = updates[key];
+      if (Array.isArray(value)) {
+        cloned[key] = [...value];
+      } else {
+        cloned[key] = value;
+      }
+    });
+    this.filters = cloned;
     this.notifyListeners();
   }
 
@@ -73,7 +83,14 @@ export class FilterStateService {
    * @returns {Object} Current filters
    */
   getFilters() {
-    return { ...this.filters };
+    // Deep clone arrays to prevent nested mutation
+    const copy = { ...this.filters };
+    Object.keys(copy).forEach((key) => {
+      if (Array.isArray(copy[key])) {
+        copy[key] = [...copy[key]];
+      }
+    });
+    return copy;
   }
 
   /**
@@ -154,9 +171,10 @@ export class FilterStateService {
 
   /**
    * Compute filtered exercises based on current filters
+   * M6 FIX: Document that results are read-only references to cache data
    * @param {Array} exercises - Array of exercises to filter
    * @param {Array} favoriteExerciseIds - Array of favorite exercise IDs
-   * @returns {Array} Filtered exercises
+   * @returns {Array} Filtered exercises (read-only references to cache - do not mutate)
    */
   computeFilteredExercises(exercises, favoriteExerciseIds = []) {
     const filters = this.getFilters();
@@ -168,12 +186,20 @@ export class FilterStateService {
       filtered = filtered.filter((exercise) => favoriteSet.has(String(exercise.id)));
     }
 
-    // Apply search filter
+    // Apply search filter - search across multiple fields
     if (filters.searchText) {
       const search = filters.searchText.toLowerCase();
-      filtered = filtered.filter((ex) =>
-        ex.name.toLowerCase().includes(search),
-      );
+      filtered = filtered.filter((ex) => {
+        const nameMatch = ex.name?.toLowerCase().includes(search);
+        const descriptionMatch = ex.description?.toLowerCase().includes(search);
+        const equipmentMatch = Array.isArray(ex.equipment)
+          ? ex.equipment.some((eq) => String(eq).toLowerCase().includes(search))
+          : false;
+        const muscleMatch = Array.isArray(ex.muscles)
+          ? ex.muscles.some((m) => String(m).toLowerCase().includes(search))
+          : false;
+        return nameMatch || descriptionMatch || equipmentMatch || muscleMatch;
+      });
     }
 
     // Apply category filter

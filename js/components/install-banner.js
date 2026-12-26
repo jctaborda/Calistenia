@@ -74,6 +74,11 @@ export function showInstallBanner() {
     return;
   }
 
+  // M19 FIX: Bail if banner already exists (prevent duplicates)
+  if (document.getElementById('install-banner')) {
+    return;
+  }
+
   // Create and append banner to DOM
   const banner = document.createElement('div');
   banner.innerHTML = renderInstallBanner();
@@ -85,11 +90,6 @@ export function showInstallBanner() {
   // Show banner (add visible class)
   requestAnimationFrame(() => {
     bannerEl.classList.add('visible');
-    // Move focus to banner for accessibility
-    const firstButton = bannerEl.querySelector('button');
-    if (firstButton) {
-      firstButton.focus();
-    }
   });
 
   // Store previous focus to restore when banner is dismissed

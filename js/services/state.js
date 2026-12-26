@@ -53,6 +53,43 @@ function isValidImmutableUpdate(original, newValue) {
 }
 
 /**
+ * Enforce immutable updates by rejecting mutations in dev mode.
+ * In production, logs a warning but still applies the update.
+ * @param {*} original - Original state value
+ * @param {*} newValue - New value being assigned
+ * @param {string} path - Path for error message
+ * @returns {*} The value to use (cloned if necessary)
+ */
+function enforceImmutable(original, newValue, path = 'state') {
+  if (typeof original === 'object' && original !== null) {
+    if (Array.isArray(original) && Array.isArray(newValue)) {
+      // Arrays: reject same reference, clone if needed
+      if (newValue === original) {
+        const msg = `[State] Immutable violation at ${path}: array reference unchanged`;
+        if (import.meta.env?.DEV) {
+          throw new Error(msg);
+        }
+        console.warn(msg);
+        return [...newValue];
+      }
+      return [...newValue];
+    }
+
+    // Objects: reject same reference
+    if (newValue === original) {
+      const msg = `[State] Immutable violation at ${path}: object reference unchanged`;
+      if (import.meta.env?.DEV) {
+        throw new Error(msg);
+      }
+      console.warn(msg);
+      return { ...newValue };
+    }
+  }
+
+  return newValue;
+}
+
+/**
  * Build the user-data snapshot persisted to localStorage. Reference data
  * (exercises, routines, modules, etc.) lives in IndexedDB and should not
  * bloat the synchronous localStorage write.
@@ -185,17 +222,21 @@ export function updateState(updates, options = true) {
   // Only freeze branches that were actually updated (structural sharing optimization)
   // Reference datasets (exercises, routines, etc.) are frozen once on load
   if (enforceImmutable) {
-    // Quick check: verify updates don't contain direct references to existing state
+    // M1 FIX: Use enforceImmutable helper to detect and reject same-reference mutations
     for (const key in updates) {
       if (Object.prototype.hasOwnProperty.call(updates, key)) {
         const value = updates[key];
-        if (value !== null && typeof value === 'object' && key in state && value === state[key]) {
-          console.warn(
-            `WARNING  Potential state mutation at '${key}'. ` +
-              'The update contains a reference to an existing state object. ' +
-              `Please ensure you're creating a new object: { ${key}: { ...${key}, ...updates.${key} } }`,
-          );
-          break;
+        if (value !== null && typeof value === 'object' && key in state) {
+          // Check if the update contains a direct reference to existing state
+          if (value === state[key]) {
+            const msg = `[State] Immutable violation at '${key}': update contains reference to existing state object`;
+            if (import.meta.env?.DEV) {
+              throw new Error(msg);
+            }
+            console.warn(msg);
+            // Clone to prevent mutation
+            updates[key] = Array.isArray(value) ? [...value] : { ...value };
+          }
         }
       }
     }
@@ -271,6 +312,8 @@ export async function initializeState() {
     },
   };
 
+  let needsMigrationPersist = false;
+
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
@@ -323,17 +366,27 @@ export async function initializeState() {
         if (parsed.user?.onboardingCompleted !== true && hasExistingActivity) {
           state.user.onboardingCompleted = true;
           state = deepFreeze(state);
-          schedulePersist();
+          needsMigrationPersist = true;
         }
 
-        // Fix deprecated field name
-        if (state.user.autoAdvance) {
+        // M2 FIX: Use 'in' check to handle explicit false values, validate history is array
+        if ('autoAdvance' in state.user) {
           state.user.autoAdvanceAfterRest = state.user.autoAdvance;
           delete state.user.autoAdvance;
           // Also remove from localStorage to prevent stale data
           state = deepFreeze(state);
-          schedulePersist();
+          needsMigrationPersist = true;
         }
+
+        // M2 FIX: Validate history is an array before using it
+        if (!Array.isArray(state.history)) {
+          state.history = [];
+        }
+      }
+
+      // Schedule persist once after all migrations
+      if (needsMigrationPersist) {
+        schedulePersist();
       }
     } catch (error) {
       console.error('Failed to parse saved state:', error);

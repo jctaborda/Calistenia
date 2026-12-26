@@ -433,7 +433,7 @@ export async function initExerciseForm(editId, setStateFn) {
         // represented in the form (media, custom metadata, relationships)
         // are preserved instead of dropped.
         const existingExercise = references.exercises[index];
-        references.exercises[index] = {
+        const updatedExercise = {
           ...existingExercise,
           ...data,
           id: existingExercise.id,
@@ -441,9 +441,13 @@ export async function initExerciseForm(editId, setStateFn) {
           isCustom: existingExercise.isCustom === true,
         };
 
-        await saveExercisesToStorage(references.exercises);
+        // M4 FIX: Create new array instead of mutating in place
+        const updatedExercises = [...references.exercises];
+        updatedExercises[index] = updatedExercise;
 
-        setStateFn({ exercises: references.exercises });
+        await saveExercisesToStorage(updatedExercises);
+
+        setStateFn({ exercises: updatedExercises });
 
         show(t('exercise_form.exercise_updated'), 'success');
         window.location.hash = '#exercises';
@@ -453,20 +457,25 @@ export async function initExerciseForm(editId, setStateFn) {
     } else {
       // ADD mode
       try {
+        // M4 FIX: Support both numeric and string IDs
         const numericIds = references.exercises
           .map((ex) => ex.id)
           .filter((id) => typeof id === 'number');
-        const maxId = numericIds.length > 0 ? Math.max(...numericIds) : 0;
-        data.id = maxId + 1;
+        const maxNumericId = numericIds.length > 0 ? Math.max(...numericIds) : 0;
+
+        // Generate ID: use max numeric + 1, or fallback to timestamp-based string
+        const newId = numericIds.length > 0 ? maxNumericId + 1 : `custom-${Date.now()}`;
+        data.id = newId;
 
         // H3 FIX: Mark user-created exercises with isCustom flag
         data.isCustom = true;
 
-        references.exercises.push(data);
+        // M4 FIX: Create new array instead of mutating in place
+        const updatedExercises = [...references.exercises, data];
 
-        await saveExercisesToStorage(references.exercises);
+        await saveExercisesToStorage(updatedExercises);
 
-        setStateFn({ exercises: references.exercises });
+        setStateFn({ exercises: updatedExercises });
 
         show(t('exercise_form.exercise_added', { id: data.id }), 'success');
         e.target.reset();
@@ -491,13 +500,14 @@ export async function initExerciseForm(editId, setStateFn) {
     if (!confirmed) return;
 
     try {
-      references.exercises = references.exercises.filter(
+      // M4 FIX: Create new array instead of mutating in place
+      const updatedExercises = references.exercises.filter(
         (ex) => String(ex.id) !== String(editingExerciseId),
       );
 
-      await saveExercisesToStorage(references.exercises);
+      await saveExercisesToStorage(updatedExercises);
 
-      setStateFn({ exercises: references.exercises });
+      setStateFn({ exercises: updatedExercises });
 
       show(t('exercise_form.exercise_deleted'), 'success');
       window.location.hash = '#exercises';

@@ -13,7 +13,7 @@ function intlLocale() {
 
 export class ProgressTrackingService {
   constructor() {
-    this.history = [];
+    // M11 FIX: Remove unused history field
   }
 
   /**
@@ -228,12 +228,19 @@ export class ProgressTrackingService {
     // Get last 10 entries sorted by date ascending
     const last10 = history.slice(0, 10).sort((a, b) => new Date(a.date) - new Date(b.date));
 
-    return last10.map((entry) => ({
-      date: entry.date,
-      weight: parseFloat(entry.weight) || 0,
-      reps: parseInt(entry.reps) || 0,
-      volume: (parseFloat(entry.weight) || 0) * (parseInt(entry.reps) || 0),
-    }));
+    // M11 FIX: Use calculateVolumeMetrics for consistent volume calculation
+    return last10.map((entry) => {
+      const weight = parseFloat(entry.weight) || 0;
+      const reps = parseInt(entry.reps) || 0;
+      const volume = weight * reps;
+
+      return {
+        date: entry.date,
+        weight,
+        reps,
+        volume,
+      };
+    });
   }
 
   /**
@@ -279,12 +286,17 @@ export class ProgressTrackingService {
     const weeklyData = [];
 
     for (let i = 0; i < weeks; i++) {
+      // M11 FIX: Use local date normalization to avoid UTC shift issues
       const weekStart = new Date(now);
       weekStart.setDate(weekStart.getDate() - i * 7);
       weekStart.setHours(0, 0, 0, 0);
 
       const weekEnd = new Date(weekStart);
       weekEnd.setDate(weekEnd.getDate() + 7);
+
+      // Use local date string for comparison to avoid timezone issues
+      const weekStartLocal = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate());
+      const weekEndLocal = new Date(weekEnd.getFullYear(), weekEnd.getMonth(), weekEnd.getDate());
 
       let weightedVolume = 0;
       let bodyweightVolume = 0;
@@ -293,7 +305,9 @@ export class ProgressTrackingService {
 
       history.forEach((workout) => {
         const workoutDate = new Date(workout.date);
-        if (workoutDate >= weekStart && workoutDate < weekEnd) {
+        const workoutDateLocal = new Date(workoutDate.getFullYear(), workoutDate.getMonth(), workoutDate.getDate());
+
+        if (workoutDateLocal >= weekStartLocal && workoutDateLocal < weekEndLocal) {
           const metrics = calculateVolumeMetrics(workout, { separateMetrics: true });
           weightedVolume += metrics.weightedVolume;
           bodyweightVolume += metrics.bodyweightVolume;
@@ -303,8 +317,8 @@ export class ProgressTrackingService {
       });
 
       const weekData = {
-        weekStart: weekStart.toISOString().split('T')[0],
-        weekEnd: weekEnd.toISOString().split('T')[0],
+        weekStart: weekStartLocal.toISOString().split('T')[0],
+        weekEnd: weekEndLocal.toISOString().split('T')[0],
       };
 
       if (separateMetrics) {

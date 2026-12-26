@@ -36,7 +36,13 @@ export class WorkoutWorkflowService {
     const nextState = { ...activeWorkout };
     let action = 'next_set'; // 'next_set', 'next_exercise', 'complete_workout'
 
-    if (newSetIndex >= (currentExerciseData.sets ?? 0)) {
+    // M15 FIX: Default to 1 set if missing, validate routine structure
+    const setsPerExercise = currentExerciseData?.sets ?? 1;
+    if (setsPerExercise < 1) {
+      console.warn('[WorkoutWorkflow] Invalid sets value, defaulting to 1');
+    }
+
+    if (newSetIndex >= Math.max(1, setsPerExercise)) {
       // Finished all sets of this exercise
       const newExerciseIndex = currentExerciseIndex + 1;
 
@@ -120,6 +126,12 @@ export class WorkoutWorkflowService {
    * @returns {object|null} Exercise data or null if not found
    */
   getExerciseData(globalIndex, routine) {
+    // M15 FIX: Guard against malformed routines
+    if (!routine || typeof routine !== 'object') {
+      console.warn('[WorkoutWorkflow] Invalid routine object passed to getExerciseData');
+      return null;
+    }
+
     const { phase, localIndex } = this.getPhaseInfo(globalIndex, routine);
 
     let exercisesArray;
@@ -129,6 +141,12 @@ export class WorkoutWorkflowService {
       exercisesArray = routine.cooldown || [];
     } else {
       exercisesArray = routine.exercises;
+    }
+
+    // Validate array before accessing
+    if (!Array.isArray(exercisesArray)) {
+      console.warn('[WorkoutWorkflow] Routine exercises array is malformed');
+      return null;
     }
 
     return exercisesArray[localIndex] || null;

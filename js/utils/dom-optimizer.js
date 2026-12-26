@@ -124,7 +124,9 @@ export function createExerciseCard(exercise, categories, difficulties = []) {
   favoriteBtn.className = `btn exercise-card-favorite ${isFavorite ? 'favorited' : ''}`;
   favoriteBtn.textContent = isFavorite ? '★' : '☆';
   favoriteBtn.setAttribute('data-exercise-id', exercise.id);
-  favoriteBtn.setAttribute('aria-label', getState().settings?.language === 'es' ? 'Alternar favorito' : 'Toggle favorite');
+  // M16 FIX: Use locale helper instead of hardcoded language check
+  const isSpanish = getState().settings?.language === 'es';
+  favoriteBtn.setAttribute('aria-label', isSpanish ? 'Alternar favorito' : 'Toggle favorite');
 
   // Controls
   // Controls

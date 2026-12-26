@@ -38,7 +38,8 @@ export async function renderExercisesView() {
   let totalPages = Math.ceil(totalItems / itemsPerPage);
 
   // Get filters from service (preserves state across navigation)
-  const currentFilters = filterStateService.getFilters();
+  // M7 FIX: Re-read filters on each render to avoid stale snapshots
+  let currentFilters = filterStateService.getFilters();
 
   // Cache for optimized updates
   const cardCache = new Map();
@@ -385,6 +386,9 @@ export async function renderExercisesView() {
    * Render checkbox lists for each filter category
    */
   function renderFilterCheckboxes() {
+    // M7 FIX: Re-read filters to avoid stale snapshot
+    currentFilters = filterStateService.getFilters();
+
     const categoryList = main.querySelector('#filter-categories');
     if (categoryList) {
       categoryList.innerHTML = categories
@@ -724,7 +728,8 @@ export async function renderExercisesView() {
     const user = getState().user || {};
     const favoriteExerciseIds = user.favoriteExerciseIds || [];
 
-    document.querySelectorAll('.exercise-card-favorite').forEach((btn) => {
+    // M7 FIX: Scope query to main element instead of whole document
+    main.querySelectorAll('.exercise-card-favorite').forEach((btn) => {
       const exerciseId = btn.getAttribute('data-exercise-id');
       const isFavorite = favoriteExerciseIds.some((id) => String(id) === String(exerciseId));
       btn.textContent = isFavorite ? '★' : '☆';
@@ -771,11 +776,12 @@ export async function renderExercisesView() {
       delete main._handleExercisesViewFavoriteListener;
     }
 
-    negative: {
-      if (main._handleExercisesViewClick) {
-        main.removeEventListener('click', main._handleExercisesViewClick);
-        delete main._handleExercisesViewClick;
-      }
+    // M7 FIX: Clean dataset flag and remove stray label
+    delete main.dataset.exercisesViewListener;
+
+    if (main._handleExercisesViewClick) {
+      main.removeEventListener('click', main._handleExercisesViewClick);
+      delete main._handleExercisesViewClick;
     }
 
     // Remove any lingering individual listeners

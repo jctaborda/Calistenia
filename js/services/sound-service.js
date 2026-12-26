@@ -6,6 +6,7 @@
 class SoundService {
   constructor() {
     this._audioCtx = null;
+    this._timers = [];
   }
 
   /**
@@ -13,8 +14,13 @@ class SoundService {
    */
   _getContext() {
     if (!this._audioCtx) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) this._audioCtx = new Ctx();
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) this._audioCtx = new Ctx();
+      } catch (error) {
+        console.warn('Failed to create AudioContext:', error);
+        return null;
+      }
     }
     return this._audioCtx;
   }
@@ -61,8 +67,9 @@ class SoundService {
    */
   async playRestComplete() {
     await this.playBeep(660, 0.1, 0.3);
-    setTimeout(() => this.playBeep(880, 0.1, 0.3), 120);
-    setTimeout(() => this.playBeep(1100, 0.2, 0.3), 240);
+    const timer1 = setTimeout(() => this.playBeep(880, 0.1, 0.3), 120);
+    const timer2 = setTimeout(() => this.playBeep(1100, 0.2, 0.3), 240);
+    this._timers.push(timer1, timer2);
   }
 
   /**
@@ -79,6 +86,10 @@ class SoundService {
    * Release the AudioContext (call when audio is no longer needed)
    */
   dispose() {
+    // Clear any pending timers
+    this._timers.forEach((timer) => clearTimeout(timer));
+    this._timers = [];
+
     if (this._audioCtx && typeof this._audioCtx.close === 'function') {
       this._audioCtx.close().catch(() => {});
       this._audioCtx = null;

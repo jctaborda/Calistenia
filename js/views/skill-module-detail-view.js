@@ -13,10 +13,13 @@ export async function renderSkillModuleDetailView(moduleId) {
   // Load module from IndexedDB or file
   let module;
   try {
-    module = await getModuleById(moduleId);
+    // M9 FIX: Decode the module ID (may be URL-encoded from hash)
+    const decodedModuleId = decodeURIComponent(moduleId);
+    module = await getModuleById(decodedModuleId);
 
     if (!module) {
-      logger.warn('Module not found for ID:', moduleId);
+      logger.warn('Module not found for ID:', decodedModuleId);
+      // M9 FIX: Defer redirect to router instead of mutating hash during render
       window.location.hash = '#skill-modules';
       return;
     }

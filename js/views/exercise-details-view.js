@@ -125,8 +125,12 @@ export async function renderExerciseDetailsView(exerciseId) {
     .map((categoryId) => {
       const categ = categories.find((c) => c.id === categoryId);
       return categ ? ValidationService.sanitizeText(categ.name) : t('completion.unknown');
-    })
-    .join(', ');
+    });
+
+  // M17 FIX: Render category pills from array directly instead of joining/splitting on comma
+  const categoryPills = categoryNames
+    .map((name) => `<span class="tag">${name}</span>`)
+    .join('');
 
   // Generate muscle images with ImageService for error handling
   const frontImages = ImageService.renderMuscleLayer(muscleIds, 'main', true, muscles);
@@ -169,10 +173,7 @@ export async function renderExerciseDetailsView(exerciseId) {
   </div>
   <div class="detail-row">
   <span class="content-label">${t('exercise_details.categories_label')}</span>
-  <div class="tags">${categoryNames
-    .split(',')
-    .map((cat) => `<span class="tag">${cat.trim()}</span>`)
-    .join('')}</div>
+  <div class="tags">${categoryPills}</div>
   </div>
   <div class="detail-row">
   <span class="content-label">${t('exercise_details.muscles_targeted')}</span>
@@ -249,13 +250,13 @@ export async function renderExerciseDetailsView(exerciseId) {
   <div class="routine-muscle-section">
     <div class="muscle-container">
       <div class="muscle-diagram-front">
-        <img src="./assets/images/muscles/muscular_system_front.svg" alt="Muscular System Front" class="base-image" loading="lazy">
+        <img src="./assets/images/muscles/muscular_system_front.svg" alt="${t('exercise_details.muscular_system_front')}" class="base-image" loading="lazy">
         ${frontImagesSecondary}
         ${frontImages} 
       </div>
       
       <div class="muscle-diagram-back">
-        <img src="./assets/images/muscles/muscular_system_back.svg" alt="Muscular System Back" class="base-image" loading="lazy">
+        <img src="./assets/images/muscles/muscular_system_back.svg" alt="${t('exercise_details.muscular_system_back')}" class="base-image" loading="lazy">
         ${backImagesSecondary}
         ${backImages} 
       </div>

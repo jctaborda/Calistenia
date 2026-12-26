@@ -47,8 +47,13 @@ export async function saveExercises(exercises) {
       return { success: true, message: 'Saved to IndexedDB' };
     }
 
-    // Persist only changed records (put) and deleted records (delete) instead
-    // of clearing and rewriting the entire store on every edit.
+    // M3 FIX: Use single transaction for atomic batch operation
+    const database = await import('./database.js');
+    const db = await database.openDatabase();
+    const transaction = db.transaction([database.STORES.EXERCISES], 'readwrite');
+    const store = transaction.objectStore(database.STORES.EXERCISES);
+
+    // Get existing exercises for diff calculation
     const existing = await exercisesLoad();
     const existingById = new Map(existing.map((ex) => [String(ex.id), ex]));
     const nextIds = new Set(exercises.map((ex) => String(ex.id)));
@@ -59,12 +64,34 @@ export async function saveExercises(exercises) {
     });
     const toDelete = existing.filter((ex) => !nextIds.has(String(ex.id))).map((ex) => ex.id);
 
-    await Promise.all([
-      ...toPut.map((ex) => putExercise(ex)),
-      ...toDelete.map((id) => deleteExercise(id)),
-    ]);
+    // Perform all operations in single transaction
+    const promises = [
+      ...toPut.map((ex) => {
+        return new Promise((resolve, reject) => {
+          const request = store.put(ex);
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+        });
+      }),
+      ...toDelete.map((id) => {
+        return new Promise((resolve, reject) => {
+          const request = store.delete(id);
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+        });
+      }),
+    ];
 
-    // Keep shared data-cache snapshot in sync
+    await Promise.all(promises);
+
+    // Wait for transaction to complete
+    await new Promise((resolve, reject) => {
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+
+    // Keep shared data-cache snapshot in sync (only after successful commit)
     refreshCachedExercises(exercises);
 
     return { success: true, message: 'Saved to IndexedDB' };
@@ -125,7 +152,14 @@ export const ExerciseStore = {
 
 // Workout operations using IndexedDB
 export const WorkoutStore = {
+  /**
+   * Get all workouts for a user
+   * M5 FIX: Document that userId parameter is accepted for API consistency but currently unused
+   * @param {string|number} userId - Optional user ID (currently ignored, all workouts returned)
+   * @returns {Promise<Array>} Array of workouts
+   */
   async getAll(userId = null) {
+    // userId parameter is accepted for API consistency but loadWorkouts() returns all workouts
     return loadWorkouts(userId);
   },
 

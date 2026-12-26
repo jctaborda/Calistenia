@@ -399,16 +399,15 @@ function normalizeId(id) {
 }
 
 /**
- * Recursively strip angle brackets, quotes, and control characters from imported strings
- * to neutralize stored HTML/script payloads at the import boundary (views also escape).
- * H-07 FIX: Enhanced sanitization to prevent XSS and injection attacks
+ * Recursively strip control characters from imported strings to prevent
+ * injection attacks. Preserve quotes, apostrophes, and angle brackets since
+ * HTML escaping should happen at render time, not at data import.
+ * H-07 FIX: Sanitization without corrupting legitimate text
  */
 function sanitizeImportedStrings(value) {
   if (typeof value === 'string') {
-    // Strip angle brackets, quotes, and control characters (0x00-0x1F, 0x7F)
-    return value
-      .replace(/[<>'"]/g, '')
-      .replace(/[\x00-\x1F\x7F]/g, '');
+    // Strip only control characters (0x00-0x1F, 0x7F) - preserve quotes/brackets
+    return value.replace(/[\x00-\x1F\x7F]/g, '');
   }
   if (Array.isArray(value)) {
     return value.map((item) => sanitizeImportedStrings(item));
@@ -750,8 +749,11 @@ export async function importUserData(jsonData) {
       stats.warning = 'Large database: Consider clearing old workouts';
     }
 
+    // M10 FIX: Return partial success if there were errors during import
+    const hasErrors = stats.errors.length > 0;
     return {
-      success: true,
+      success: !hasErrors,
+      partial: hasErrors,
       stats: stats,
     };
   } catch (error) {

@@ -64,6 +64,26 @@ export class NotificationService {
   }
 
   /**
+   * M13 FIX: Close and clear notification references when timers/schedules stop
+   */
+  clearRestTimerNotification() {
+    if (this.restTimerNotification) {
+      this.restTimerNotification.close();
+      this.restTimerNotification = null;
+    }
+  }
+
+  /**
+   * M13 FIX: Close and clear scheduled workout notification references
+   */
+  clearScheduledWorkoutNotification() {
+    if (this.scheduledWorkoutNotification) {
+      this.scheduledWorkoutNotification.close();
+      this.scheduledWorkoutNotification = null;
+    }
+  }
+
+  /**
    * Check if notifications are enabled in app settings
    * @returns {boolean}
    */
@@ -238,14 +258,9 @@ export class NotificationService {
    * Cancel all scheduled notifications
    */
   cancelAllNotifications() {
-    if (this.restTimerNotification) {
-      this.restTimerNotification.close();
-      this.restTimerNotification = null;
-    }
-    if (this.scheduledWorkoutNotification) {
-      this.scheduledWorkoutNotification.close();
-      this.scheduledWorkoutNotification = null;
-    }
+    // M13 FIX: Use the new clear methods for consistency
+    this.clearRestTimerNotification();
+    this.clearScheduledWorkoutNotification();
   }
 
   /**

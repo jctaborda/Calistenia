@@ -39,14 +39,11 @@ export async function renderBuilderView() {
     console.warn('[BuilderView] Module editing is deprecated. Redirecting to module admin view.');
     // Clear the editing state before redirecting
     updateState({ editingModule: null });
-    // M-04 FIX: Use direct assignment instead of setTimeout to avoid race conditions
-    // and handle case where hash is already the target value
+    // M8 FIX: Use router navigation instead of reload to avoid state loss
     const targetHash = `#module-admin/${editingModule.id}`;
     if (window.location.hash === targetHash) {
-      // Hash is already correct, just re-render
-      setTimeout(() => {
-        window.location.reload();
-      }, 0);
+      // Hash is already correct - trigger re-render via state change
+      updateState({ _forceRerender: Date.now() });
     } else {
       window.location.hash = targetHash;
     }
@@ -445,6 +442,7 @@ export async function renderBuilderView() {
 
           const modal = document.createElement('div');
           modal.className = 'modal';
+          modal.setAttribute('data-builder-modal', 'true'); // M8 FIX: Mark for cleanup
           modal.innerHTML = `
             <div class="modal-content max-w-400">
               <h2>${t('builder.remove_exercise_title')}</h2>
@@ -699,9 +697,8 @@ export async function renderBuilderView() {
             window.location.hash = '#skill-modules';
           }
         } else if (createNewRoutine || isEditingRoutine) {
-          // M-04 FIX: Validate editingId before parseInt to prevent NaN
-          const parsedId = parseInt(editingId, 10);
-          const routineId = isEditingRoutine && Number.isFinite(parsedId) ? parsedId : Date.now();
+          // M8 FIX: Compare IDs as strings to support string IDs
+          const routineId = isEditingRoutine && editingId ? String(editingId) : String(Date.now());
 
           function mapExerciseList(list) {
             return list.map((ex) => {
@@ -798,7 +795,9 @@ export async function renderBuilderView() {
     delete main._handleBuilderCheckboxChange;
 
     // Remove any builder remove-confirmation modal appended to body (H-05)
-    document.querySelectorAll('body > .modal').forEach((modalEl) => modalEl.remove());
+    // M8 FIX: Only remove modals created by this view, not all body > .modal
+    const builderModals = document.querySelectorAll('body > .modal[data-builder-modal]');
+    builderModals.forEach((modalEl) => modalEl.remove());
 
     // Clean up beforeunload handler
     if (main._handleBeforeUnload) {

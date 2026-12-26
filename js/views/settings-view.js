@@ -375,13 +375,25 @@ export function applyFontSize(fontSize) {
  * Falls back to '1.0.0' if not available
  */
 function getAppVersion() {
-  // Try to read from manifest.json
+  // Try to read from manifest.json or injected global
   if (window.__APP_VERSION__) {
     return window.__APP_VERSION__;
   }
 
+  // M18 FIX: Try to fetch from manifest.json at runtime
+  // This is async but we can cache it for subsequent calls
+  if (!getAppVersion._cached) {
+    fetch('/manifest.json')
+      .then((r) => r.json())
+      .then((manifest) => {
+        if (manifest.version) {
+          window.__APP_VERSION__ = manifest.version;
+        }
+      })
+      .catch(() => {});
+  }
+
   // Fallback to hardcoded version
-  // In production, this could be injected at build time
   return '1.0.0';
 }
 

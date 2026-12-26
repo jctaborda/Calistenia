@@ -168,9 +168,42 @@ export class RoutineSchedulingService {
       schedule.completed = true;
       schedule.completedAt = new Date().toISOString();
       this.saveScheduledWorkouts();
+
+      // M12 FIX: Cancel any pending notifications for this schedule
+      import('./notification-service.js')
+        .then(({ notificationService }) => {
+          notificationService.cancelScheduledNotification(`routine-reminder-${schedule.id}`);
+        })
+        .catch(() => {});
+
       return schedule;
     }
     return null;
+  }
+
+  /**
+   * Remove a scheduled workout
+   * @param {number} scheduleId - ID of schedule to remove
+   */
+  removeSchedule(scheduleId) {
+    const index = this.scheduledWorkouts.findIndex(
+      (s) => String(s.id) === String(scheduleId),
+    );
+    if (index !== -1) {
+      const schedule = this.scheduledWorkouts[index];
+      this.scheduledWorkouts.splice(index, 1);
+      this.saveScheduledWorkouts();
+
+      // M12 FIX: Cancel any pending notifications for this schedule
+      import('./notification-service.js')
+        .then(({ notificationService }) => {
+          notificationService.cancelScheduledNotification(`routine-reminder-${schedule.id}`);
+        })
+        .catch(() => {});
+
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -219,7 +252,8 @@ export class RoutineSchedulingService {
   getSchedulesForDay(date) {
     const dayKey = date.toDateString();
     return this.scheduledWorkouts.filter((s) => {
-      if (s.recurring && s.dayOfWeek !== null) {
+      // M12 FIX: Use explicit check for dayOfWeek (handles undefined)
+      if (s.recurring && s.dayOfWeek !== undefined && s.dayOfWeek !== null) {
         return date.getDay() === s.dayOfWeek && !s.completed;
       }
       return new Date(s.scheduledDate).toDateString() === dayKey && !s.completed;
@@ -252,7 +286,16 @@ export class RoutineSchedulingService {
     try {
       const data = localStorage.getItem('scheduledWorkouts');
       if (data) {
-        this.scheduledWorkouts = JSON.parse(data);
+        const parsed = JSON.parse(data);
+        // M12 FIX: Validate structure before assigning
+        if (Array.isArray(parsed)) {
+          this.scheduledWorkouts = parsed.filter(
+            (s) => s && typeof s === 'object' && s.id !== undefined,
+          );
+        } else {
+          console.warn('[RoutineScheduling] Invalid scheduledWorkouts structure, resetting');
+          this.scheduledWorkouts = [];
+        }
       }
     } catch (error) {
       console.error('Failed to load scheduled workouts:', error);
