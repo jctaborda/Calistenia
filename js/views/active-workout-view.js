@@ -40,12 +40,21 @@ let currentWorkoutPhase = 'set';
 let aiEnabled = false;
 let aiFormScoreInterval = null;
 let activeWorkoutRenderToken = 0;
+// H11 FIX: AbortController for view-scoped document listeners
+let activeWorkoutAbortController = null;
 
 export function renderActiveWorkoutView() {
   const main = document.getElementById('app');
 
   const renderToken = ++activeWorkoutRenderToken;
   const wasAIEnabled = aiEnabled;
+
+  // H11 FIX: Create fresh AbortController for this render's document listeners
+  if (activeWorkoutAbortController) {
+    activeWorkoutAbortController.abort();
+  }
+  activeWorkoutAbortController = new AbortController();
+  const { signal: viewSignal } = activeWorkoutAbortController;
 
   // H-06 FIX: Restore timer state from activeWorkout if available (resume support)
   const { activeWorkout: existingWorkout } = getState();
@@ -205,20 +214,21 @@ export function renderActiveWorkoutView() {
     }
   };
 
-  document.addEventListener('stateChange', handleActiveWorkoutStateChange);
-  main._handleActiveWorkoutStateChange = handleActiveWorkoutStateChange;
+  // H11 FIX: Use AbortController signal for automatic cleanup on view exit
+  document.addEventListener('stateChange', handleActiveWorkoutStateChange, { signal: viewSignal });
 
   // Register router-exit hook so timers and AI camera are stopped when navigating away
   main._currentViewCleanup = () => {
     activeWorkoutRenderToken++;
+    // H11 FIX: Abort all view-scoped document listeners (stateChange, modal events)
+    if (activeWorkoutAbortController) {
+      activeWorkoutAbortController.abort();
+      activeWorkoutAbortController = null;
+    }
     workoutTimerService.cleanup();
     cleanupAI();
     // M-08: Clean up workout modals service listeners
     workoutModalsService.cleanup();
-    if (main._handleActiveWorkoutStateChange) {
-      document.removeEventListener('stateChange', main._handleActiveWorkoutStateChange);
-      delete main._handleActiveWorkoutStateChange;
-    }
   };
 }
 
@@ -657,7 +667,14 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
 
 /**
  * Event handlers
+ * H11 FIX: All document listeners use the view-scoped AbortController signal
+ * so they are removed automatically when the view is exited, even if a modal
+ * is open or onClose is skipped.
  */
+function getActiveWorkoutViewSignal() {
+  return activeWorkoutAbortController ? activeWorkoutAbortController.signal : undefined;
+}
+
 function handleAdjustSets({ exerciseIndex, exerciseData, activeWorkout, routine }) {
   const handler = (e) => {
     const { exerciseIndex: idx, routine: updatedRoutine } = e.detail;
@@ -668,12 +685,13 @@ function handleAdjustSets({ exerciseIndex, exerciseData, activeWorkout, routine 
       });
     }
   };
-  const cleanup = () => document.removeEventListener('workoutSetsAdjusted', handler);
 
-  document.addEventListener('workoutSetsAdjusted', handler);
-  workoutModalsService.showAdjustSetsModal(exerciseIndex, exerciseData, activeWorkout, routine, {
-    onClose: cleanup,
+  // H11 FIX: Register with view-scoped signal so the listener is removed on
+  // view exit regardless of whether the modal's onClose fires.
+  document.addEventListener('workoutSetsAdjusted', handler, {
+    signal: getActiveWorkoutViewSignal(),
   });
+  workoutModalsService.showAdjustSetsModal(exerciseIndex, exerciseData, activeWorkout, routine, {});
 }
 
 function handleSwapExercise({
@@ -693,9 +711,12 @@ function handleSwapExercise({
       });
     }
   };
-  const cleanup = () => document.removeEventListener('workoutExerciseSwapped', handler);
 
-  document.addEventListener('workoutExerciseSwapped', handler);
+  // H11 FIX: Register with view-scoped signal so the listener is removed on
+  // view exit regardless of whether the modal's onClose fires.
+  document.addEventListener('workoutExerciseSwapped', handler, {
+    signal: getActiveWorkoutViewSignal(),
+  });
   workoutModalsService.showSwapExerciseModal(
     currentExerciseIndex,
     exerciseId,
@@ -703,7 +724,7 @@ function handleSwapExercise({
     routine,
     exercises,
     currentDifficulty,
-    { onClose: cleanup },
+    {},
   );
 }
 

@@ -18,6 +18,8 @@ import { renderSharedWorkoutView } from '../views/shared-workout-view.js';
 import { t } from '../i18n.js';
 
 let handlers = [];
+// H8 FIX: Promise queue to serialize mutations and prevent race conditions
+let mutationQueue = Promise.resolve();
 
 /**
  * Initialize all event delegation listeners
@@ -446,60 +448,81 @@ async function handleDeleteRoutines(type, id) {
   }
 }
 
+/**
+ * Handle delete metric action
+ * H8 FIX: Re-read state immediately before writing to prevent race conditions
+ */
 function handleDeleteMetric(index) {
   showConfirmationModal(t('profile.delete_metric_confirm')).then(async (confirmed) => {
     if (!confirmed) return;
 
-    const state = getState();
-    const user = { ...(state.user || {}) };
-    const bodyMetrics = [...(user.bodyMetrics || [])];
+    // Serialize mutation to prevent parallel actions from losing updates
+    mutationQueue = mutationQueue.then(async () => {
+      // Re-read state immediately before writing (prevents stale snapshot)
+      const state = getState();
+      const user = { ...(state.user || {}) };
+      const bodyMetrics = [...(user.bodyMetrics || [])];
 
-    const metricToDelete = bodyMetrics[index];
-    if (metricToDelete) {
-      await saveForUndo('body-metric', metricToDelete, index);
-    }
+      const metricToDelete = bodyMetrics[index];
+      if (metricToDelete) {
+        await saveForUndo('body-metric', metricToDelete, index);
+      }
 
-    bodyMetrics.splice(index, 1);
-    user.bodyMetrics = bodyMetrics.map((metric, i) => ({
-      ...metric,
-      index: i,
-    }));
+      bodyMetrics.splice(index, 1);
+      user.bodyMetrics = bodyMetrics.map((metric, i) => ({
+        ...metric,
+        index: i,
+      }));
 
-    updateState({ user });
-    // Re-render profile view
-    import('../views/profile-view.js').then(({ renderProfileView }) => {
-      renderProfileView();
+      updateState({ user });
+      // Re-render profile view
+      import('../views/profile-view.js').then(({ renderProfileView }) => {
+        renderProfileView();
+      });
     });
   });
 }
 
+/**
+ * Handle delete workout history action
+ * H8 FIX: Re-read state immediately before writing to prevent race conditions
+ */
 async function handleDeleteWorkoutHistory(index) {
   const confirmed = await showConfirmationModal(t('profile.delete_workout_confirm'));
   if (!confirmed) return;
 
-  const state = getState();
-  const historyItem = state.history[index];
-  if (!historyItem) return;
+  // Serialize mutation to prevent parallel actions from losing updates
+  mutationQueue = mutationQueue.then(async () => {
+    // Re-read state immediately before writing (prevents stale snapshot)
+    const state = getState();
+    const historyItem = state.history?.[index];
+    if (!historyItem) return;
 
-  try {
-    // Save for undo and persist deletion to IndexedDB
-    await saveForUndo('workout-history', historyItem, index);
-    await deleteWorkout(historyItem.id);
+    try {
+      // Save for undo and persist deletion to IndexedDB
+      await saveForUndo('workout-history', historyItem, index);
+      await deleteWorkout(historyItem.id);
 
-    // Update state
-    const newHistory = state.history.filter((_, i) => i !== index);
-    updateState({ history: newHistory });
+      // Update state with fresh read
+      const freshState = getState();
+      const newHistory = (freshState.history || []).filter((_, i) => i !== index);
+      updateState({ history: newHistory });
 
-    // Re-render profile view
-    import('../views/profile-view.js').then(({ renderProfileView }) => {
-      renderProfileView();
-    });
-  } catch (error) {
-    console.error('Failed to delete workout:', error);
-    show(t('profile.delete_workout_failed') || 'Failed to delete workout', 'error');
-  }
+      // Re-render profile view
+      import('../views/profile-view.js').then(({ renderProfileView }) => {
+        renderProfileView();
+      });
+    } catch (error) {
+      console.error('Failed to delete workout:', error);
+      show(t('profile.delete_workout_failed') || 'Failed to delete workout', 'error');
+    }
+  });
 }
 
+/**
+ * Handle share workout action
+ * H8 FIX: Report share success based on actual outcome
+ */
 function handleShareWorkout(shareBtn = null) {
   const state = getState();
   const history = state.history || [];
@@ -534,7 +557,8 @@ function handleShareWorkout(shareBtn = null) {
         text: workoutText,
       })
       .then(() => {
-        show(t('summary.copy_success'), 'success');
+        // H8 FIX: Report based on actual share outcome
+        show(t('summary.share_success') || 'Workout shared successfully', 'success');
       })
       .catch((err) => {
         // User cancelled share or share failed — fall back to clipboard

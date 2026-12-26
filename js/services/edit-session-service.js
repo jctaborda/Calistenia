@@ -3,6 +3,9 @@
  * Prevents data loss by tracking unsaved changes and providing explicit save/cancel operations
  */
 
+import { t } from '../i18n.js';
+import { showConfirmation } from './confirmation-modal.js';
+
 export class EditSessionService {
   constructor() {
     this.currentSession = null;
@@ -16,13 +19,13 @@ export class EditSessionService {
    * Start a new edit session
    * @param {string} type - Session type ('routine' | 'module' | 'exercise')
    * @param {Object} originalData - Original data to edit
-   * @returns {boolean} True if session started successfully
+   * @returns {Promise<boolean>} True if session started successfully
    */
-  startSession(type, originalData) {
-    // Warn if there's an unsaved session
+  async startSession(type, originalData) {
+    // H16 FIX: Use localized app confirmation modal instead of native confirm()
     if (this.isDirty && this.currentSession) {
-      const confirmed = confirm(
-        'You have unsaved changes. Are you sure you want to leave?',
+      const confirmed = await showConfirmation(
+        t('edit_session.unsaved_changes_warning') || 'You have unsaved changes. Are you sure you want to leave?',
       );
       if (!confirmed) {
         return false;
@@ -125,17 +128,17 @@ export class EditSessionService {
 
   /**
    * Cancel the session (discard changes)
-   * @returns {boolean} True if session was cancelled successfully
+   * @returns {Promise<boolean>} True if session was cancelled successfully
    */
-  cancelSession() {
+  async cancelSession() {
     if (!this.currentSession) {
       return true;
     }
 
-    // Warn if there are unsaved changes
+    // H16 FIX: Use localized app confirmation modal instead of native confirm()
     if (this.isDirty) {
-      const confirmed = confirm(
-        'You have unsaved changes. Are you sure you want to discard them?',
+      const confirmed = await showConfirmation(
+        t('edit_session.discard_changes_warning') || 'You have unsaved changes. Are you sure you want to discard them?',
       );
       if (!confirmed) {
         return false;

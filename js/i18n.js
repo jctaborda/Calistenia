@@ -1134,6 +1134,13 @@ const translations = {
     // Data Sync - Update messages
     'data_sync.updating': 'Updating exercise data...',
     'data_sync.success': 'Data updated successfully!',
+
+    // Edit Session
+    'edit_session.unsaved_changes_warning': 'You have unsaved changes. Are you sure you want to leave?',
+    'edit_session.discard_changes_warning': 'You have unsaved changes. Are you sure you want to discard them?',
+
+    // Install Prompt
+    'install_prompt.message': 'Install Calisthenics Mastery for offline access!',
   },
   es: {
     // Header & Navigation
@@ -2286,8 +2293,15 @@ const translations = {
     'error_boundary.indexeddb_failed': 'Error en la operación de IndexedDB',
 
     // Data Sync - Update messages
-    'data_sync.updating': 'Actualizando datos de ejercicios...',
+    'data_sync.updating': 'Updating exercise data...',
     'data_sync.success': '¡Datos actualizados exitosamente!',
+
+    // Edit Session
+    'edit_session.unsaved_changes_warning': 'Tienes cambios sin guardar. ¿Estás seguro de que quieres salir?',
+    'edit_session.discard_changes_warning': 'Tienes cambios sin guardar. ¿Estás seguro de que quieres descartarlos?',
+
+    // Install Prompt
+    'install_prompt.message': '¡Instala Dominio de Calistenia para acceso sin conexión!',
   },
 };
 

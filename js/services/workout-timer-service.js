@@ -316,6 +316,9 @@ export class WorkoutTimerService {
       if (typeof startBtn.removeEventListener === 'function') {
         startBtn.removeEventListener('click', startHandler);
       }
+      // H14 FIX: Reset button state on completion (was left disabled/running)
+      startBtn.disabled = false;
+      startBtn.textContent = t('workout.start_interval');
       renderComplete();
       this._unregisterController(controller);
     };
@@ -388,6 +391,9 @@ export class WorkoutTimerService {
 
     function runPhase(duration) {
       timeLeft = Math.max(0, Number(duration) || 0);
+      // H14 FIX: Track phase start time for visibility resync
+      hiitPhaseStartTime = Date.now();
+      hiitPhaseDuration = timeLeft;
       updateDisplay();
       if (timeLeft <= 0) {
         setTrackedTimeout(handlePhaseEnd, 0);
@@ -408,6 +414,40 @@ export class WorkoutTimerService {
     // Initial display and start button handler
     updateDisplay();
     startBtn.addEventListener('click', startHandler);
+
+    // H14 FIX: Add visibility change handler for HIIT timer (was missing)
+    // Background tabs throttle setTimeout to ~1/min, causing drift. Re-sync
+    // immediately when visible again by recalculating from wall-clock time.
+    let hiitPhaseStartTime = null;
+    let hiitPhaseDuration = null;
+
+    const hiitVisibilityHandler = () => {
+      if (document.visibilityState === 'visible' && running && !completed && !stopped) {
+        // Recalculate remaining time from wall-clock if we have phase timing
+        if (hiitPhaseStartTime !== null && hiitPhaseDuration !== null) {
+          const elapsed = Math.floor((Date.now() - hiitPhaseStartTime) / 1000);
+          const remaining = Math.max(0, hiitPhaseDuration - elapsed);
+
+          if (remaining <= 0) {
+            // Phase should have ended while backgrounded - trigger it
+            handlePhaseEnd();
+          } else {
+            // Update timeLeft and continue
+            timeLeft = remaining;
+            updateDisplay();
+          }
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', hiitVisibilityHandler);
+
+    // Store cleanup in controller for proper teardown
+    const originalStop = controller.stop;
+    controller.stop = () => {
+      document.removeEventListener('visibilitychange', hiitVisibilityHandler);
+      originalStop();
+    };
 
     this._registerController(controller);
     return controller;

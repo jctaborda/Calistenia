@@ -42,23 +42,33 @@ export class WarmUpGeneratorService {
 
     // Generate warm-up exercises for top 3-4 muscle groups
     const warmUpExercises = [];
+    const selectedExerciseIds = new Set(); // H13 FIX: Deduplicate across muscles
     const maxWarmUpExercises = Math.min(sortedMuscleIds.length, 4);
 
     for (let i = 0; i < maxWarmUpExercises; i++) {
       const muscleId = sortedMuscleIds[i];
-      const muscle = muscles.find((m) => m.id === muscleId);
+      const muscle = muscles ? muscles.find((m) => m.id === muscleId) : null;
 
       if (muscle) {
-        const muscleWarmUp = this.getMuscleSpecificWarmUp(muscleId, exercises, muscles);
+        const muscleWarmUp = this.getMuscleSpecificWarmUp(
+          muscleId,
+          exercises,
+          muscles,
+          selectedExerciseIds,
+        );
         if (muscleWarmUp) {
-          warmUpExercises.push(muscleWarmUp);
+          // H13 FIX: Skip if exercise already selected
+          if (!selectedExerciseIds.has(String(muscleWarmUp.exerciseId))) {
+            warmUpExercises.push(muscleWarmUp);
+            selectedExerciseIds.add(String(muscleWarmUp.exerciseId));
+          }
         }
       }
     }
 
     // Add general mobility warm-up if no specific exercises found
     if (warmUpExercises.length === 0) {
-      return this.getGeneralWarmUp(exercises);
+      return this.getGeneralWarmUp(exercises, muscles);
     }
 
     return warmUpExercises;
@@ -68,10 +78,13 @@ export class WarmUpGeneratorService {
    * Get warm-up exercises specific to a muscle group
    * @param {number} muscleId - Muscle group ID
    * @param {Array} exercises - All available exercises
+   * @param {Array} muscles - Muscle data array
+   * @param {Set} selectedExerciseIds - Already selected exercise IDs (for deduplication)
    * @returns {object|null} Warm-up exercise object or null
    */
-  getMuscleSpecificWarmUp(muscleId, exercises, muscles) {
-    const muscle = muscles ? muscles.find((m) => m.id === muscleId) : this.getMuscleById(muscleId);
+  getMuscleSpecificWarmUp(muscleId, exercises, muscles, selectedExerciseIds = new Set()) {
+    // H13 FIX: Resolve muscle from provided data, not hardcoded map
+    const muscle = muscles ? muscles.find((m) => m.id === muscleId) : null;
     if (!muscle) return null;
 
     // Find beginner-level exercises that target this muscle
@@ -79,7 +92,9 @@ export class WarmUpGeneratorService {
       const targetsMuscle =
         (ex.muscles || []).includes(muscleId) || (ex.muscles_secondary || []).includes(muscleId);
       const isBeginner = (ex.difficulty || []).includes(1);
-      return targetsMuscle && isBeginner;
+      // H13 FIX: Exclude already selected exercises
+      const notSelected = !selectedExerciseIds.has(String(ex.id));
+      return targetsMuscle && isBeginner && notSelected;
     });
 
     if (suitableExercises.length === 0) {
@@ -95,24 +110,35 @@ export class WarmUpGeneratorService {
       reps: '10-12',
       restTime: 30,
       name: exercise.name,
-      muscleGroup: muscle.name,
+      // H13 FIX: Use localized muscle name from data
+      muscleGroup: muscle.name || muscle.name_en || `Muscle ${muscleId}`,
     };
   }
 
   /**
    * Get general mobility warm-up exercises
    * @param {Array} exercises - All available exercises
+   * @param {Array} muscles - Muscle data array
    * @returns {Array} Array of general warm-up exercises
    */
-  getGeneralWarmUp(exercises) {
-    // Common general warm-up exercises (shoulder circles, arm swings, etc.)
+  getGeneralWarmUp(exercises, muscles) {
+    // H13 FIX: Resolve muscles from data instead of hardcoded IDs
+    // Find chest (id 4) and back/lats (id 12) from muscle data
+    const chestMuscle = muscles?.find((m) => m.name_en === 'Chest' || m.id === 4);
+    const backMuscle = muscles?.find((m) => m.name_en === 'Lats' || m.id === 12);
+
+    const chestId = chestMuscle?.id;
+    const backId = backMuscle?.id;
+
     const generalWarmUpIds = [
-      // Find exercises that are good general warm-ups
+      // Find exercises that are good general warm-ups (beginner level, targeting chest or back)
       ...exercises
-        .filter(
-          (ex) =>
-            (ex.difficulty || []).includes(1) && (ex.muscles?.[0] === 1 || ex.muscles?.[0] === 2), // Chest or back
-        )
+        .filter((ex) => {
+          const isBeginner = (ex.difficulty || []).includes(1);
+          const targetsChest = chestId && (ex.muscles || []).includes(chestId);
+          const targetsBack = backId && (ex.muscles || []).includes(backId);
+          return isBeginner && (targetsChest || targetsBack);
+        })
         .slice(0, 2)
         .map((ex) => ex.id),
     ];
@@ -133,28 +159,21 @@ export class WarmUpGeneratorService {
   /**
    * Get muscle data by ID
    * @param {number} muscleId - Muscle ID
+   * @param {Array} muscles - Muscle data array
    * @returns {object|null} Muscle data
    */
-  getMuscleById(muscleId) {
-    // This would typically come from state, but for now we'll return a simple object
-    const muscleNames = {
-      1: 'Chest',
-      2: 'Back',
-      3: 'Shoulders',
-      4: 'Biceps',
-      5: 'Triceps',
-      6: 'Quadriceps',
-      7: 'Hamstrings',
-      8: 'Glutes',
-      9: 'Calves',
-      10: 'Abs',
-      11: 'Obliques',
-      12: 'Forearms',
-    };
+  getMuscleById(muscleId, muscles = []) {
+    // H13 FIX: Resolve from provided muscle data, not hardcoded map
+    const muscle = muscles.find((m) => m.id === muscleId);
+    if (muscle) {
+      return muscle;
+    }
 
+    // Fallback: return minimal object if not found
     return {
       id: muscleId,
-      name: muscleNames[muscleId] || `Muscle ${muscleId}`,
+      name: `Muscle ${muscleId}`,
+      name_en: `Muscle ${muscleId}`,
     };
   }
 

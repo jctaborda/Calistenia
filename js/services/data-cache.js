@@ -18,9 +18,8 @@ import {
 } from './database.js';
 import { show } from './toast-service.js';
 import { loadFromCacheOrFetch } from './cache-utils.js';
-import { t } from '../i18n.js';
+import { t, getLocale } from '../i18n.js';
 import { logger } from '../utils/logger.js';
-import { getLocale } from '../i18n.js';
 
 // ==================== M-15: Request Deduplication ====================
 // Prevents duplicate fetchLocaleData calls for the same locale

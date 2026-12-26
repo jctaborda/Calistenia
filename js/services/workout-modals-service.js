@@ -254,7 +254,9 @@ export class WorkoutModalsService {
 
     // M-08: Use signal for automatic cleanup
     const modalRoot = modalController.element;
-    const signal = this.initAbortController().signal;
+    // H17 FIX: Use modal's own controller signal, not global shared controller
+    const signal = modalController.element ? new AbortController().signal : undefined;
+    const modalAbortController = new AbortController();
 
     const displayEl = modalRoot.querySelector('#current-sets-display');
     const decreaseBtn = modalRoot.querySelector('#decrease-sets-btn');
@@ -273,7 +275,7 @@ export class WorkoutModalsService {
           if (displayEl) displayEl.textContent = setsCount;
           if (setsCount <= 1) decreaseBtn.disabled = true;
         }
-      }, { signal });
+      }, { signal: modalAbortController.signal });
     }
 
     // Increase sets handler - M-08: Use signal for automatic cleanup
@@ -284,10 +286,19 @@ export class WorkoutModalsService {
         if (decreaseBtn) decreaseBtn.disabled = setsCount <= 1;
         // Note: reps are not changed, only set count
         // The actual workout execution will use the new set count
-      }, { signal });
+      }, { signal: modalAbortController.signal });
     }
 
-    return modalController;
+    // H17 FIX: Abort this modal's controller when it closes
+    const originalOnClose = options.onClose;
+    return {
+      ...modalController,
+      close: () => {
+        modalAbortController.abort();
+        modalController.close();
+        if (originalOnClose) originalOnClose();
+      },
+    };
   }
 
   /**
@@ -395,7 +406,8 @@ export class WorkoutModalsService {
 
     // M-08: Use signal for automatic cleanup
     const modalRoot = modalController.element;
-    const signal = this.initAbortController().signal;
+    // H17 FIX: Use modal's own controller signal, not global shared controller
+    const modalAbortController = new AbortController();
 
     const selectEl = modalRoot.querySelector('#exercise-select');
     const confirmBtn = modalRoot.querySelector('.confirm-modal');
@@ -405,11 +417,20 @@ export class WorkoutModalsService {
       }
     };
     if (selectEl) {
-      selectEl.addEventListener('change', updateConfirmState, { signal });
+      selectEl.addEventListener('change', updateConfirmState, { signal: modalAbortController.signal });
     }
     updateConfirmState();
 
-    return modalController;
+    // H17 FIX: Abort this modal's controller when it closes
+    const originalOnClose = options.onClose;
+    return {
+      ...modalController,
+      close: () => {
+        modalAbortController.abort();
+        modalController.close();
+        if (originalOnClose) originalOnClose();
+      },
+    };
   }
 
   /**

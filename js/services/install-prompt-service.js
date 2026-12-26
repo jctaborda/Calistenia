@@ -4,6 +4,7 @@
  */
 
 import { logger } from '../utils/logger.js';
+import { t } from '../i18n.js';
 
 const INSTALL_PROMPT_STORAGE_KEY = 'pwa_install_prompt_shown';
 const INSTALL_EVENT_STORAGE_KEY = 'pwa_install_event';
@@ -15,6 +16,48 @@ class InstallPromptService {
     this.installShown = false;
     this.visitCount = this.getVisitCount();
     this.userEngaged = false;
+  }
+
+  /**
+   * H16 FIX: Safe localStorage access with try/catch for restricted storage
+   * @param {string} key - Storage key
+   * @returns {string|null} Storage value or null
+   */
+  _safeGetItem(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (error) {
+      logger.warn('[InstallPromptService] localStorage read failed:', error);
+      return null;
+    }
+  }
+
+  /**
+   * H16 FIX: Safe localStorage access with try/catch for restricted storage
+   * @param {string} key - Storage key
+   * @param {string} value - Storage value
+   */
+  _safeSetItem(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (error) {
+      logger.warn('[InstallPromptService] localStorage write failed:', error);
+    }
+  }
+
+  /**
+   * H16 FIX: Safe JSON parse with fallback
+   * @param {string} str - JSON string
+   * @param {*} fallback - Fallback value if parse fails
+   * @returns {*} Parsed value or fallback
+   */
+  _safeJsonParse(str, fallback = null) {
+    try {
+      return JSON.parse(str);
+    } catch (error) {
+      logger.warn('[InstallPromptService] JSON parse failed:', error);
+      return fallback;
+    }
   }
 
   /**
@@ -47,9 +90,10 @@ class InstallPromptService {
    * Get visit count from localStorage
    */
   getVisitCount() {
-    const count = localStorage.getItem('pwa_visit_count');
+    // H16 FIX: Use safe localStorage access
+    const count = this._safeGetItem('pwa_visit_count');
     const newCount = count ? parseInt(count, 10) + 1 : 1;
-    localStorage.setItem('pwa_visit_count', newCount);
+    this._safeSetItem('pwa_visit_count', String(newCount));
     return newCount;
   }
 
@@ -102,21 +146,26 @@ class InstallPromptService {
 
     // M-40: respect persisted "already shown" flag so we never dispatch a
     // banner that the install-banner component will suppress.
-    if (localStorage.getItem(INSTALL_PROMPT_STORAGE_KEY) === 'true') {
+    // H16 FIX: Use safe localStorage access
+    if (this._safeGetItem(INSTALL_PROMPT_STORAGE_KEY) === 'true') {
       this.installShown = true;
       return false;
     }
 
     this.installShown = true;
-    localStorage.setItem(INSTALL_PROMPT_STORAGE_KEY, 'true');
+    this._safeSetItem(INSTALL_PROMPT_STORAGE_KEY, 'true');
     this._recordPromptShown();
 
     try {
+      // H16 FIX: Set up choice promise BEFORE dispatching prompt to prevent race
+      // where user clicks before resolver is registered
+      const choicePromise = this.waitForUserChoice();
+
       // Display custom install UI (you should implement this in your view)
       this.promptUser();
 
       // Wait for user decision
-      const choice = await this.waitForUserChoice();
+      const choice = await choicePromise;
 
       if (choice === 'accepted') {
         this.deferredPrompt.prompt();
@@ -136,10 +185,13 @@ class InstallPromptService {
    * Prompt user with custom UI - override this to show your own banner/modal
    */
   promptUser() {
+    // H16 FIX: Use localized message from i18n
+    const message = t('install_prompt.message') || 'Install Calisthenics Mastery for offline access!';
+
     // Dispatch event that views can listen to
     document.dispatchEvent(
       new CustomEvent('pwaInstallPrompt', {
-        detail: { message: 'Install Calisthenics Mastery for offline access!' },
+        detail: { message },
       }),
     );
   }
@@ -190,7 +242,8 @@ class InstallPromptService {
       userAgent: navigator.userAgent,
       url: window.location.href,
     };
-    localStorage.setItem(INSTALL_EVENT_STORAGE_KEY, JSON.stringify(installData));
+    // H16 FIX: Use safe localStorage access
+    this._safeSetItem(INSTALL_EVENT_STORAGE_KEY, JSON.stringify(installData));
 
     // Dispatch analytics event
     document.dispatchEvent(
@@ -205,8 +258,8 @@ class InstallPromptService {
    */
   _recordPromptShown() {
     try {
-      const shown = Number(localStorage.getItem('pwa_install_prompt_count') || '0') + 1;
-      localStorage.setItem('pwa_install_prompt_count', String(shown));
+      const shown = Number(this._safeGetItem('pwa_install_prompt_count') || '0') + 1;
+      this._safeSetItem('pwa_install_prompt_count', String(shown));
     } catch {
       // ignore storage errors
     }
@@ -214,10 +267,11 @@ class InstallPromptService {
 
   getAnalytics() {
     const visitCount = this.visitCount;
-    const installShown = localStorage.getItem(INSTALL_PROMPT_STORAGE_KEY) === 'true';
-    const installEvent = localStorage.getItem(INSTALL_EVENT_STORAGE_KEY);
+    // H16 FIX: Use safe localStorage access and JSON parsing
+    const installShown = this._safeGetItem(INSTALL_PROMPT_STORAGE_KEY) === 'true';
+    const installEvent = this._safeGetItem(INSTALL_EVENT_STORAGE_KEY);
     const installed = this.isAppInstalled();
-    const promptsShown = Number(localStorage.getItem('pwa_install_prompt_count') || '0');
+    const promptsShown = Number(this._safeGetItem('pwa_install_prompt_count') || '0');
     const installedFlag = installEvent ? 1 : 0;
     const conversionRate =
       promptsShown > 0 ? `${((installedFlag / promptsShown) * 100).toFixed(2)}%` : '0%';
@@ -226,7 +280,7 @@ class InstallPromptService {
       visitCount,
       installShown,
       promptsShown,
-      installEvent: installEvent ? JSON.parse(installEvent) : null,
+      installEvent: installEvent ? this._safeJsonParse(installEvent, null) : null,
       installed,
       conversionRate,
     };
@@ -248,9 +302,14 @@ class InstallPromptService {
   reset() {
     this.deferredPrompt = null;
     this.installShown = false;
-    localStorage.removeItem(INSTALL_PROMPT_STORAGE_KEY);
-    localStorage.removeItem('pwa_visit_count');
-    localStorage.removeItem('pwa_install_prompt_count');
+    // H16 FIX: Use safe localStorage access
+    try {
+      localStorage.removeItem(INSTALL_PROMPT_STORAGE_KEY);
+      localStorage.removeItem('pwa_visit_count');
+      localStorage.removeItem('pwa_install_prompt_count');
+    } catch (error) {
+      logger.warn('[InstallPromptService] localStorage cleanup failed:', error);
+    }
   }
 }
 

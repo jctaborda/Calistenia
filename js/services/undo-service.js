@@ -29,6 +29,7 @@ const undoToasts = new Map(); // Track active undo toast notifications (keyed by
  * @param {string|number} originalId - The original ID of the deleted item
  */
 let cleanupScheduled = false;
+let cleanupTimerHandle = null; // H9 FIX: Track cleanup timer for proper disposal
 
 export async function saveForUndo(type, item, originalId) {
   try {
@@ -159,6 +160,8 @@ async function restoreItem(type, originalId) {
       if (!exercises.find((e) => String(e.id) === String(deletedItem.originalId))) {
         exercises.push(deletedItem.item);
         await saveExercises(exercises);
+        // H9 FIX: Update state after DB write
+        updateState({ exercises });
       }
       success = true;
       break;
@@ -168,6 +171,8 @@ async function restoreItem(type, originalId) {
       if (!modules.find((m) => String(m.id) === String(deletedItem.originalId))) {
         modules.push(deletedItem.item);
         await saveModules(modules);
+        // H9 FIX: Update state after DB write
+        updateState({ modules });
       }
       success = true;
       break;
@@ -177,6 +182,8 @@ async function restoreItem(type, originalId) {
       if (!routines.find((r) => String(r.id) === String(deletedItem.originalId))) {
         routines.push(deletedItem.item);
         await storeRoutines(routines);
+        // H9 FIX: Update state after DB write
+        updateState({ routines });
       }
       success = true;
       break;
@@ -206,7 +213,7 @@ async function restoreItem(type, originalId) {
       break;
 
     case 'workout-history':
-      // Restore workout to history
+      // Restore workout to history and persist to IndexedDB
       const historyState = getState();
       const existingHistory = historyState.history || [];
       const newWorkout = deletedItem.item;
@@ -215,6 +222,13 @@ async function restoreItem(type, originalId) {
       if (!existingHistory.some((w) => w && newWorkout && String(w.id) === String(newWorkout.id))) {
         const updatedHistory = [...existingHistory, newWorkout];
         updateState({ history: updatedHistory });
+        // H9 FIX: Persist to IndexedDB
+        try {
+          const { storeWorkout } = await import('./database.js');
+          await storeWorkout(newWorkout);
+        } catch (err) {
+          console.warn('Failed to persist restored workout to IndexedDB:', err);
+        }
       }
       success = true;
       break;
@@ -224,12 +238,14 @@ async function restoreItem(type, originalId) {
       await deleteDeletedItem(deletedItem.id);
       return true;
     } else {
-      show('Restore failed - item may already exist', 'error');
+      // H9 FIX: Use localized message
+      show(t('undo_service.restore_failed') || 'Restore failed - item may already exist', 'error');
       return false;
     }
   } catch (error) {
     console.error('Failed to restore item:', error);
-    show('Failed to restore item', 'error');
+    // H9 FIX: Use localized message
+    show(t('undo_service.restore_error') || 'Failed to restore item', 'error');
     return false;
   }
 }
@@ -244,7 +260,11 @@ async function cleanupExpiredItems() {
   } finally {
     // Always reset flag and schedule next cleanup, even on error
     cleanupScheduled = false;
-    setTimeout(() => {
+    // H9 FIX: Clear existing timer before scheduling new one
+    if (cleanupTimerHandle) {
+      clearTimeout(cleanupTimerHandle);
+    }
+    cleanupTimerHandle = setTimeout(() => {
       cleanupExpiredItems();
     }, UNDO_CLEANUP_INTERVAL_MS);
   }
@@ -254,5 +274,20 @@ async function cleanupExpiredItems() {
  */
 export function initUndoService() {
   // Start initial cleanup
-  setTimeout(cleanupExpiredItems, CLEANUP_INITIAL_DELAY_MS); // First cleanup after 5 seconds
+  // H9 FIX: Clear existing timer before scheduling new one
+  if (cleanupTimerHandle) {
+    clearTimeout(cleanupTimerHandle);
+  }
+  cleanupTimerHandle = setTimeout(cleanupExpiredItems, CLEANUP_INITIAL_DELAY_MS); // First cleanup after 5 seconds
+}
+
+/**
+ * H9 FIX: Dispose cleanup timer (for testing/cleanup)
+ */
+export function disposeUndoService() {
+  if (cleanupTimerHandle) {
+    clearTimeout(cleanupTimerHandle);
+    cleanupTimerHandle = null;
+  }
+  cleanupScheduled = false;
 }

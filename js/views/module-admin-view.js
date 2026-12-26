@@ -18,39 +18,14 @@ export async function renderModuleAdminView(editId = null) {
   const exercises = state.exercises || [];
   const categories = state.categories || [];
 
-  // Remove any existing event listeners to prevent duplicates (memory leak fix)
-  if (main.dataset.moduleAdminViewListener === 'true') {
-    // Remove all event listeners
-    main.removeEventListener('change', main._handleModuleAdminChange);
-    main.removeEventListener('click', main._handleModuleAdminClick);
-    main.removeEventListener('submit', main._handleModuleAdminSubmit);
-
-    // Remove drag events from selected list
-    const selectedList = main.querySelector('#selected-exercises-list');
-    if (selectedList) {
-      selectedList.removeEventListener('dragstart', main._handleDragStart);
-      selectedList.removeEventListener('dragend', main._handleDragEnd);
-      selectedList.removeEventListener('dragover', main._handleDragOver);
-      selectedList.removeEventListener('dragleave', main._handleDragLeave);
-      selectedList.removeEventListener('drop', main._handleDrop);
-    }
-
-    // Remove search input listener
-    const searchInput = main.querySelector('#exercise-search');
-    if (searchInput && searchInput._handleSearchInput) {
-      searchInput.removeEventListener('input', searchInput._handleSearchInput);
-    }
-
-    delete main.dataset.moduleAdminViewListener;
-    delete main._handleModuleAdminChange;
-    delete main._handleModuleAdminClick;
-    delete main._handleModuleAdminSubmit;
-    delete main._handleDragStart;
-    delete main._handleDragEnd;
-    delete main._handleDragOver;
-    delete main._handleDragLeave;
-    delete main._handleDrop;
+  // H11 FIX: Use AbortController for automatic cleanup instead of manual
+  // listener tracking. The controller is aborted in _currentViewCleanup.
+  if (main._moduleAdminAbortController) {
+    main._moduleAdminAbortController.abort();
   }
+  const moduleAdminAbortController = new AbortController();
+  main._moduleAdminAbortController = moduleAdminAbortController;
+  const { signal: moduleAdminSignal } = moduleAdminAbortController;
 
   // Load existing module if editing
   let editingModule = null;
@@ -474,75 +449,45 @@ export async function renderModuleAdminView(editId = null) {
   };
 
   // ==================== ATTACH EVENT LISTENERS ====================
+  // H11 FIX: All listeners use the module-scoped AbortController signal so
+  // they are removed automatically when the view is exited. No manual
+  // removeEventListener bookkeeping needed.
 
   // Form submission
   const form = main.querySelector('#module-form');
   if (form) {
-    form.addEventListener('submit', handleFormSubmit);
+    form.addEventListener('submit', handleFormSubmit, { signal: moduleAdminSignal });
   }
 
   // Exercise search
   const searchInput = main.querySelector('#exercise-search');
   if (searchInput) {
-    searchInput.addEventListener('input', handleExerciseSearch);
-    searchInput._handleSearchInput = handleExerciseSearch;
+    searchInput.addEventListener('input', handleExerciseSearch, { signal: moduleAdminSignal });
   }
 
   // Exercise checkbox delegation
-  main.addEventListener('change', handleModuleAdminChange);
-  main._handleModuleAdminChange = handleModuleAdminChange;
+  main.addEventListener('change', handleModuleAdminChange, { signal: moduleAdminSignal });
 
   // Remove exercise button delegation + clear button + delete button
-  main.addEventListener('click', handleModuleAdminClick);
-  main._handleModuleAdminClick = handleModuleAdminClick;
+  main.addEventListener('click', handleModuleAdminClick, { signal: moduleAdminSignal });
 
   // Drag-and-drop reorder for selected exercises
   const selectedList = main.querySelector('#selected-exercises-list');
   if (selectedList) {
-    selectedList.addEventListener('dragstart', handleDragStart);
-    selectedList.addEventListener('dragend', handleDragEnd);
-    selectedList.addEventListener('dragover', handleDragOver);
-    selectedList.addEventListener('dragleave', handleDragLeave);
-    selectedList.addEventListener('drop', handleDrop);
-
-    main._handleDragStart = handleDragStart;
-    main._handleDragEnd = handleDragEnd;
-    main._handleDragOver = handleDragOver;
-    main._handleDragLeave = handleDragLeave;
-    main._handleDrop = handleDrop;
+    selectedList.addEventListener('dragstart', handleDragStart, { signal: moduleAdminSignal });
+    selectedList.addEventListener('dragend', handleDragEnd, { signal: moduleAdminSignal });
+    selectedList.addEventListener('dragover', handleDragOver, { signal: moduleAdminSignal });
+    selectedList.addEventListener('dragleave', handleDragLeave, { signal: moduleAdminSignal });
+    selectedList.addEventListener('drop', handleDrop, { signal: moduleAdminSignal });
   }
 
-  const cleanupModuleAdminView = () => {
-    main.removeEventListener('change', main._handleModuleAdminChange);
-    main.removeEventListener('click', main._handleModuleAdminClick);
-    main.removeEventListener('submit', main._handleModuleAdminSubmit);
-    const list = main.querySelector('#selected-exercises-list');
-    if (list) {
-      list.removeEventListener('dragstart', main._handleDragStart);
-      list.removeEventListener('dragend', main._handleDragEnd);
-      list.removeEventListener('dragover', main._handleDragOver);
-      list.removeEventListener('dragleave', main._handleDragLeave);
-      list.removeEventListener('drop', main._handleDrop);
+  // H11 FIX: Single centralized cleanup function registered with the router
+  main._currentViewCleanup = () => {
+    if (main._moduleAdminAbortController) {
+      main._moduleAdminAbortController.abort();
+      main._moduleAdminAbortController = null;
     }
-    const input = main.querySelector('#exercise-search');
-    if (input && input._handleSearchInput) {
-      input.removeEventListener('input', input._handleSearchInput);
-      delete input._handleSearchInput;
-    }
-    delete main.dataset.moduleAdminViewListener;
-    delete main._handleModuleAdminChange;
-    delete main._handleModuleAdminClick;
-    delete main._handleModuleAdminSubmit;
-    delete main._handleDragStart;
-    delete main._handleDragEnd;
-    delete main._handleDragOver;
-    delete main._handleDragLeave;
-    delete main._handleDrop;
   };
-
-  // Mark that listeners have been added
-  main.dataset.moduleAdminViewListener = 'true';
-  main._currentViewCleanup = cleanupModuleAdminView;
 
   // ==================== HELPER FUNCTIONS ====================
 

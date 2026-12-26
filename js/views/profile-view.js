@@ -20,6 +20,9 @@ export async function renderProfileView() {
   const { user = {}, history = [] } = state;
   const achievementStatus = getAllAchievementStatus();
 
+  // H15 FIX: Initialize render token for async operation tracking
+  main._profileRenderToken = (main._profileRenderToken || 0) + 1;
+
   // Get body metrics from user state
   const bodyMetrics = user.bodyMetrics || [];
 
@@ -204,6 +207,9 @@ export async function renderProfileView() {
 
   // Clean up view-local listeners on navigation away (router invokes this before re-render)
   main._currentViewCleanup = () => {
+    // H15 FIX: Increment render token to abort any in-flight async operations
+    main._profileRenderToken = (main._profileRenderToken || 0) + 1;
+
     const clearBtn = document.getElementById('clear-data-btn');
     if (clearBtn && main._handleProfileClearData) {
       clearBtn.removeEventListener('click', main._handleProfileClearData);
@@ -223,11 +229,21 @@ export default { render: renderProfileView };
 // Initialize storage stats and clear data handler
 // This function is called from renderProfileView after the DOM is ready
 async function initProfileStorageStats() {
+  // H15 FIX: Capture elements before awaiting to prevent attaching to detached DOM
   const clearDataBtn = document.getElementById('clear-data-btn');
-  if (!clearDataBtn) return;
+  const main = document.getElementById('app');
+  if (!clearDataBtn || !main) return;
 
-  // Load storage stats
+  // Capture render token to detect if view changed during await
+  const renderToken = main._profileRenderToken || 0;
+
+  // Load storage stats (async operation)
   await loadStorageStats();
+
+  // H15 FIX: Check if view is still current after await
+  if (main._profileRenderToken !== renderToken) {
+    return; // View changed during await, abort stale work
+  }
 
   // Clear data button handler
   const handleClearData = async () => {
@@ -250,8 +266,8 @@ async function initProfileStorageStats() {
     }
   };
 
+  // H15 FIX: Attach handler immediately after capturing elements (before any async work)
   clearDataBtn.addEventListener('click', handleClearData);
-  const main = document.getElementById('app');
   main._handleProfileClearData = handleClearData;
 }
 
