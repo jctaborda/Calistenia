@@ -23,7 +23,7 @@ export function renderSettingsView() {
     `
     <div class="card">
       <div class="flex-between mb-1rem">
-        <h1>${t('settings.title') || 'Settings'}</h1>
+        <h1>${t('settings.title')}</h1>
         <button class="btn btn-secondary btn-sm" data-nav="#home">${t('common.back')}</button>
       </div>
 
@@ -41,22 +41,22 @@ export function renderSettingsView() {
 
       <!-- Notifications Section -->
       <div class="settings-section">
-        <h3>${t('settings.notifications') || 'Notifications'}</h3>
+        <h3>${t('settings.notifications')}</h3>
         <div class="setting-item">
           <label for="notifications-toggle">
-            <span>${t('settings.enable_notifications') || 'Enable Notifications'}</span>
+            <span>${t('settings.enable_notifications')}</span>
             <input type="checkbox" id="notifications-toggle" class="setting-toggle" ${notifications.enabled ? 'checked' : ''}>
           </label>
         </div>
         <div class="setting-item">
           <label for="workout-reminders-toggle">
-            <span>${t('settings.workout_reminders') || 'Workout Reminders'}</span>
+            <span>${t('settings.workout_reminders')}</span>
             <input type="checkbox" id="workout-reminders-toggle" class="setting-toggle" ${notifications.workoutReminders ? 'checked' : ''}>
           </label>
         </div>
         <div class="setting-item">
           <label for="achievements-toggle">
-            <span>${t('settings.achievement_notifications') || 'Achievement Notifications'}</span>
+            <span>${t('settings.achievement_notifications')}</span>
             <input type="checkbox" id="achievements-toggle" class="setting-toggle" ${notifications.achievements ? 'checked' : ''}>
           </label>
         </div>
@@ -64,9 +64,9 @@ export function renderSettingsView() {
 
       <!-- Appearance Section -->
       <div class="settings-section">
-        <h3>${t('settings.appearance') || 'Appearance'}</h3>
+        <h3>${t('settings.appearance')}</h3>
         <div class="setting-item">
-          <label for="theme-select">${t('settings.theme') || 'Theme'}</label>
+          <label for="theme-select">${t('settings.theme')}</label>
           <select id="theme-select" class="setting-select">
             <option value="light" ${appearance.theme === 'light' ? 'selected' : ''}>${t('settings.theme_light')}</option>
             <option value="dark" ${appearance.theme === 'dark' ? 'selected' : ''}>${t('settings.theme_dark')}</option>
@@ -74,7 +74,7 @@ export function renderSettingsView() {
           </select>
         </div>
         <div class="setting-item">
-          <label for="font-size-select">${t('settings.font_size') || 'Font Size'}</label>
+          <label for="font-size-select">${t('settings.font_size')}</label>
           <select id="font-size-select" class="setting-select">
             <option value="small" ${appearance.fontSize === 'small' ? 'selected' : ''}>${t('settings.font_small')}</option>
             <option value="medium" ${appearance.fontSize === 'medium' ? 'selected' : ''}>${t('settings.font_medium')}</option>
@@ -85,10 +85,10 @@ export function renderSettingsView() {
 
       <!-- Voice Cues Section -->
       <div class="settings-section">
-        <h3>${t('settings.voice_cues') || 'Voice Cues'}</h3>
+        <h3>${t('settings.voice_cues')}</h3>
         <div class="setting-item">
           <label for="voice-cues-toggle">
-            <span>${t('settings.enable_voice_cues') || 'Enable Voice Cues'}</span>
+            <span>${t('settings.enable_voice_cues')}</span>
             <input type="checkbox" id="voice-cues-toggle" class="setting-toggle" ${voiceCues.enabled ? 'checked' : ''}>
           </label>
         </div>
@@ -96,24 +96,24 @@ export function renderSettingsView() {
 
       <!-- Timer Feedback Section -->
       <div class="settings-section">
-        <h3>${t('settings.timer_feedback') || 'Timer Feedback'}</h3>
+        <h3>${t('settings.timer_feedback')}</h3>
         <div class="setting-item">
           <label for="timer-feedback-master-toggle">
-            <span>${t('settings.enable_timer_feedback') || 'Enable All Timer Feedback'}</span>
+            <span>${t('settings.enable_timer_feedback')}</span>
             <input type="checkbox" id="timer-feedback-master-toggle" class="setting-toggle" ${timerFeedback.enabled !== false ? 'checked' : ''}>
           </label>
-          <p class="detail-text">${t('settings.timer_feedback_desc') || 'Controls all timer feedback modalities (sound, vibration, visual)'}</p>
+          <p class="detail-text">${t('settings.timer_feedback_desc')}</p>
         </div>
         <div class="setting-item setting-item-nested" id="timer-feedback-options">
           <div class="setting-item">
             <label for="timer-sound-toggle">
-              <span>${t('settings.timer_sound') || 'Rest Timer Sound'}</span>
+              <span>${t('settings.timer_sound')}</span>
               <input type="checkbox" id="timer-sound-toggle" class="setting-toggle" ${timerFeedback.sound !== false ? 'checked' : ''}>
             </label>
           </div>
           <div class="setting-item">
             <label for="timer-vibration-toggle">
-              <span>${t('settings.timer_vibration') || 'Rest Timer Vibration'}</span>
+              <span>${t('settings.timer_vibration')}</span>
               <input type="checkbox" id="timer-vibration-toggle" class="setting-toggle" ${timerFeedback.vibration !== false ? 'checked' : ''}>
             </label>
           </div>
@@ -122,10 +122,10 @@ export function renderSettingsView() {
 
       <!-- Data Management Section -->
       <div class="settings-section">
-        <h3>${t('settings.data_management') || 'Data Management'}</h3>
-        <p class="detail-text">${t('profile.data_management_desc') || 'Backup & Restore: Export your workout history and routines, or restore from a backup file.'}</p>
+        <h3>${t('settings.data_management')}</h3>
+        <p class="detail-text">${t('profile.data_management_desc')}</p>
         <div class="setting-item">
-          <a href="#export-import" class="btn btn-secondary full-width">${t('profile.export_import') || 'Export / Import Data'}</a>
+          <a href="#export-import" class="btn btn-secondary full-width">${t('profile.export_import')}</a>
         </div>
       </div>
 
@@ -157,7 +157,7 @@ export function renderSettingsView() {
           units: e.target.value,
         },
       });
-      show(t('settings.units_updated') || 'Units updated', 'success');
+      show(t('settings.units_updated'), 'success');
     };
     unitsSelect.addEventListener('change', handler);
     handlers.push([unitsSelect, 'change', handler]);
@@ -179,7 +179,7 @@ export function renderSettingsView() {
 
       // Apply theme immediately
       applyTheme(e.target.value);
-      show(t('settings.theme_updated') || 'Theme updated', 'success');
+      show(t('settings.theme_updated'), 'success');
     };
     themeSelect.addEventListener('change', handler);
     handlers.push([themeSelect, 'change', handler]);
@@ -200,7 +200,7 @@ export function renderSettingsView() {
       });
 
       applyFontSize(e.target.value);
-      show(t('settings.font_size_updated') || 'Font size updated', 'success');
+      show(t('settings.font_size_updated'), 'success');
     };
     fontSizeSelect.addEventListener('change', handler);
     handlers.push([fontSizeSelect, 'change', handler]);

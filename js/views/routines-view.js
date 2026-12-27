@@ -202,7 +202,7 @@ export async function renderRoutinesView() {
 
               // Update state with immutable array
               updateState({ routines: updatedRoutines });
-              show(t('routines.restored', { fallback: 'Routine restored successfully!' }), 'success');
+              show(t('routines.restored'), 'success');
             }
             await renderRoutinesView();
           }

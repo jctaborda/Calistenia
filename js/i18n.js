@@ -106,6 +106,7 @@ const translations = {
 
     // Routines View
     'routines.title': 'Workout Routines',
+
     'routines.not_found': 'Routine not found. Please refresh the page.',
     'routines.delete_error': 'Failed to delete routine. Please try again.',
     'routines.my_routines': 'My Routines',
@@ -501,11 +502,12 @@ const translations = {
     'module_admin.difficulty': 'Difficulty',
     'module_admin.category': 'Category',
     'module_admin.select_category': 'Select Category...',
-    'module_admin.delete_confirm': 'Are you sure you want to delete this module?',
     'module_admin.delete_action': 'This action cannot be undone.',
-    'module_admin.delete_error': 'Error deleting module: ',
-    'module_admin.deleted': 'Module deleted successfully!',
 
+    'module_admin.deleted': 'Module deleted successfully',
+    'module_admin.delete_confirm': 'Are you sure you want to delete this module?',
+
+    'module_admin.delete_error': 'Error deleting module: ',
     // Shared Workout
     'shared_workout.title': 'Shared Workout',
     'shared_workout.not_found': 'Workout Not Found',
@@ -1091,7 +1093,6 @@ const translations = {
     'workout.interval_summary': '{{work}} work / {{rest}} rest',
 
     // Routines - Toast messages
-    'routines.not_found': 'Routine not found.',
     'routines.copy_success': 'Routine copied to clipboard!',
     'routines.copy_failed': 'Failed to copy routine to clipboard.',
     'routines.delete_confirm':
@@ -1104,7 +1105,6 @@ const translations = {
     'profile.delete_workout_confirm': 'Delete this workout from history?',
 
     // Module Admin - Delete confirmations
-    'module_admin.delete_confirm': 'Are you sure you want to delete this module?',
     'module_admin.delete_success': 'Module deleted successfully!',
     'module_admin.delete_failed': 'Error deleting module: ',
 
@@ -1141,6 +1141,13 @@ const translations = {
 
     // Install Prompt
     'install_prompt.message': 'Install Calisthenics Mastery for offline access!',
+    'routines.restored': 'Routine restored successfully!',
+    'profile.metrics_saved': 'Metric saved',
+    'progress.every': 'Every',
+    'shared_workout.anonymous': 'Anonymous',
+    'shared_workout.load_error': 'Failed to load shared workout.',
+    'shared_workout.malformed_data': 'The shared workout data is invalid.',
+    'shared_workout.unknown_exercise': 'Unknown Exercise',
   },
   es: {
     // Header & Navigation
@@ -1245,8 +1252,6 @@ const translations = {
 
     // Routines View
     'routines.title': 'Rutinas de Entrenamiento',
-    'routines.not_found': 'Rutina no encontrada. Por favor actualiza la página.',
-    'routines.delete_error': 'Error al eliminar la rutina. Intenta de nuevo.',
     'routines.my_routines': 'Mis Rutinas',
     'routines.custom': 'Rutinas Personalizadas',
     'routines.no_routines': 'Aún no hay rutinas. ¡Crea tu primera!',
@@ -1603,11 +1608,9 @@ const translations = {
     'module_admin.difficulty': 'Dificultad',
     'module_admin.category': 'Categoría',
     'module_admin.select_category': 'Seleccionar categoría...',
-    'module_admin.delete_confirm': '¿Estás seguro de que quieres eliminar ',
     'module_admin.delete_action': '? Esta acción no se puede deshacer.',
-    'module_admin.delete_error': 'Error al eliminar el módulo: ',
-    'module_admin.deleted': '¡Módulo eliminado exitosamente!',
-
+        'module_admin.delete_error': 'Error al eliminar el módulo: ',
+    'module_admin.deleted': 'Módulo eliminado exitosamente',
     // Shared Workout
     'shared_workout.title': 'Entrenamiento Compartido',
     'shared_workout.not_found': 'Entrenamiento No Encontrado',
@@ -2256,6 +2259,7 @@ const translations = {
     'routines.copy_failed': 'Error al copiar la rutina al portapapeles.',
     'routines.delete_confirm':
       '¿Estás seguro de que quieres eliminar "{{name}}"? Esta acción no se puede deshacer.',
+    'routines.delete_error': 'Error al eliminar la rutina. Por favor, intenta de nuevo.',
     'routines.delete_success': '¡Rutina eliminada exitosamente!',
     'routines.delete_failed': 'Error al eliminar la rutina. Por favor, intenta de nuevo.',
 
@@ -2302,6 +2306,13 @@ const translations = {
 
     // Install Prompt
     'install_prompt.message': '¡Instala Dominio de Calistenia para acceso sin conexión!',
+    'routines.restored': '¡Rutina restaurada exitosamente!',
+    'profile.metrics_saved': 'Métrica guardada',
+    'progress.every': 'Cada',
+    'shared_workout.anonymous': 'Anónimo',
+    'shared_workout.load_error': 'Error al cargar el entrenamiento compartido.',
+    'shared_workout.malformed_data': 'Los datos del entrenamiento compartido no son válidos.',
+    'shared_workout.unknown_exercise': 'Ejercicio Desconocido',
   },
 };
 

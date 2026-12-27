@@ -810,7 +810,7 @@ export async function renderBuilderView() {
   const handleBeforeUnload = (e) => {
     if (editSessionService.hasActiveSession() && editSessionService.hasUnsavedChanges()) {
       e.preventDefault();
-      e.returnValue = t('builder.unsaved_changes_confirm') || 'You have unsaved changes. Are you sure you want to leave?';
+      e.returnValue = t('builder.unsaved_changes_confirm');
       return e.returnValue;
     }
   };

@@ -371,7 +371,7 @@ function initBodyMetricsForm() {
     // Clear form and show success message
     weightInput.value = '';
     bodyFatInput.value = '';
-    show(t('profile.metrics_saved', { defaultValue: 'Metric saved' }), 'success');
+    show(t('profile.metrics_saved'), 'success');
 
     // Re-render profile view to show new metric
     await renderProfileView();

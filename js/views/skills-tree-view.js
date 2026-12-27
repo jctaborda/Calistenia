@@ -581,18 +581,18 @@ export async function renderSkillsTreeView() {
 
       <!-- Fix #5: Filter/Search toolbar -->
       <div class="filter-toolbar">
-        <input type="text" id="tree-search" placeholder="${t('exercises.search') || 'Search exercises...'}" class="tree-filter-control">
+        <input type="text" id="tree-search" placeholder="${t('exercises.search')}" class="tree-filter-control">
         <select id="tree-category-filter" class="tree-filter-select">
-          <option value="">${t('skills_tree.all_categories') || 'All Categories'}</option>
+          <option value="">${t('skills_tree.all_categories')}</option>
           ${allCategories.map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('')}
         </select>
         <select id="tree-difficulty-filter" class="tree-filter-select">
-          <option value="">${t('skills_tree.all_difficulties') || 'All Difficulties'}</option>
+          <option value="">${t('skills_tree.all_difficulties')}</option>
           <option value="beginner">${t('difficulty.beginner')}</option>
           <option value="intermediate">${t('difficulty.intermediate')}</option>
           <option value="advanced">${t('difficulty.advanced')}</option>
         </select>
-        <button id="tree-reset-filters" class="btn btn-secondary btn-sm">${t('common.clear') || 'Clear'}</button>
+        <button id="tree-reset-filters" class="btn btn-secondary btn-sm">${t('common.clear')}</button>
       </div>
 
       <p class="tree-description">

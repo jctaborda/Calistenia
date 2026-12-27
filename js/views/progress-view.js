@@ -295,7 +295,7 @@ export async function renderProgressView() {
     `
     <div class="card">
       <div class="flex-between mb-1rem">
-        <h1>${t('progress.title') || 'Progress & Analytics'}</h1>
+        <h1>${t('progress.title')}</h1>
         <button class="btn btn-secondary btn-sm" data-nav="#home">${t('common.back')}</button>
       </div>
 
@@ -303,41 +303,41 @@ export async function renderProgressView() {
       <div class="stats-grid" >
         <div class="stat-card stat-card--overview">
           <div class="stat-value" class="stat-value-success">${streakData.totalWorkouts}</div>
-          <div class="stat-label">${t('progress.total_workouts') || 'Total Workouts'}</div>
+          <div class="stat-label">${t('progress.total_workouts')}</div>
         </div>
         <div class="stat-card stat-card--overview">
           <div class="stat-value" class="stat-value-warning">${streakData.currentStreak}</div>
-          <div class="stat-label">${t('progress.current_streak') || 'Day Streak'}</div>
+          <div class="stat-label">${t('progress.current_streak')}</div>
         </div>
         <div class="stat-card stat-card--overview">
           <div class="stat-value" class="stat-value-info">${scheduleStats.upcoming}</div>
-          <div class="stat-label">${t('progress.upcoming') || 'Scheduled'}</div>
+          <div class="stat-label">${t('progress.upcoming')}</div>
         </div>
         <div class="stat-card stat-card--overview">
           <div class="stat-value" class="stat-value-purple">${scheduleStats.completionRate}%</div>
-          <div class="stat-label">${t('progress.completion_rate') || 'Completion'}</div>
+          <div class="stat-label">${t('progress.completion_rate')}</div>
         </div>
       </div>
 
       <!-- Tabs -->
       <div class="progress-tabs">
         <button class="tab-btn active" data-tab="weekly-volume">
-          ${t('progress.weekly_volume') || 'Weekly Volume'}
+          ${t('progress.weekly_volume')}
         </button>
         <button class="tab-btn" data-tab="exercise-prs">
-          ${t('progress.exercise_prs') || 'Exercise PRs'}
+          ${t('progress.exercise_prs')}
         </button>
         <button class="tab-btn" data-tab="weight-progress">
-          ${t('progress.weight_progress') || 'Weight Progress'}
+          ${t('progress.weight_progress')}
         </button>
         <button class="tab-btn" data-tab="muscle-balance">
-          ${t('progress.muscle_balance') || 'Muscle Balance'}
+          ${t('progress.muscle_balance')}
         </button>
         <button class="tab-btn" data-tab="duration-trends">
-          ${t('progress.duration_trends') || 'Duration Trends'}
+          ${t('progress.duration_trends')}
         </button>
         <button class="tab-btn" data-tab="schedules">
-          ${t('progress.schedules') || 'Schedules'}
+          ${t('progress.schedules')}
         </button>
       </div>
 
@@ -347,18 +347,18 @@ export async function renderProgressView() {
         <div id="weekly-volume" class="tab-content active">
           <div id="weekly-volume-chart" class="chart-container"></div>
           <div class="schedule-section">
-            <h3>${t('progress.schedule_workout') || 'Schedule a Workout'}</h3>
+            <h3>${t('progress.schedule_workout')}</h3>
             <form id="schedule-form" class="schedule-form">
               <select id="schedule-routine" class="form-input form-input--flex">
-                <option value="">${t('common.select_routine') || 'Select Routine'}</option>
+                <option value="">${t('common.select_routine')}</option>
                 ${(state.routines || []).map((r) => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('')}
               </select>
               <input type="date" id="schedule-date" class="form-input">
               <label class="form-check-label">
                 <input type="checkbox" id="schedule-recurring" class="form-check-input">
-                <span>${t('progress.recurring') || 'Recurring'}</span>
+                <span>${t('progress.recurring')}</span>
               </label>
-              <button type="submit" class="btn">${t('common.schedule') || 'Schedule'}</button>
+              <button type="submit" class="btn">${t('common.schedule')}</button>
             </form>
           </div>
         </div>
@@ -367,7 +367,7 @@ export async function renderProgressView() {
         <div id="exercise-prs" class="tab-content">
           <div id="exercise-prs-chart" class="chart-container"></div>
           <div class="card-section">
-            <h3>${t('progress.top_prs') || 'Top Personal Records'}</h3>
+            <h3>${t('progress.top_prs')}</h3>
             <div class="list-grid">
               ${(prs.slice(0, 10) || [])
     .map(
@@ -380,7 +380,7 @@ export async function renderProgressView() {
                       ${pr.estimated1RM ? ` | 1RM: ${escapeHtml(pr.estimated1RM)}kg` : ''}
                     </div>
                   </div>
-                  <button class="btn btn-secondary btn-sm" data-nav="#exercise/${escapeHtml(String(pr.exerciseId))}">${t('common.view') || 'View'}</button>
+                  <button class="btn btn-secondary btn-sm" data-nav="#exercise/${escapeHtml(String(pr.exerciseId))}">${t('common.view')}</button>
                 </div>
               `,
     )
@@ -393,7 +393,7 @@ export async function renderProgressView() {
         <div id="weight-progress" class="tab-content">
           <div id="weight-progress-chart" class="chart-container"></div>
           <div class="card-section">
-            <h3>${t('progress.weight_progress_exercises') || 'Weight Progression by Exercise'}</h3>
+            <h3>${t('progress.weight_progress_exercises')}</h3>
             <p class="text-secondary">Track your weight progression across exercises. Shows volume (reps × weight) over time for exercises where you've used weight.</p>
             <div id="weight-exercise-list" class="list-grid card-section"></div>
           </div>
@@ -403,7 +403,7 @@ export async function renderProgressView() {
         <div id="muscle-balance" class="tab-content">
           <div id="muscle-balance-chart" class="chart-container chart-container--centered"></div>
           <div class="card-section">
-            <h3>${t('progress.muscle_details') || 'Muscle Group Details'}</h3>
+            <h3>${t('progress.muscle_details')}</h3>
             <div class="list-grid">
               ${Object.values(muscleBalance)
     .filter((m) => m.volume > 0)
@@ -430,23 +430,23 @@ export async function renderProgressView() {
         <div id="duration-trends" class="tab-content">
           <div id="duration-trends-chart" class="chart-container"></div>
           <div class="card-section">
-            <h3>${t('progress.duration_stats') || 'Duration Statistics'}</h3>
+            <h3>${t('progress.duration_stats')}</h3>
             <div class="stats-mini-grid">
               <div class="text-center">
                 <div class="stat-value" class="stat-value-info">${durationTrends.avgDuration ? formatDuration(durationTrends.avgDuration) : '0'}</div>
-                <div class="stat-label">${t('progress.avg_duration') || 'Average Duration'}</div>
+                <div class="stat-label">${t('progress.avg_duration')}</div>
               </div>
               <div class="text-center">
                 <div class="stat-value" class="stat-value-success">${durationTrends.maxDuration ? formatDuration(durationTrends.maxDuration) : '0'}</div>
-                <div class="stat-label">${t('progress.max_duration') || 'Longest Workout'}</div>
+                <div class="stat-label">${t('progress.max_duration')}</div>
               </div>
               <div class="text-center">
                 <div class="stat-value" class="stat-value-warning">${durationTrends.minDuration ? formatDuration(durationTrends.minDuration) : '0'}</div>
-                <div class="stat-label">${t('progress.min_duration') || 'Shortest Workout'}</div>
+                <div class="stat-label">${t('progress.min_duration')}</div>
               </div>
               <div class="text-center">
                 <div class="stat-value" class="stat-value-purple">${durationTrends.workoutsCount || 0}</div>
-                <div class="stat-label">${t('progress.total_workouts') || 'Total Workouts'}</div>
+                <div class="stat-label">${t('progress.total_workouts')}</div>
               </div>
             </div>
           </div>
@@ -456,7 +456,7 @@ export async function renderProgressView() {
         <div id="schedules" class="tab-content">
           <div class="list-grid">
             <div>
-              <h3>${t('progress.upcoming_workouts') || 'Upcoming Workouts'}</h3>
+              <h3>${t('progress.upcoming_workouts')}</h3>
               <div class="list-grid">
                 ${(routineSchedulingService.getUpcomingSchedules(10) || [])
     .map(
@@ -470,8 +470,8 @@ export async function renderProgressView() {
                       </div>
                     </div>
                     <div class="btn-group">
-                        <button class="btn btn-secondary btn-sm" data-nav="#routine-details/routine/${escapeHtml(String(schedule.routineId))}">${t('common.view') || 'View'}</button>
-                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel') || 'Cancel'}</button>
+                        <button class="btn btn-secondary btn-sm" data-nav="#routine-details/routine/${escapeHtml(String(schedule.routineId))}">${t('common.view')}</button>
+                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel')}</button>
                     </div>
                   </div>
                 `,
@@ -480,7 +480,7 @@ export async function renderProgressView() {
               </div>
             </div>
             <div>
-              <h3>${t('progress.recurring_workouts') || 'Recurring Workouts'}</h3>
+              <h3>${t('progress.recurring_workouts')}</h3>
               <div class="list-grid">
                 ${(routineSchedulingService.getRecurringSchedules() || [])
     .map(
@@ -492,7 +492,7 @@ export async function renderProgressView() {
                         ${t('progress.every')} ${getDayOfWeekName(schedule.dayOfWeek)}
                       </div>
                     </div>
-                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel') || 'Cancel'}</button>
+                      <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel')}</button>
                   </div>
                 `,
     )
@@ -609,18 +609,18 @@ export async function renderProgressView() {
       const recurring = document.getElementById('schedule-recurring').checked;
 
       if (!routineId) {
-        show(t('common.select_routine') || 'Please select a routine', 'error');
+        show(t('common.select_routine'), 'error');
         return;
       }
 
       if (!scheduleDate) {
-        show(t('common.select_date') || 'Please select a date', 'error');
+        show(t('common.select_date'), 'error');
         return;
       }
 
       const routine = state.routines?.find((r) => String(r.id) === String(routineId));
       if (!routine) {
-        show(t('common.error') || 'Error: Routine not found', 'error');
+        show(t('common.error'), 'error');
         return;
       }
 
@@ -639,7 +639,7 @@ export async function renderProgressView() {
         recurring,
       );
 
-      show(t('progress.scheduled_success') || 'Workout scheduled successfully!', 'success');
+      show(t('progress.scheduled_success'), 'success');
       scheduleForm.reset();
     };
     scheduleForm.addEventListener('submit', scheduleFormHandler);
