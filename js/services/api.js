@@ -10,14 +10,14 @@ import {
   loadAllRoutines,
 } from './data-cache.js';
 import { deleteRoutine as dbDeleteRoutine } from './database.js';
-import { logger } from '../utils/logger.js';
+import { handleError } from './error-handler.js';
 
 export async function fetchExercises() {
   try {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllExercises();
   } catch (error) {
-    logger.error('Error fetching exercises:', error);
+    handleError(error, 'error.load_exercises_failed', 'fetchExercises');
     throw error;
   }
 }
@@ -27,7 +27,7 @@ export async function fetchRoutines() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllRoutines();
   } catch (error) {
-    logger.error('Error fetching routines:', error);
+    handleError(error, 'error.load_routines_failed', 'fetchRoutines');
     throw error;
   }
 }
@@ -37,7 +37,7 @@ export async function fetchMuscles() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllMuscles();
   } catch (error) {
-    logger.error('Error fetching muscles:', error);
+    handleError(error, 'error.load_muscles_failed', 'fetchMuscles');
     throw error;
   }
 }
@@ -47,7 +47,7 @@ export async function fetchCategories() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllCategories();
   } catch (error) {
-    logger.error('Error fetching categories:', error);
+    handleError(error, 'error.load_categories_failed', 'fetchCategories');
     throw error;
   }
 }
@@ -57,7 +57,7 @@ export async function fetchEquipment() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllEquipment();
   } catch (error) {
-    logger.error('Error fetching equipment:', error);
+    handleError(error, 'error.load_equipment_failed', 'fetchEquipment');
     throw error;
   }
 }
@@ -67,7 +67,7 @@ export async function fetchDifficulties() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllDifficulties();
   } catch (error) {
-    logger.error('Error fetching difficulties:', error);
+    handleError(error, 'error.load_difficulties_failed', 'fetchDifficulties');
     throw error;
   }
 }
@@ -78,7 +78,7 @@ export async function fetchSkillModules() {
     const modulesService = await import('./modules-service.js');
     return modulesService.loadModules();
   } catch (error) {
-    logger.error('Error fetching skill modules:', error);
+    handleError(error, 'error.load_modules_failed', 'fetchSkillModules');
     throw error;
   }
 }
@@ -88,7 +88,7 @@ export async function saveSkillModules(modules) {
     const modulesService = await import('./modules-service.js');
     return modulesService.saveModules(modules);
   } catch (error) {
-    logger.error('Error saving skill modules:', error);
+    handleError(error, 'error.save_failed', 'saveSkillModules');
     throw error;
   }
 }
@@ -101,7 +101,7 @@ export async function deleteSkillModule(id) {
     const modulesService = await import('./modules-service.js');
     return modulesService.deleteModule(id);
   } catch (error) {
-    logger.error('Error deleting skill module:', error);
+    handleError(error, 'error.delete_failed', 'deleteSkillModule');
     throw error;
   }
 }
@@ -128,7 +128,7 @@ export async function deleteRoutineFromDatabase(routineId) {
   try {
     return await dbDeleteRoutine(routineId);
   } catch (error) {
-    logger.error('Error deleting routine:', error);
+    handleError(error, 'error.delete_failed', 'deleteRoutineFromDatabase');
     throw error;
   }
 }

@@ -3,7 +3,7 @@
 
 // Use build-time version if available, otherwise generate dynamically
 // This is injected by scripts/update-sw-version.js during build
-const VERSION = 'commit-821b77a-20261226-1145';
+const VERSION = 'commit-d5b8c74-20261228-1721';
 const CACHE_NAME = `calisthenics-app-${VERSION}`;
 const MAX_CACHES_TO_KEEP = 2; // Keep the current + previous cache version
 
