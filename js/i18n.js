@@ -109,6 +109,10 @@ const translations = {
 
     'routines.not_found': 'Routine not found. Please refresh the page.',
     'routines.delete_error': 'Failed to delete routine. Please try again.',
+    'routines.restore_failed': 'Failed to restore routine',
+    'routines.permanently_deleted': 'Routine permanently deleted',
+    'routines.permanent_delete_failed': 'Failed to delete routine',
+    'routines.delete_forever': 'Delete Forever',
     'routines.my_routines': 'My Routines',
     'routines.custom': 'Custom Routines',
     'routines.no_routines': 'No routines yet. Create your first one!',
@@ -446,6 +450,7 @@ const translations = {
     'common.delete': 'Delete',
     'common.edit': 'Edit',
     'common.create': 'Create',
+    'common.restore': 'Restore',
     'common.confirm': 'Confirm',
     'common.search': 'Search',
     'common.none': 'None',
@@ -1252,6 +1257,10 @@ const translations = {
 
     // Routines View
     'routines.title': 'Rutinas de Entrenamiento',
+    'routines.restore_failed': 'Error al restaurar la rutina',
+    'routines.permanently_deleted': 'Rutina eliminada permanentemente',
+    'routines.permanent_delete_failed': 'Error al eliminar la rutina',
+    'routines.delete_forever': 'Eliminar Permanentemente',
     'routines.my_routines': 'Mis Rutinas',
     'routines.custom': 'Rutinas Personalizadas',
     'routines.no_routines': 'Aún no hay rutinas. ¡Crea tu primera!',
@@ -1552,6 +1561,7 @@ const translations = {
     'common.delete': 'Eliminar',
     'common.edit': 'Editar',
     'common.create': 'Crear',
+    'common.restore': 'Restaurar',
     'common.confirm': 'Confirmar',
     'common.search': 'Buscar',
     'common.none': 'Ninguno',

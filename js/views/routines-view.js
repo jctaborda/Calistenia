@@ -209,9 +209,9 @@ export async function renderRoutinesView() {
           }
         } catch (error) {
           logger.error('Failed to restore routine:', error);
-          show('Failed to restore routine', 'error');
+          show(t('routines.restore_failed'), 'error');
           restoreBtn.disabled = false;
-          restoreBtn.textContent = 'Restore';
+          restoreBtn.textContent = t('common.restore');
         } finally {
           hideSpinner();
         }
@@ -239,12 +239,12 @@ export async function renderRoutinesView() {
 
           await deleteDeletedItem(deletedRoutine?.tombstoneId ?? deletedItemId);
           await renderRoutinesView();
-          show('Routine permanently deleted', 'info');
+          show(t('routines.permanently_deleted'), 'info');
         } catch (error) {
           logger.error('Failed to permanently delete:', error);
-          show('Failed to delete routine', 'error');
+          show(t('routines.permanent_delete_failed'), 'error');
           permDeleteBtn.disabled = false;
-          permDeleteBtn.textContent = 'Delete Forever';
+          permDeleteBtn.textContent = t('routines.delete_forever');
         } finally {
           hideSpinner();
         }
