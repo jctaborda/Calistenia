@@ -4,6 +4,8 @@
  */
 
 import { t } from '../i18n.js';
+import { escapeHtml } from '../utils/html-helpers.js';
+import { logger } from '../utils/logger.js';
 
 export class WorkoutTimerService {
   constructor() {
@@ -281,9 +283,9 @@ export class WorkoutTimerService {
 
       timerContainer.innerHTML = `
         <div class="hiit-timer-active">
-          <span class="hiit-phase ${phaseClass}">${phaseText}</span>
-          <span class="hiit-time">${timeLeft}${t('workout.seconds')}</span>
-          ${roundDisplay ? `<span class="hiit-round">${roundDisplay}</span>` : ''}
+          <span class="hiit-phase ${escapeHtml(phaseClass)}">${escapeHtml(phaseText)}</span>
+          <span class="hiit-time">${escapeHtml(timeLeft)}${escapeHtml(t('workout.seconds'))}</span>
+          ${roundDisplay ? `<span class="hiit-round">${escapeHtml(roundDisplay)}</span>` : ''}
         </div>
       `;
     };
@@ -291,11 +293,11 @@ export class WorkoutTimerService {
     const renderReady = () => {
       timerContainer.innerHTML = `
         <div class="hiit-timer-active">
-          <span class="hiit-phase">${t('workout.phase_ready')}</span>
-          <span class="hiit-time">${t('workout.interval_summary', {
+          <span class="hiit-phase">${escapeHtml(t('workout.phase_ready'))}</span>
+          <span class="hiit-time">${escapeHtml(t('workout.interval_summary', {
     work: `${normalizedWork}${t('workout.seconds')}`,
     rest: `${normalizedRest}${t('workout.seconds')}`,
-  })}</span>
+  }))}</span>
         </div>
       `;
     };
@@ -303,7 +305,7 @@ export class WorkoutTimerService {
     const renderComplete = () => {
       timerContainer.innerHTML = `
         <div class="hiit-timer-active">
-          <span class="hiit-phase complete">${t('workout.phase_complete')}</span>
+          <span class="hiit-phase complete">${escapeHtml(t('workout.phase_complete'))}</span>
           <span class="hiit-time">🎉</span>
         </div>
       `;
@@ -477,7 +479,7 @@ export class WorkoutTimerService {
       try {
         controller.stop();
       } catch (error) {
-        console.error('Error stopping timer controller:', error);
+        logger.error('Error stopping timer controller:', error);
       }
     });
     this._controllers.clear();
@@ -493,9 +495,9 @@ export class WorkoutTimerService {
   _renderTimerHTML() {
     return `
           <div class="rest-timer-container">
-            <h3>${t('workout.rest_time')}</h3>
+            <h3>${escapeHtml(t('workout.rest_time'))}</h3>
             <div class="timer-display text-success">
-              <span id="timer-seconds">0</span>${t('workout.seconds')}
+              <span id="timer-seconds">0</span>${escapeHtml(t('workout.seconds'))}
               <div class="timer-progress-bar">
                 <div id="timer-progress" class="timer-progress-bar"></div>
               </div>

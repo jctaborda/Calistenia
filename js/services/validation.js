@@ -6,6 +6,7 @@ import {
 } from '../constants.js';
 import { t } from '../i18n.js';
 import { escapeHtml } from '../utils/html-helpers.js';
+import { logger } from '../utils/logger.js';
 /**
  * ValidationService - Provides comprehensive form validation utilities
  * Centralized validation logic for all forms in the application
@@ -439,6 +440,6 @@ function showMessage(text, type, container = document) {
     messageTimers.set(msgEl, timer);
   } else {
     // Log error for debugging since there's no UI to show
-    console.error(`Validation error: ${text}`);
+    logger.error(`Validation error: ${text}`);
   }
 }

@@ -5,6 +5,7 @@ import { formatDate } from '../utils/date-formatter.js';
 import { show } from '../services/toast-service.js';
 import { formatDuration } from '../utils/formatters.js';
 import { escapeHtml } from '../utils/html-helpers.js';
+import { logger } from '../utils/logger.js';
 
 export function renderWorkoutDetailView(workoutIndex) {
   const main = document.getElementById('app');
@@ -270,7 +271,7 @@ function copyWorkoutToMemory(workout, exercises) {
     })
     .catch((err) => {
       show(t('workout_detail.copy_failed'), 'error');
-      console.error('Copy error:', err);
+      logger.error('Copy error:', err);
     });
 }
 

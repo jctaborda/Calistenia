@@ -3,6 +3,8 @@
  * Prevents filter state reset on rerender and provides efficient state management
  */
 
+import { logger } from '../utils/logger.js';
+
 export class FilterStateService {
   constructor() {
     this.filters = {
@@ -152,7 +154,7 @@ export class FilterStateService {
       try {
         listener(filters);
       } catch (error) {
-        console.error('[FilterStateService] Listener error:', error);
+        logger.error('[FilterStateService] Listener error:', error);
       }
     });
   }

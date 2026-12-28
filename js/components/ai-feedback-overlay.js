@@ -1,6 +1,7 @@
 // AI Feedback Overlay - Canvas overlay for pose visualization and feedback
 // Renders skeleton, rep counter, form score, and violation messages
 import { t, getLocale } from '../i18n.js';
+import { logger } from '../utils/logger.js';
 
 export class AIFeedbackOverlay {
   constructor(containerId) {
@@ -38,7 +39,7 @@ export class AIFeedbackOverlay {
     }
 
     if (!this.container) {
-      console.error('[AIFeedbackOverlay] Container not found');
+      logger.error('[AIFeedbackOverlay] Container not found');
       return;
     }
 
@@ -123,7 +124,7 @@ export class AIFeedbackOverlay {
       this.init(this.container?.id);
       // If init failed (no container), we can't proceed
       if (!this.canvas || !this.overlayCanvas) {
-        console.warn('[AIFeedbackOverlay] Cannot set video - canvases not initialized');
+        logger.warn('[AIFeedbackOverlay] Cannot set video - canvases not initialized');
         return;
       }
     }
@@ -261,7 +262,6 @@ export class AIFeedbackOverlay {
     ctx.lineJoin = 'round';
 
     // Draw connections
-    let drawnCount = 0;
     connections.forEach(([start, end]) => {
       const p1 = landmarks[start];
       const p2 = landmarks[end];
@@ -275,11 +275,9 @@ export class AIFeedbackOverlay {
       ctx.lineTo(p2.x * this.overlayCanvas.width, p2.y * this.overlayCanvas.height);
       ctx.strokeStyle = this.violations.length > 0 ? this.violationColor : this.skeletonColor;
       ctx.stroke();
-      drawnCount++;
     });
 
     ctx.fillStyle = '#00FF00';
-    let circleCount = 0;
     landmarks.forEach((point, index) => {
       if ([11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].includes(index)) {
         if (point) {
@@ -292,7 +290,6 @@ export class AIFeedbackOverlay {
             Math.PI * 2,
           );
           ctx.fill();
-          circleCount++;
         }
       }
     });

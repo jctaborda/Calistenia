@@ -188,7 +188,7 @@ export class NotificationService {
    */
   _schedule(type, delaySeconds, payload) {
     if (!('serviceWorker' in navigator)) {
-      console.warn('Service Worker not supported');
+      logger.warn('Service Worker not supported');
       return;
     }
 
@@ -210,7 +210,7 @@ export class NotificationService {
       .then((registration) => {
         // Check that registration.active exists before posting
         if (!registration.active) {
-          console.warn('Service Worker registration not active, cannot schedule notification');
+          logger.warn('Service Worker registration not active, cannot schedule notification');
           return;
         }
 
@@ -231,7 +231,7 @@ export class NotificationService {
         });
       })
       .catch((error) => {
-        console.error('Failed to send message to Service Worker:', error);
+        logger.error('Failed to send message to Service Worker:', error);
       });
   }
 
@@ -250,7 +250,7 @@ export class NotificationService {
         });
       })
       .catch((error) => {
-        console.error('Failed to send message to Service Worker:', error);
+        logger.error('Failed to send message to Service Worker:', error);
       });
   }
 

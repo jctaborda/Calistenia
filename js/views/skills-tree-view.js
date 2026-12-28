@@ -10,6 +10,7 @@ import {
 import { fetchSkillModules } from '../services/api.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { isExerciseCompleted } from '../utils/helpers.js';
+import { logger } from '../utils/logger.js';
 
 export async function renderSkillsTreeView() {
   const main = document.getElementById('app');
@@ -31,7 +32,7 @@ export async function renderSkillsTreeView() {
     try {
       modulesData = await fetchSkillModules();
     } catch (err) {
-      console.warn('Could not load skill modules for tree:', err);
+      logger.warn('Could not load skill modules for tree:', err);
     }
 
     // Create lookup maps for reference data
@@ -120,7 +121,7 @@ export async function renderSkillsTreeView() {
       }),
     };
   } catch (error) {
-    console.error('Skills tree render error:', error);
+    logger.error('Skills tree render error:', error);
     const mainEl = document.getElementById('app');
     if (mainEl) {
       mainEl.innerHTML =

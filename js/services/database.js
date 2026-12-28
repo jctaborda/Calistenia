@@ -1,6 +1,8 @@
 // IndexedDB helper for PWA - stores large data (exercises, workouts) efficiently
 // Avoids localStorage quota limits
 
+import { logger } from '../utils/logger.js';
+
 const DB_NAME = 'calisthenics-db';
 
 /**
@@ -90,7 +92,7 @@ function showQuotaExceededMessage() {
       });
     })
     .catch((err) => {
-      console.error('Failed to show quota message:', err);
+      logger.error('Failed to show quota message:', err);
     });
 }
 
@@ -105,14 +107,14 @@ function attachTransactionError(transaction) {
     handled = true;
     const err = transaction.error;
     if (isQuotaExceededError(err)) {
-      console.error('IndexedDB quota exceeded:', err);
+      logger.error('IndexedDB quota exceeded:', err);
       showQuotaExceededMessage();
     } else {
-      console.error('IndexedDB transaction error:', err);
+      logger.error('IndexedDB transaction error:', err);
     }
   };
   const handleAbort = () => {
-    console.error('IndexedDB transaction aborted:', transaction.error);
+    logger.error('IndexedDB transaction aborted:', transaction.error);
   };
 
   // Use event listeners so later `transaction.onerror = ...` assignments
@@ -137,7 +139,7 @@ function showDatabaseNotice(key, fallback) {
       show(message, 'error');
     })
     .catch((error) => {
-      console.warn(fallback, error);
+      logger.warn(fallback, error);
     });
 }
 
@@ -234,7 +236,7 @@ export function openDatabase() {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onblocked = () => {
-      console.warn('Database upgrade blocked by another open connection');
+      logger.warn('Database upgrade blocked by another open connection');
       showDatabaseNotice(
         'database.update_blocked',
         'Database update is blocked by another tab. Close other app tabs and try again.',
@@ -242,7 +244,7 @@ export function openDatabase() {
     };
 
     request.onerror = () => {
-      console.error('Failed to open database:', request.error);
+      logger.error('Failed to open database:', request.error);
       openDbPromise = null;
       reject(request.error);
     };
@@ -257,7 +259,7 @@ export function openDatabase() {
           try {
             db.close();
           } catch (error) {
-            console.warn('Error closing outdated database connection:', error);
+            logger.warn('Error closing outdated database connection:', error);
           }
           db = null;
           showDatabaseNotice(
@@ -331,12 +333,12 @@ export function openDatabase() {
                 moduleStore.put({ lang: 'en', modules: migrated.en });
                 moduleStore.put({ lang: 'es', modules: migrated.es });
               } catch (error) {
-                console.error('Error recreating modules store during migration:', error);
+                logger.error('Error recreating modules store during migration:', error);
               }
             }
           };
           cursorRequest.onerror = () => {
-            console.error('Error reading legacy modules store:', cursorRequest.error);
+            logger.error('Error reading legacy modules store:', cursorRequest.error);
           };
         }
       }
@@ -417,7 +419,7 @@ async function storeAll(storeName, itemsArray) {
 
   const clearRequest = store.clear();
   clearRequest.onerror = () =>
-    console.error(`Error clearing ${storeName} store:`, clearRequest.error);
+    logger.error(`Error clearing ${storeName} store:`, clearRequest.error);
 
   itemsArray.forEach((item) => {
     const putRequest = store.put(item);
@@ -425,7 +427,7 @@ async function storeAll(storeName, itemsArray) {
       if (isQuotaExceededError(putRequest.error)) {
         showQuotaExceededMessage();
       }
-      console.error(`Error storing item in ${storeName}:`, putRequest.error);
+      logger.error(`Error storing item in ${storeName}:`, putRequest.error);
     };
   });
 
@@ -447,7 +449,7 @@ async function loadAll(storeName) {
 
     request.onsuccess = () => resolve(request.result || []);
     request.onerror = () => {
-      console.error(`Error loading ${storeName} from IndexedDB:`, request.error);
+      logger.error(`Error loading ${storeName} from IndexedDB:`, request.error);
       reject(request.error);
     };
   });
@@ -600,7 +602,7 @@ export async function loadDataVersion() {
       request.onsuccess = () => resolve(request.result?.version || null);
       request.onerror = () => {
         // Treat transaction errors as "no version stored" — not a fatal error
-        console.warn('Could not load data version from IndexedDB:', request.error);
+        logger.warn('Could not load data version from IndexedDB:', request.error);
         resolve(null);
       };
       request.onabort = () => {
@@ -610,7 +612,7 @@ export async function loadDataVersion() {
     });
   } catch (error) {
     // Database not available yet or other error — not a fatal error
-    console.warn('Could not open database to load data version:', error);
+    logger.warn('Could not open database to load data version:', error);
     return null;
   }
 }
@@ -668,12 +670,12 @@ export async function aiConfigsLoad() {
         resolve(merged);
       };
       request.onerror = () => {
-        console.warn('Could not load AI configs from IndexedDB:', request.error);
+        logger.warn('Could not load AI configs from IndexedDB:', request.error);
         resolve(null);
       };
     });
   } catch (error) {
-    console.warn('Could not open database to load AI configs:', error);
+    logger.warn('Could not open database to load AI configs:', error);
     return null;
   }
 }
@@ -690,7 +692,7 @@ export async function loadWorkouts() {
 
     request.onsuccess = () => resolve(request.result || []);
     request.onerror = () => {
-      console.error('Error loading workouts from IndexedDB:', request.error);
+      logger.error('Error loading workouts from IndexedDB:', request.error);
       reject(request.error);
     };
   });
@@ -743,7 +745,7 @@ export async function storeWorkouts(workouts) {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => {
       if (putError) {
-        console.error('Error storing workouts:', putError);
+        logger.error('Error storing workouts:', putError);
         reject(putError);
       } else {
         resolve({ success: true, count: workouts.length });
@@ -778,7 +780,7 @@ export async function clearDatabase() {
   for (const storeName of Object.values(STORES)) {
     const store = transaction.objectStore(storeName);
     const clearRequest = store.clear();
-    clearRequest.onerror = () => console.error(`Error clearing ${storeName}:`, clearRequest.error);
+    clearRequest.onerror = () => logger.error(`Error clearing ${storeName}:`, clearRequest.error);
   }
 
   return new Promise((resolve, reject) => {
@@ -821,7 +823,7 @@ export async function getDatabaseSize() {
   if (navigator.storage && navigator.storage.estimate) {
     try {
       storageEstimate = await navigator.storage.estimate();
-    } catch (e) {
+    } catch {
       // Storage estimate not available
     }
   }
@@ -853,13 +855,13 @@ export async function storeModules(modulesData) {
   const normalized = normalizeModulesPayload(modulesData);
 
   const clearRequest = store.clear();
-  clearRequest.onerror = () => console.error('Error clearing modules store:', clearRequest.error);
+  clearRequest.onerror = () => logger.error('Error clearing modules store:', clearRequest.error);
 
   // Store as language-keyed entries (keyPath: 'lang')
   const putEn = store.put({ lang: 'en', modules: normalized.en });
   const putEs = store.put({ lang: 'es', modules: normalized.es });
-  putEn.onerror = () => console.error('Error storing en modules:', putEn.error);
-  putEs.onerror = () => console.error('Error storing es modules:', putEs.error);
+  putEn.onerror = () => logger.error('Error storing en modules:', putEn.error);
+  putEs.onerror = () => logger.error('Error storing es modules:', putEs.error);
 
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve({ success: true });
@@ -880,7 +882,7 @@ export async function modulesLoad() {
       resolve(normalizeModulesRecords(request.result || []));
     };
     request.onerror = () => {
-      console.error('Error loading modules from IndexedDB:', request.error);
+      logger.error('Error loading modules from IndexedDB:', request.error);
       reject(request.error);
     };
   });
@@ -906,7 +908,7 @@ export async function deleteModule(moduleId) {
       });
     };
     request.onerror = () => {
-      console.error('Error reading modules for deletion:', request.error);
+      logger.error('Error reading modules for deletion:', request.error);
       reject(request.error);
     };
 
@@ -961,7 +963,7 @@ export async function getDeletedItemsByType(type) {
       resolve(filtered);
     };
     request.onerror = () => {
-      console.error('Error loading deleted items from IndexedDB:', request.error);
+      logger.error('Error loading deleted items from IndexedDB:', request.error);
       reject(request.error);
     };
   });
@@ -1013,7 +1015,7 @@ export async function clearExpiredDeletedItems(retentionMs) {
       transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
     };
     request.onerror = () => {
-      console.error('Error clearing expired deleted items:', request.error);
+      logger.error('Error clearing expired deleted items:', request.error);
       reject(request.error);
     };
   });
@@ -1038,7 +1040,7 @@ export async function loadSharedWorkout(workoutId) {
     });
     if (fromIdb) return fromIdb;
   } catch (error) {
-    console.warn('Failed to load shared workout from IndexedDB:', error);
+    logger.warn('Failed to load shared workout from IndexedDB:', error);
   }
   return null;
 }
@@ -1093,7 +1095,7 @@ export async function loadSharedComments(workoutId) {
       resolve(request.result?.comments || []);
     };
     request.onerror = () => {
-      console.error('Error loading shared comments from IndexedDB:', request.error);
+      logger.error('Error loading shared comments from IndexedDB:', request.error);
       reject(request.error);
     };
   });

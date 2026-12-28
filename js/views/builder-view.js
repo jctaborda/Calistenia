@@ -8,6 +8,7 @@ import { show } from '../services/toast-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { openDatabase, STORES } from '../services/database.js';
 import { editSessionService } from '../services/edit-session-service.js';
+import { logger } from '../utils/logger.js';
 
 export async function renderBuilderView() {
   const main = document.getElementById('app');
@@ -36,7 +37,7 @@ export async function renderBuilderView() {
     editingModule.module &&
     Array.isArray(editingModule.module.exercises)
   ) {
-    console.warn('[BuilderView] Module editing is deprecated. Redirecting to module admin view.');
+    logger.warn('[BuilderView] Module editing is deprecated. Redirecting to module admin view.');
     // Clear the editing state before redirecting
     updateState({ editingModule: null });
     // M8 FIX: Use router navigation instead of reload to avoid state loss
@@ -757,7 +758,7 @@ export async function renderBuilderView() {
           window.location.hash = '#routines';
         }
       } catch (error) {
-        console.error('Error saving:', error);
+        logger.error('Error saving:', error);
         show(t('builder.save_error') + error.message, 'error');
       } finally {
         hideSpinner();

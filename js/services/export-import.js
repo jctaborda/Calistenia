@@ -11,6 +11,7 @@ import {
 } from './database.js';
 import { saveModules } from './modules-service.js';
 import { getState, updateState } from './state.js';
+import { logger } from '../utils/logger.js';
 
 const EXPORT_VERSION = '1.0';
 
@@ -510,7 +511,7 @@ export async function exportUserData() {
 
     return JSON.stringify(exportData, null, 2);
   } catch (error) {
-    console.error('Error exporting data:', error);
+    logger.error('Error exporting data:', error);
     throw new Error('Failed to export data');
   }
 }
@@ -531,7 +532,7 @@ export async function importUserData(jsonData) {
 
     if (!validation.success) {
       const errorMsg = validation.errors.join('\n');
-      console.error('Import validation failed:', validation.errors);
+      logger.error('Import validation failed:', validation.errors);
       return {
         success: false,
         error: 'Invalid import file: ' + errorMsg,
@@ -573,7 +574,7 @@ export async function importUserData(jsonData) {
       } catch (error) {
         const errorMsg = `Failed to import ${workoutsToImport.length} workouts: ${error.message}`;
         stats.errors.push(errorMsg);
-        console.error(errorMsg, error);
+        logger.error(errorMsg, error);
       }
     }
 
@@ -598,7 +599,7 @@ export async function importUserData(jsonData) {
         updateState({ history: [...stateHistory, ...historyToAdd] });
       }
     } catch (error) {
-      console.warn('Failed to sync imported workouts into state history:', error);
+      logger.warn('Failed to sync imported workouts into state history:', error);
     }
 
     // Import routines
@@ -624,7 +625,7 @@ export async function importUserData(jsonData) {
         } catch (error) {
           const errorMsg = `Failed to import routines: ${error.message}`;
           stats.errors.push(errorMsg);
-          console.error(errorMsg, error);
+          logger.error(errorMsg, error);
         }
       }
     }
@@ -669,7 +670,7 @@ export async function importUserData(jsonData) {
         } catch (error) {
           const errorMsg = `Failed to import modules: ${error.message}`;
           stats.errors.push(errorMsg);
-          console.error(errorMsg, error);
+          logger.error(errorMsg, error);
         }
       }
     }
@@ -702,7 +703,7 @@ export async function importUserData(jsonData) {
         }
       } catch (error) {
         stats.errors.push(`Failed to import custom exercises: ${error.message}`);
-        console.error(error);
+        logger.error(error);
       }
     }
 
@@ -720,7 +721,7 @@ export async function importUserData(jsonData) {
         updateState(stateUpdates);
       }
     } catch (error) {
-      console.warn('Failed to import user/settings:', error);
+      logger.warn('Failed to import user/settings:', error);
     }
 
     // Import scheduled workouts merged by normalized id
@@ -757,7 +758,7 @@ export async function importUserData(jsonData) {
       stats: stats,
     };
   } catch (error) {
-    console.error('Error importing data:', error);
+    logger.error('Error importing data:', error);
 
     // Check if it's a JSON parse error
     if (error instanceof SyntaxError) {
@@ -802,7 +803,7 @@ export async function downloadExport(filename = 'calisthenics-backup.json') {
 
     return { success: true };
   } catch (error) {
-    console.error('Error downloading export:', error);
+    logger.error('Error downloading export:', error);
     throw new Error('Failed to download backup file');
   }
 }
@@ -841,7 +842,7 @@ export async function importFromFile(file) {
     const jsonData = await readImportFile(file);
     return await importUserData(jsonData);
   } catch (error) {
-    console.error('Error reading import file:', error);
+    logger.error('Error reading import file:', error);
     throw new Error('Failed to read backup file');
   }
 }
@@ -869,7 +870,7 @@ export async function getExportMetadata() {
       fileSize: 0, // Will be calculated when actually downloading
     };
   } catch (error) {
-    console.error('Error getting export metadata:', error);
+    logger.error('Error getting export metadata:', error);
     throw new Error('Failed to get export information');
   }
 }
@@ -927,7 +928,7 @@ export async function clearUserData() {
         }
       }
     } catch (error) {
-      console.warn('Failed to clear custom exercises:', error);
+      logger.warn('Failed to clear custom exercises:', error);
     }
 
     // C-02 FIX: Clear additional user stores for privacy compliance
@@ -957,7 +958,7 @@ export async function clearUserData() {
         }
       }
     } catch (error) {
-      console.warn('Failed to clear additional user stores:', error);
+      logger.warn('Failed to clear additional user stores:', error);
     }
 
     // H-07 FIX: Clear custom theme/locale and notification state from localStorage
@@ -981,7 +982,7 @@ export async function clearUserData() {
     try {
       document.documentElement.setAttribute('data-theme', 'light');
     } catch (error) {
-      console.warn('Failed to reset theme:', error);
+      logger.warn('Failed to reset theme:', error);
     }
 
     // Clear scheduled workouts stored in localStorage
@@ -1018,7 +1019,7 @@ export async function clearUserData() {
         }
       }
     } catch (error) {
-      console.warn('Failed to cancel scheduled notifications:', error);
+      logger.warn('Failed to cancel scheduled notifications:', error);
     }
 
     // C10 FIX: Update state for exercises after removing custom ones
@@ -1031,7 +1032,7 @@ export async function clearUserData() {
         remainingExercises = allExercises.filter((ex) => !ex.isCustom);
       }
     } catch (error) {
-      console.warn('Failed to load exercises for state update:', error);
+      logger.warn('Failed to load exercises for state update:', error);
     }
 
     // Get modules for current locale
@@ -1080,7 +1081,7 @@ export async function clearUserData() {
       },
     };
   } catch (error) {
-    console.error('Error clearing user data:', error);
+    logger.error('Error clearing user data:', error);
     throw new Error('Failed to clear user data');
   }
 }

@@ -1,5 +1,6 @@
 import { t } from '../i18n.js';
 import { show } from './toast-service.js';
+import { logger } from '../utils/logger.js';
 
 const PERSIST_THROTTLE_MS = 500;
 
@@ -69,7 +70,7 @@ function enforceImmutable(original, newValue, path = 'state') {
         if (import.meta.env?.DEV) {
           throw new Error(msg);
         }
-        console.warn(msg);
+        logger.warn(msg);
         return [...newValue];
       }
       return [...newValue];
@@ -81,7 +82,7 @@ function enforceImmutable(original, newValue, path = 'state') {
       if (import.meta.env?.DEV) {
         throw new Error(msg);
       }
-      console.warn(msg);
+      logger.warn(msg);
       return { ...newValue };
     }
   }
@@ -117,13 +118,13 @@ function persistStateNow() {
     hasStoredState = true;
     return true;
   } catch (error) {
-    console.error('Failed to persist state:', error);
+    logger.error('Failed to persist state:', error);
     if (!storageErrorNotified) {
       storageErrorNotified = true;
       try {
         show(t('state.storage_full'), 'error');
       } catch (toastError) {
-        console.error('Failed to show storage warning:', toastError);
+        logger.error('Failed to show storage warning:', toastError);
       }
     }
     return false;
@@ -233,7 +234,7 @@ export function updateState(updates, options = true) {
             if (import.meta.env?.DEV) {
               throw new Error(msg);
             }
-            console.warn(msg);
+            logger.warn(msg);
             // Clone to prevent mutation
             updates[key] = Array.isArray(value) ? [...value] : { ...value };
           }
@@ -268,7 +269,7 @@ export async function initializeState() {
     saved = localStorage.getItem('state');
     hasStoredState = saved !== null;
   } catch (error) {
-    console.error('Failed to read saved state:', error);
+    logger.error('Failed to read saved state:', error);
     hasStoredState = false;
   }
 
@@ -389,7 +390,7 @@ export async function initializeState() {
         schedulePersist();
       }
     } catch (error) {
-      console.error('Failed to parse saved state:', error);
+      logger.error('Failed to parse saved state:', error);
       // Reset to default state on corruption
       state = { ...defaultState };
     }
@@ -410,21 +411,21 @@ export async function initializeState() {
     if (Array.isArray(idbWorkouts) && idbWorkouts.length > 0) {
       state = deepFreeze({ ...state, history: idbWorkouts });
       schedulePersist();
-      console.log(`[State] Loaded ${idbWorkouts.length} workouts from IndexedDB (IDB-only mode)`);
+      logger.info(`[State] Loaded ${idbWorkouts.length} workouts from IndexedDB (IDB-only mode)`);
     } else {
       // IDB is empty - check if localStorage has workouts to migrate
       const stateHistory = Array.isArray(state.history) ? state.history : [];
       if (stateHistory.length > 0) {
         // Migrate localStorage workouts to IDB (one-time migration)
-        console.log(`[State] Migrating ${stateHistory.length} workouts from localStorage to IndexedDB`);
+        logger.info(`[State] Migrating ${stateHistory.length} workouts from localStorage to IndexedDB`);
         await storeWorkouts(stateHistory);
         state = deepFreeze({ ...state, history: stateHistory });
         schedulePersist();
-        console.log('[State] Migration complete - IDB is now the source of truth');
+        logger.info('[State] Migration complete - IDB is now the source of truth');
       }
     }
   } catch (error) {
     // IDB not available yet or error - continue with localStorage state
-    console.warn('Could not sync workout history from IndexedDB on boot:', error);
+    logger.warn('Could not sync workout history from IndexedDB on boot:', error);
   }
 }

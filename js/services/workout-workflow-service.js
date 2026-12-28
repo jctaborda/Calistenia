@@ -4,6 +4,7 @@
  */
 
 import { workoutTimerService } from './workout-timer-service.js';
+import { logger } from '../utils/logger.js';
 
 export class WorkoutWorkflowService {
   /**
@@ -39,7 +40,7 @@ export class WorkoutWorkflowService {
     // M15 FIX: Default to 1 set if missing, validate routine structure
     const setsPerExercise = currentExerciseData?.sets ?? 1;
     if (setsPerExercise < 1) {
-      console.warn('[WorkoutWorkflow] Invalid sets value, defaulting to 1');
+      logger.warn('[WorkoutWorkflow] Invalid sets value, defaulting to 1');
     }
 
     if (newSetIndex >= Math.max(1, setsPerExercise)) {
@@ -128,7 +129,7 @@ export class WorkoutWorkflowService {
   getExerciseData(globalIndex, routine) {
     // M15 FIX: Guard against malformed routines
     if (!routine || typeof routine !== 'object') {
-      console.warn('[WorkoutWorkflow] Invalid routine object passed to getExerciseData');
+      logger.warn('[WorkoutWorkflow] Invalid routine object passed to getExerciseData');
       return null;
     }
 
@@ -145,7 +146,7 @@ export class WorkoutWorkflowService {
 
     // Validate array before accessing
     if (!Array.isArray(exercisesArray)) {
-      console.warn('[WorkoutWorkflow] Routine exercises array is malformed');
+      logger.warn('[WorkoutWorkflow] Routine exercises array is malformed');
       return null;
     }
 

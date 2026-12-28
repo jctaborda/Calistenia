@@ -20,6 +20,7 @@ import {
   UNDO_TOAST_DURATION_MS,
   CLEANUP_INITIAL_DELAY_MS,
 } from '../constants.js';
+import { logger } from '../utils/logger.js';
 const undoToasts = new Map(); // Track active undo toast notifications (keyed by type:id)
 
 /**
@@ -35,7 +36,7 @@ export async function saveForUndo(type, item, originalId) {
   try {
     await saveDeletedItem(type, item, originalId);
   } catch (error) {
-    console.error('Failed to save item for undo:', error);
+    logger.error('Failed to save item for undo:', error);
     return;
   }
 
@@ -47,13 +48,13 @@ export async function saveForUndo(type, item, originalId) {
       cleanupExpiredItems();
     }
   } catch (error) {
-    console.error('Failed to schedule undo cleanup:', error);
+    logger.error('Failed to schedule undo cleanup:', error);
   }
 
   try {
     showUndoToast(type, originalId);
   } catch (error) {
-    console.error('Failed to show undo toast:', error);
+    logger.error('Failed to show undo toast:', error);
   }
 }
 /**
@@ -148,7 +149,7 @@ async function restoreItem(type, originalId) {
       (d) => d.originalId === String(originalId) || d.originalId === Number(originalId),
     );
     if (!deletedItem) {
-      console.warn('No deleted item found for restore:', originalId, type);
+      logger.warn('No deleted item found for restore:', originalId, type);
       return false;
     }
     // Restore based on type
@@ -227,7 +228,7 @@ async function restoreItem(type, originalId) {
           const { storeWorkout } = await import('./database.js');
           await storeWorkout(newWorkout);
         } catch (err) {
-          console.warn('Failed to persist restored workout to IndexedDB:', err);
+          logger.warn('Failed to persist restored workout to IndexedDB:', err);
         }
       }
       success = true;
@@ -243,7 +244,7 @@ async function restoreItem(type, originalId) {
       return false;
     }
   } catch (error) {
-    console.error('Failed to restore item:', error);
+    logger.error('Failed to restore item:', error);
     // H9 FIX: Use localized message
     show(t('undo_service.restore_error') || 'Failed to restore item', 'error');
     return false;
@@ -256,7 +257,7 @@ async function cleanupExpiredItems() {
   try {
     const result = await clearExpiredDeletedItems(UNDO_RETENTION_MS);
   } catch (error) {
-    console.error('Error cleaning up expired items:', error);
+    logger.error('Error cleaning up expired items:', error);
   } finally {
     // Always reset flag and schedule next cleanup, even on error
     cleanupScheduled = false;

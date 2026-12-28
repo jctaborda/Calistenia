@@ -1,6 +1,8 @@
 // Shared cache utility - load from IndexedDB with fallback to in-memory cached data
 // Consolidates the duplicate pattern used in storage.js and data-cache.js
 
+import { logger } from '../utils/logger.js';
+
 /**
  * Generic cache loader: tries IndexedDB first, falls back to in-memory data
  * @param {Function} dbLoader - Async function that loads from IndexedDB (returns Promise)
@@ -16,7 +18,7 @@ export async function loadFromCacheOrFetch(dbLoader, cachedData) {
     if (cached && !Array.isArray(cached)) {
       return cached;
     }
-  } catch (error) {
+  } catch {
     // IndexedDB load failed, fall through to in-memory
   }
 
@@ -28,6 +30,6 @@ export async function loadFromCacheOrFetch(dbLoader, cachedData) {
   // M-17: If both IDB and cache are empty, this is a cold start scenario
   // The caller should handle triggering a network fetch
   // Return empty array but log a warning for debugging
-  console.warn('[cache-utils] Both IndexedDB and in-memory cache are empty. Caller should trigger network fetch.');
+  logger.warn('[cache-utils] Both IndexedDB and in-memory cache are empty. Caller should trigger network fetch.');
   return [];
 }

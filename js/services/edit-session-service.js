@@ -5,6 +5,7 @@
 
 import { t } from '../i18n.js';
 import { showConfirmation } from './confirmation-modal.js';
+import { logger } from '../utils/logger.js';
 
 export class EditSessionService {
   constructor() {
@@ -121,7 +122,7 @@ export class EditSessionService {
       this.notifyListeners();
       return true;
     } catch (error) {
-      console.error('[EditSession] Save failed:', error);
+      logger.error('[EditSession] Save failed:', error);
       throw error;
     }
   }
@@ -184,7 +185,7 @@ export class EditSessionService {
           isDirty: this.isDirty,
         });
       } catch (error) {
-        console.error('[EditSession] Listener error:', error);
+        logger.error('[EditSession] Listener error:', error);
       }
     });
   }

@@ -3,6 +3,8 @@
  * Uses Web Audio API for beeps and navigator.vibrate() for haptic feedback.
  */
 
+import { logger } from '../utils/logger.js';
+
 class SoundService {
   constructor() {
     this._audioCtx = null;
@@ -18,7 +20,7 @@ class SoundService {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (Ctx) this._audioCtx = new Ctx();
       } catch (error) {
-        console.warn('Failed to create AudioContext:', error);
+        logger.warn('Failed to create AudioContext:', error);
         return null;
       }
     }
@@ -41,7 +43,7 @@ class SoundService {
       try {
         await ctx.resume();
       } catch (error) {
-        console.warn('AudioContext resume failed:', error);
+        logger.warn('AudioContext resume failed:', error);
         return;
       }
     }

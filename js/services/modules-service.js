@@ -7,6 +7,7 @@ import { storeModules, modulesLoad } from './database.js';
 import { show } from './toast-service.js';
 import { getLocale, t } from '../i18n.js';
 import { generateModuleId } from '../utils/id-utils.js';
+import { logger } from '../utils/logger.js';
 
 let modulesCache = null;
 
@@ -93,7 +94,7 @@ export async function loadModules(localeArg) {
       }
     }
   } catch (error) {
-    console.error('Error loading modules from IndexedDB:', error);
+    logger.error('Error loading modules from IndexedDB:', error);
   }
 
   // Empty or incomplete cache: fetch BOTH locale files and store them.
@@ -125,7 +126,7 @@ export async function loadModules(localeArg) {
     modulesCache = locale === 'es' ? mergedEs : mergedEn;
     return modulesCache;
   } catch (error) {
-    console.error('Error loading skill modules:', error);
+    logger.error('Error loading skill modules:', error);
     show(t('skill_modules.load_failed'), 'warning');
 
     // Fallback to whichever locale is available in IndexedDB
@@ -163,7 +164,7 @@ export async function saveModules(modules, localeArg) {
     modulesCache = modules;
     return { success: true, message: 'Saved to IndexedDB' };
   } catch (error) {
-    console.error('Error saving skill modules:', error);
+    logger.error('Error saving skill modules:', error);
     throw error;
   }
 }
@@ -194,7 +195,7 @@ export async function addModule(module) {
 
     return { success: true, module };
   } catch (error) {
-    console.error('Error adding module:', error);
+    logger.error('Error adding module:', error);
     throw error;
   }
 }
@@ -224,7 +225,7 @@ export async function updateModule(module) {
 
     return { success: true };
   } catch (error) {
-    console.error('Error updating module:', error);
+    logger.error('Error updating module:', error);
     throw error;
   }
 }
@@ -270,7 +271,7 @@ export async function deleteModule(id) {
 
     return { success: true };
   } catch (error) {
-    console.error('Error deleting module:', error);
+    logger.error('Error deleting module:', error);
     throw error;
   }
 }

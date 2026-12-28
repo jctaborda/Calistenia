@@ -7,6 +7,7 @@ import { show } from '../services/toast-service.js';
 import { showConfirmation } from '../services/confirmation-modal.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { getDeletedItemsByType, deleteDeletedItem, storeRoutines } from '../services/database.js';
+import { logger } from '../utils/logger.js';
 
 /**
  * Render routines view with create, view, edit, delete functionality
@@ -30,7 +31,7 @@ export async function renderRoutinesView() {
       originalId: item.originalId,
     }));
   } catch (error) {
-    console.error('Failed to load deleted routines:', error);
+    logger.error('Failed to load deleted routines:', error);
   }
 
   // Remove any existing event listeners to prevent duplicates
@@ -91,7 +92,7 @@ export async function renderRoutinesView() {
 
       // Guard: only proceed if routine was found
       if (!routine) {
-        console.error(`Routine not found: type=${type}, id=${id}`);
+        logger.error(`Routine not found: type=${type}, id=${id}`);
         show(t('routines.not_found'), 'error');
         return;
       }
@@ -146,7 +147,7 @@ export async function renderRoutinesView() {
               // Re-render with updated state
               await renderRoutinesView();
             } catch (error) {
-              console.error('Failed to delete routine:', error);
+              logger.error('Failed to delete routine:', error);
               show(t('routines.delete_error'), 'error');
               // Re-enable button on error
               deleteBtn.disabled = false;
@@ -207,7 +208,7 @@ export async function renderRoutinesView() {
             await renderRoutinesView();
           }
         } catch (error) {
-          console.error('Failed to restore routine:', error);
+          logger.error('Failed to restore routine:', error);
           show('Failed to restore routine', 'error');
           restoreBtn.disabled = false;
           restoreBtn.textContent = 'Restore';
@@ -240,7 +241,7 @@ export async function renderRoutinesView() {
           await renderRoutinesView();
           show('Routine permanently deleted', 'info');
         } catch (error) {
-          console.error('Failed to permanently delete:', error);
+          logger.error('Failed to permanently delete:', error);
           show('Failed to delete routine', 'error');
           permDeleteBtn.disabled = false;
           permDeleteBtn.textContent = 'Delete Forever';

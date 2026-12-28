@@ -3,6 +3,7 @@
  */
 
 import { t } from '../i18n.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 
 let waitingWorker = null;
 let updateRequested = false;
@@ -70,15 +71,15 @@ export function showUpdateBanner() {
     <div class="update-banner-content">
       <span class="update-banner-icon">🔄</span>
       <div class="update-banner-text">
-        <strong>${t('update_banner.title')}</strong>
-        <p>${t('update_banner.description')}</p>
+        <strong>${escapeHtml(t('update_banner.title'))}</strong>
+        <p>${escapeHtml(t('update_banner.description'))}</p>
       </div>
       <div class="update-banner-actions">
         <button id="update-banner-later" class="btn btn-secondary btn-sm">
-          ${t('update_banner.later')}
+          ${escapeHtml(t('update_banner.later'))}
         </button>
         <button id="update-banner-reload" class="btn btn-primary btn-sm">
-          ${t('update_banner.reload')}
+          ${escapeHtml(t('update_banner.reload'))}
         </button>
       </div>
     </div>

@@ -1609,7 +1609,7 @@ const translations = {
     'module_admin.category': 'Categoría',
     'module_admin.select_category': 'Seleccionar categoría...',
     'module_admin.delete_action': '? Esta acción no se puede deshacer.',
-        'module_admin.delete_error': 'Error al eliminar el módulo: ',
+    'module_admin.delete_error': 'Error al eliminar el módulo: ',
     'module_admin.deleted': 'Módulo eliminado exitosamente',
     // Shared Workout
     'shared_workout.title': 'Entrenamiento Compartido',

@@ -7,6 +7,7 @@ import { formatDuration } from '../utils/formatters.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { storeWorkout } from '../services/database.js';
 import { generateId } from '../utils/id-utils.js';
+import { logger } from '../utils/logger.js';
 
 /**
  * Get unit label based on user settings
@@ -220,7 +221,7 @@ export async function renderWorkoutCompletionView() {
       try {
         await storeWorkout(workoutLog);
       } catch (error) {
-        console.warn('Failed to persist workout to IndexedDB:', error);
+        logger.warn('Failed to persist workout to IndexedDB:', error);
       }
 
       // Evaluate achievements against the newly saved history (H-10)
@@ -238,7 +239,7 @@ export async function renderWorkoutCompletionView() {
           });
         }
       } catch (error) {
-        console.warn('Failed to check achievements:', error);
+        logger.warn('Failed to check achievements:', error);
       }
 
       // Dispatch workout completed event for install prompt tracking

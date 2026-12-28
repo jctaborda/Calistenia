@@ -9,17 +9,15 @@ import {
   loadAllDifficulties,
   loadAllRoutines,
 } from './data-cache.js';
-import {
-  updateRoutines as dbUpdateRoutines,
-  deleteRoutine as dbDeleteRoutine,
-} from './database.js';
+import { deleteRoutine as dbDeleteRoutine } from './database.js';
+import { logger } from '../utils/logger.js';
 
 export async function fetchExercises() {
   try {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllExercises();
   } catch (error) {
-    console.error('Error fetching exercises:', error);
+    logger.error('Error fetching exercises:', error);
     throw error;
   }
 }
@@ -29,7 +27,7 @@ export async function fetchRoutines() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllRoutines();
   } catch (error) {
-    console.error('Error fetching routines:', error);
+    logger.error('Error fetching routines:', error);
     throw error;
   }
 }
@@ -39,7 +37,7 @@ export async function fetchMuscles() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllMuscles();
   } catch (error) {
-    console.error('Error fetching muscles:', error);
+    logger.error('Error fetching muscles:', error);
     throw error;
   }
 }
@@ -49,7 +47,7 @@ export async function fetchCategories() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllCategories();
   } catch (error) {
-    console.error('Error fetching categories:', error);
+    logger.error('Error fetching categories:', error);
     throw error;
   }
 }
@@ -59,7 +57,7 @@ export async function fetchEquipment() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllEquipment();
   } catch (error) {
-    console.error('Error fetching equipment:', error);
+    logger.error('Error fetching equipment:', error);
     throw error;
   }
 }
@@ -69,7 +67,7 @@ export async function fetchDifficulties() {
     // Use data-cache.js which loads from IndexedDB or data.json
     return await loadAllDifficulties();
   } catch (error) {
-    console.error('Error fetching difficulties:', error);
+    logger.error('Error fetching difficulties:', error);
     throw error;
   }
 }
@@ -80,7 +78,7 @@ export async function fetchSkillModules() {
     const modulesService = await import('./modules-service.js');
     return modulesService.loadModules();
   } catch (error) {
-    console.error('Error fetching skill modules:', error);
+    logger.error('Error fetching skill modules:', error);
     throw error;
   }
 }
@@ -90,7 +88,7 @@ export async function saveSkillModules(modules) {
     const modulesService = await import('./modules-service.js');
     return modulesService.saveModules(modules);
   } catch (error) {
-    console.error('Error saving skill modules:', error);
+    logger.error('Error saving skill modules:', error);
     throw error;
   }
 }
@@ -103,7 +101,7 @@ export async function deleteSkillModule(id) {
     const modulesService = await import('./modules-service.js');
     return modulesService.deleteModule(id);
   } catch (error) {
-    console.error('Error deleting skill module:', error);
+    logger.error('Error deleting skill module:', error);
     throw error;
   }
 }
@@ -114,7 +112,7 @@ export async function fetchAIConfigs() {
     const aiConfigService = await import('./ai-config-service.js');
     return aiConfigService.loadAIConfigs();
   } catch (error) {
-    console.error('Error fetching AI configs:', error);
+    logger.error('Error fetching AI configs:', error);
     return [];
   }
 }
@@ -130,7 +128,7 @@ export async function deleteRoutineFromDatabase(routineId) {
   try {
     return await dbDeleteRoutine(routineId);
   } catch (error) {
-    console.error('Error deleting routine:', error);
+    logger.error('Error deleting routine:', error);
     throw error;
   }
 }

@@ -353,12 +353,6 @@ export async function initExerciseForm(editId, setStateFn) {
     return Array.from(checkboxes).map((cb) => parseInt(cb.value));
   }
 
-  function getMultiSelectValues(selectId) {
-    const select = document.getElementById(selectId);
-    if (!select) return [];
-    return Array.from(select.selectedOptions).map((opt) => parseInt(opt.value));
-  }
-
   function getDynamicListValues(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return [];
@@ -486,7 +480,7 @@ export async function initExerciseForm(editId, setStateFn) {
     }
   }
 
-  async function handleDeleteExercise(setStateFn, e) {
+  async function handleDeleteExercise(setStateFn) {
     if (!editingExerciseId) {
       show(t('exercise_form.no_exercise_selected'), 'error');
       return;

@@ -5,6 +5,7 @@ import { loadSharedComments, loadSharedWorkout } from '../services/database.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { renderSpinner } from '../components/spinner.js';
 import { renderErrorView } from './error-view.js';
+import { logger } from '../utils/logger.js';
 
 export async function renderSharedWorkoutView(workoutId) {
   const main = document.getElementById('app');
@@ -43,11 +44,11 @@ export async function renderSharedWorkoutView(workoutId) {
     try {
       sharedComments = await loadSharedComments(workoutId);
       if (!Array.isArray(sharedComments)) {
-        console.warn('[SharedWorkoutView] Invalid comments payload, using empty array');
+        logger.warn('[SharedWorkoutView] Invalid comments payload, using empty array');
         sharedComments = [];
       }
     } catch (error) {
-      console.warn('[SharedWorkoutView] Failed to load comments:', error);
+      logger.warn('[SharedWorkoutView] Failed to load comments:', error);
       // Continue without comments rather than failing entire view
     }
 
@@ -124,7 +125,7 @@ export async function renderSharedWorkoutView(workoutId) {
     // Handle comment form submission - delegation handles this, remove local handler
     // Comment form is handled by event-delegation.js
   } catch (error) {
-    console.error('[SharedWorkoutView] Failed to render:', error);
+    logger.error('[SharedWorkoutView] Failed to render:', error);
     // H10 FIX: Use renderErrorView alone (it already includes renderHeader)
     main.innerHTML = renderErrorView(t('shared_workout.load_error'));
   }

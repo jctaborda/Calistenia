@@ -9,6 +9,7 @@ import { show } from '../services/toast-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { getDatabaseSize } from '../services/database.js';
 import { clearUserData } from '../services/export-import.js';
+import { logger } from '../utils/logger.js';
 
 /**
  * Render profile view
@@ -261,7 +262,7 @@ async function initProfileStorageStats() {
       // Note: clearUserData already updates the state, so we just need to re-render
       await renderProfileView();
     } catch (error) {
-      console.error('Failed to clear database:', error);
+      logger.error('Failed to clear database:', error);
       show(t('profile.clear_failed'), 'error');
     }
   };
@@ -316,7 +317,7 @@ async function loadStorageStats() {
       statsContainer.innerHTML = `<p><strong>${t('profile.data_items', { count: totalItems, stores: storeCount })}</strong></p>`;
     }
   } catch (error) {
-    console.error('Failed to load storage stats:', error);
+    logger.error('Failed to load storage stats:', error);
     statsContainer.innerHTML = `<p><em>${t('profile.storage_load_error')}</em></p>`;
   }
 }

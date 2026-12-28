@@ -4,6 +4,7 @@
 
 import { getLocale, t } from '../i18n.js';
 import { getState, updateState } from './state.js';
+import { logger } from '../utils/logger.js';
 
 export class VoiceCuesService {
   constructor(synth = undefined) {
@@ -97,7 +98,7 @@ export class VoiceCuesService {
         },
       });
     } catch (error) {
-      console.warn('Failed to persist voice cues enabled state:', error);
+      logger.warn('Failed to persist voice cues enabled state:', error);
     }
   }
 
@@ -120,7 +121,7 @@ export class VoiceCuesService {
         },
       });
     } catch (error) {
-      console.warn('Failed to persist voice cues disabled state:', error);
+      logger.warn('Failed to persist voice cues disabled state:', error);
     }
   }
 
@@ -193,7 +194,7 @@ export class VoiceCuesService {
 
     utterance.onerror = (event) => {
       this.isSpeaking = false;
-      console.error('Speech synthesis error:', event);
+      logger.error('Speech synthesis error:', event);
       if (options.onError) options.onError(event);
     };
 

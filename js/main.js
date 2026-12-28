@@ -29,43 +29,6 @@ import { clearToasts } from './services/toast-service.js';
 // ==================== Root-Level Error Boundary ====================
 // Top-level catch-all for any unhandled errors before/during routing
 function installRootErrorHandler() {
-  function showRootError(message) {
-    const main = document.getElementById('app');
-    if (main) {
-      // Dynamic import to avoid static dependency on error-view
-      import('./views/error-view.js')
-        .then((module) => {
-          main.innerHTML = module.renderErrorView(message);
-        })
-        .catch(async (err) => {
-          logger.error('Failed to load error view:', err);
-          // C9 FIX: Escape message to prevent XSS
-          const { escapeHtml } = await import('./utils/html-helpers.js');
-          main.innerHTML = '<div class="error-view"><h1>Error</h1><p>' + escapeHtml(message) + '</p></div>';
-        });
-    } else {
-      // DOM not ready yet — wait for it
-      document.addEventListener(
-        'DOMContentLoaded',
-        () => {
-          const m = document.getElementById('app');
-          if (m) {
-            import('./views/error-view.js')
-              .then((module) => {
-                m.innerHTML = module.renderErrorView(message);
-              })
-              .catch(async () => {
-                // C9 FIX: Escape message to prevent XSS
-                const { escapeHtml } = await import('./utils/html-helpers.js');
-                m.innerHTML = '<div class="error-view"><h1>Error</h1><p>' + escapeHtml(message) + '</p></div>';
-              });
-          }
-        },
-        { once: true },
-      );
-    }
-  }
-
   // Catch unhandled promise rejections - let error-boundary-service handle specific cases
   window.addEventListener('unhandledrejection', (event) => {
     logger.warn('Unhandled promise rejection:', event.reason);

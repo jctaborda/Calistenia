@@ -9,6 +9,7 @@ import { escapeHtml } from '../utils/html-helpers.js';
 import { getDifficultyClass } from '../utils/helpers.js';
 import { warmUpGeneratorService } from '../services/warmup-generator-service.js';
 import { routineHasAIExercises } from '../services/ai-config-service.js';
+import { logger } from '../utils/logger.js';
 
 export async function renderRoutineDetailsView(type, id) {
   const main = document.getElementById('app');
@@ -253,7 +254,7 @@ export async function renderRoutineDetailsView(type, id) {
           show(t('routine_details.routine_copy_clipboard'), 'success');
         })
         .catch((err) => {
-          console.error('Failed to copy:', err);
+          logger.error('Failed to copy:', err);
           show(t('routine_details.routine_copy_failed'), 'error');
         });
     };
@@ -318,7 +319,7 @@ export async function renderRoutineDetailsView(type, id) {
         // Re-render to show new warm-up
         await renderRoutineDetailsView(type, id);
       } catch (error) {
-        console.error('Error generating warm-up:', error);
+        logger.error('Error generating warm-up:', error);
         show(t('routine_details.warmup_error'), 'error');
       } finally {
         hideSpinner();
@@ -367,7 +368,7 @@ export async function renderRoutineDetailsView(type, id) {
           show(t('routine_details.delete_success'), 'success');
           window.location.hash = '#routines';
         } catch (error) {
-          console.error('Error deleting routine:', error);
+          logger.error('Error deleting routine:', error);
           show(t('routine_details.delete_error') + error.message, 'error');
           deleteBtn.disabled = false;
           deleteBtn.textContent = t('routine_details.delete');

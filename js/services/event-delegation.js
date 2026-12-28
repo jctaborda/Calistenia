@@ -9,13 +9,14 @@ import { saveForUndo } from './undo-service.js';
 import { show } from './toast-service.js';
 import { showConfirmation as showConfirmationModal } from './confirmation-modal.js';
 import { formatWorkoutSummary } from '../utils/workout-summary.js';
-import { deleteRoutine as dbDeleteRoutine, deleteWorkout, storeWorkout } from './database.js';
+import { deleteRoutine as dbDeleteRoutine, deleteWorkout } from './database.js';
 import { routinesLoad } from './database.js';
 import { storeSharedComments, loadSharedComments } from './database.js';
 import { ValidationService } from './validation.js';
 import { BODY_FAT_MIN, BODY_FAT_MAX } from '../constants.js';
 import { renderSharedWorkoutView } from '../views/shared-workout-view.js';
 import { t } from '../i18n.js';
+import { logger } from '../utils/logger.js';
 
 let handlers = [];
 // H8 FIX: Promise queue to serialize mutations and prevent race conditions
@@ -148,7 +149,7 @@ function handleRoutinesClick(e) {
 
     // M-20: Add NaN guard before using index
     if (!Number.isFinite(programIndex)) {
-      console.warn('Invalid routine index:', routineIndex);
+      logger.warn('Invalid routine index:', routineIndex);
       return;
     }
 
@@ -181,7 +182,7 @@ function handleStartRoutinesFromHome(programIndex) {
 /**
  * Handle edit routine action
  */
-function handleEditRoutines(type, id) {
+export function handleEditRoutines(type, id) {
   updateState({
     editingRoutines: { type, id },
   });
@@ -191,7 +192,7 @@ function handleEditRoutines(type, id) {
 /**
  * Handle copy routine action
  */
-function handleCopyRoutines(type, id) {
+export function handleCopyRoutines(type, id) {
   const state = getState();
   const exercises = state.exercises || [];
 
@@ -238,7 +239,7 @@ function handleCopyRoutines(type, id) {
       show(t('routines.copy_success'), 'success');
     })
     .catch((err) => {
-      console.error('Failed to copy:', err);
+      logger.error('Failed to copy:', err);
       show(t('routines.copy_failed'), 'error');
     });
 }
@@ -421,7 +422,7 @@ function handleErrorCodeClick(e) {
  * ==================== ACTION HANDLERS ====================
  */
 
-async function handleDeleteRoutines(type, id) {
+export async function handleDeleteRoutines(type, id) {
   const state = getState();
 
   if (type === 'routine') {
@@ -440,7 +441,7 @@ async function handleDeleteRoutines(type, id) {
           show(t('routines.delete_success'), 'success');
           window.location.hash = '#routines';
         } catch (error) {
-          console.error('Failed to delete routine:', error);
+          logger.error('Failed to delete routine:', error);
           show(t('routines.delete_failed'), 'error');
         }
       }
@@ -513,7 +514,7 @@ async function handleDeleteWorkoutHistory(index) {
         renderProfileView();
       });
     } catch (error) {
-      console.error('Failed to delete workout:', error);
+      logger.error('Failed to delete workout:', error);
       show(t('profile.delete_workout_failed') || 'Failed to delete workout', 'error');
     }
   });
@@ -589,7 +590,7 @@ function fallbackCopy(text) {
     try {
       document.execCommand('copy');
       show(t('summary.copy_success'), 'success');
-    } catch (err) {
+    } catch {
       prompt(t('summary.copy_fallback'), text);
     }
     document.body.removeChild(textArea);
@@ -677,7 +678,7 @@ async function handleCommentSubmit(form) {
 
   const workoutId = form.dataset.workoutId;
   if (!workoutId) {
-    console.error('Workout ID not found on comment form');
+    logger.error('Workout ID not found on comment form');
     return;
   }
 
@@ -686,7 +687,7 @@ async function handleCommentSubmit(form) {
   try {
     comments = await loadSharedComments(workoutId);
   } catch (error) {
-    console.error('Error loading comments from IndexedDB:', error);
+    logger.error('Error loading comments from IndexedDB:', error);
     comments = [];
   }
 
@@ -701,7 +702,7 @@ async function handleCommentSubmit(form) {
   try {
     await storeSharedComments(workoutId, comments);
   } catch (error) {
-    console.error('Error saving comments to IndexedDB:', error);
+    logger.error('Error saving comments to IndexedDB:', error);
     show(t('shared_workout.comment_save_error') || 'Failed to save comment.', 'error');
     return;
   }

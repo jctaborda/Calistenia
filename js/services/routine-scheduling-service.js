@@ -3,6 +3,7 @@
  */
 import { generateId } from '../utils/id-utils.js';
 import { getState } from './state.js';
+import { logger } from '../utils/logger.js';
 
 function formatLocalDate(date) {
   const y = date.getFullYear();
@@ -275,7 +276,7 @@ export class RoutineSchedulingService {
     try {
       localStorage.setItem('scheduledWorkouts', JSON.stringify(this.scheduledWorkouts));
     } catch (error) {
-      console.error('Failed to save scheduled workouts:', error);
+      logger.error('Failed to save scheduled workouts:', error);
     }
   }
 
@@ -293,12 +294,12 @@ export class RoutineSchedulingService {
             (s) => s && typeof s === 'object' && s.id !== undefined,
           );
         } else {
-          console.warn('[RoutineScheduling] Invalid scheduledWorkouts structure, resetting');
+          logger.warn('[RoutineScheduling] Invalid scheduledWorkouts structure, resetting');
           this.scheduledWorkouts = [];
         }
       }
     } catch (error) {
-      console.error('Failed to load scheduled workouts:', error);
+      logger.error('Failed to load scheduled workouts:', error);
       this.scheduledWorkouts = [];
     }
   }
@@ -354,10 +355,10 @@ export class RoutineSchedulingService {
   startReminderCheck(intervalMs = 30 * 60 * 1000) {
     if (this.reminderInterval) return;
 
-    this.checkAndRemind().catch((err) => console.warn('Reminder check failed:', err));
+    this.checkAndRemind().catch((err) => logger.warn('Reminder check failed:', err));
 
     this.reminderInterval = setInterval(() => {
-      this.checkAndRemind().catch((err) => console.warn('Reminder check failed:', err));
+      this.checkAndRemind().catch((err) => logger.warn('Reminder check failed:', err));
     }, intervalMs);
   }
 

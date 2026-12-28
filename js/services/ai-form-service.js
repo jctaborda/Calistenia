@@ -3,6 +3,8 @@
 // Uses local @mediapipe/pose package (v0.5) with .tflite models
 // Now config-driven: exercise-specific behavior comes from ai-exercise-config.json
 
+import { logger } from '../utils/logger.js';
+
 let Pose = null;
 
 export class AIFormService {
@@ -93,7 +95,7 @@ export class AIFormService {
 
       await this.pose.initialize();
     } catch (error) {
-      console.error('[AIFormService] Failed to initialize MediaPipe:', error);
+      logger.error('[AIFormService] Failed to initialize MediaPipe:', error);
       // Enhance error with context for better error classification
       if (!error.name) {
         error.name = 'MediaPipeError';
@@ -133,11 +135,11 @@ export class AIFormService {
         },
       });
     } catch (e) {
-      console.warn('[AIFormService] Full constraints failed, retrying minimal:', e.message);
+      logger.warn('[AIFormService] Full constraints failed, retrying minimal:', e.message);
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: true });
       } catch (e2) {
-        console.warn('[AIFormService] Minimal constraints also failed:', e2.message);
+        logger.warn('[AIFormService] Minimal constraints also failed:', e2.message);
         throw e2;
       }
     }
@@ -153,7 +155,7 @@ export class AIFormService {
     try {
       await this.initialize();
     } catch (error) {
-      console.error('[AIFormService] MediaPipe init failed:', error);
+      logger.error('[AIFormService] MediaPipe init failed:', error);
       // Stop the camera we just acquired
       stream.getTracks().forEach((t) => t.stop());
       const err = new Error('AI model failed to load: ' + error.message);
@@ -286,7 +288,7 @@ export class AIFormService {
       try {
         await pose.send({ image: video });
       } catch (error) {
-        console.error('[AIFormService] Error sending frame:', error);
+        logger.error('[AIFormService] Error sending frame:', error);
       }
     }
 

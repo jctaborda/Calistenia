@@ -177,7 +177,7 @@ export class ErrorBoundaryService {
     try {
       return renderHeader();
     } catch (e) {
-      console.error('Failed to render header:', e);
+      logger.error('Failed to render header:', e);
       return `<nav class="navbar"><div class="navbar-brand">${this.escapeHtml(t('app.title'))}</div></nav>`;
     }
   }
@@ -221,7 +221,7 @@ export class ErrorBoundaryService {
    */
   static logAndReport(errorInfo) {
     // Log to console with timestamp
-    console.error(`[ErrorReport] ${errorInfo.type.toUpperCase()}: ${errorInfo.message}`, errorInfo);
+    logger.error(`[ErrorReport] ${errorInfo.type.toUpperCase()}: ${errorInfo.message}`, errorInfo);
 
     // In production, this could send to error tracking service (Sentry, etc.)
     // For now, we just log to console
@@ -229,7 +229,7 @@ export class ErrorBoundaryService {
       try {
         window.__ERROR_TRACKING__.captureException(errorInfo);
       } catch (e) {
-        console.error('Failed to report error to tracking service:', e);
+        logger.error('Failed to report error to tracking service:', e);
       }
     }
   }

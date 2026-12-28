@@ -3,6 +3,7 @@ import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { getState } from '../services/state.js';
 import { ValidationService } from '../services/validation.js';
+import { escapeHtml } from '../utils/html-helpers.js';
 import {
   diffUpdateGrid,
   withScrollPreservation,
@@ -309,35 +310,35 @@ export async function renderExercisesView() {
     renderHeader() +
     `
   <div class="card">
-    <h1 class="section-title">${t('exercises.title')}</h1>
+    <h1 class="section-title">${escapeHtml(t('exercises.title'))}</h1>
     
     <!-- Filter Section -->
     <div class="filter-section">
-      <button class="btn btn-primary" id="add-exercise-btn" aria-label="${t('exercises.aria_add')}">➕ ${t('exercises.add')}</button>
-      <input type="text" id="exercise-filter" class="filter-input" aria-label="${t('exercises.aria_filter')}" 
-        placeholder="${t('exercises.search')}" autocomplete="off">
+      <button class="btn btn-primary" id="add-exercise-btn" aria-label="${escapeHtml(t('exercises.aria_add'))}">➕ ${escapeHtml(t('exercises.add'))}</button>
+      <input type="text" id="exercise-filter" class="filter-input" aria-label="${escapeHtml(t('exercises.aria_filter'))}" 
+        placeholder="${escapeHtml(t('exercises.search'))}" autocomplete="off">
       
       <!-- Favorites Toggle -->
-      <button class="btn btn-secondary" id="favorites-toggle" aria-label="${t('exercises.aria_favorites_toggle')}">${t('exercises.favorites_only')}</button>
+      <button class="btn btn-secondary" id="favorites-toggle" aria-label="${escapeHtml(t('exercises.aria_favorites_toggle'))}">${escapeHtml(t('exercises.favorites_only'))}</button>
       
       <!-- Filter Bottom Sheet Toggle -->
-      <button class="btn btn-accent" id="open-filters-btn" aria-label="${t('exercises.aria_open_filters')}">🔍 ${t('exercises.filter')} <span id="filter-count" class="hidden">(0)</span></button>
+      <button class="btn btn-accent" id="open-filters-btn" aria-label="${escapeHtml(t('exercises.aria_open_filters'))}">🔍 ${escapeHtml(t('exercises.filter'))} <span id="filter-count" class="hidden">(0)</span></button>
     </div>
 
     <!-- Exercises Grid -->
     <div id="exercises-grid" class="exercises-grid"></div>
     
     <div class="empty-state hidden" id="empty-exercises-state">
-      <h2>${t('exercises.no_found')}</h2>
-      <p id="empty-exercises-message">${t('exercises.no_match')}</p>
-      <button class="btn btn-primary" id="clear-filters-empty-state">🔄 ${t('exercises.clear_filters')}</button>
+      <h2>${escapeHtml(t('exercises.no_found'))}</h2>
+      <p id="empty-exercises-message">${escapeHtml(t('exercises.no_match'))}</p>
+      <button class="btn btn-primary" id="clear-filters-empty-state">🔄 ${escapeHtml(t('exercises.clear_filters'))}</button>
     </div>
     
     <!-- Pagination -->
-    <div class="pagination" role="navigation" aria-label="${t('exercises.aria_pagination')}">
-      <button class="pagination-nav-btn" data-action="prev" disabled aria-label="${t('exercises.previous_page')}"><<<</button>
-      <div id="pagination-numbers-wrapper" role="group" aria-label="${t('exercises.aria_page_numbers')}"></div>
-      <button class="pagination-nav-btn" data-action="next" disabled aria-label="${t('exercises.next_page')}">>></button>
+    <div class="pagination" role="navigation" aria-label="${escapeHtml(t('exercises.aria_pagination'))}">
+      <button class="pagination-nav-btn" data-action="prev" disabled aria-label="${escapeHtml(t('exercises.previous_page'))}"><<<</button>
+      <div id="pagination-numbers-wrapper" role="group" aria-label="${escapeHtml(t('exercises.aria_page_numbers'))}"></div>
+      <button class="pagination-nav-btn" data-action="next" disabled aria-label="${escapeHtml(t('exercises.next_page'))}">>></button>
     </div>
   </div>
 
@@ -345,39 +346,39 @@ export async function renderExercisesView() {
   <div class="bottom-sheet-overlay hidden" id="filter-overlay">
     <div class="bottom-sheet" id="filter-bottom-sheet">
       <div class="bottom-sheet-header">
-        <h3>${t('exercises.filter_title')}</h3>
-        <button class="bottom-sheet-close" id="close-filters-btn" aria-label="${t('exercises.aria_close_filters')}">&times;</button>
+        <h3>${escapeHtml(t('exercises.filter_title'))}</h3>
+        <button class="bottom-sheet-close" id="close-filters-btn" aria-label="${escapeHtml(t('exercises.aria_close_filters'))}">&times;</button>
       </div>
       
       <div class="bottom-sheet-content">
         <!-- Categories -->
         <div class="filter-group">
-          <h4>${t('exercises.filter_categories')}</h4>
+          <h4>${escapeHtml(t('exercises.filter_categories'))}</h4>
           <div class="checkbox-list" id="filter-categories"></div>
         </div>
         
         <!-- Muscles -->
         <div class="filter-group">
-          <h4>${t('exercises.filter_muscles')}</h4>
+          <h4>${escapeHtml(t('exercises.filter_muscles'))}</h4>
           <div class="checkbox-list" id="filter-muscles"></div>
         </div>
         
         <!-- Equipment -->
         <div class="filter-group">
-          <h4>${t('exercises.filter_equipment')}</h4>
+          <h4>${escapeHtml(t('exercises.filter_equipment'))}</h4>
           <div class="checkbox-list" id="filter-equipment"></div>
         </div>
         
         <!-- Difficulties -->
         <div class="filter-group">
-          <h4>${t('exercises.filter_difficulty')}</h4>
+          <h4>${escapeHtml(t('exercises.filter_difficulty'))}</h4>
           <div class="checkbox-list" id="filter-difficulties"></div>
         </div>
       </div>
       
       <div class="bottom-sheet-footer">
-        <button class="btn btn-secondary" id="clear-filters-from-sheet">${t('exercises.clear_filters')}</button>
-        <button class="btn btn-primary" id="apply-filters-btn">${t('exercises.apply_filters')}</button>
+        <button class="btn btn-secondary" id="clear-filters-from-sheet">${escapeHtml(t('exercises.clear_filters'))}</button>
+        <button class="btn btn-primary" id="apply-filters-btn">${escapeHtml(t('exercises.apply_filters'))}</button>
       </div>
     </div>
   </div>`;

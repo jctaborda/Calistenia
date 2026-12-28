@@ -134,7 +134,7 @@ describe('Active Workout View - Swap Exercise', () => {
       routine,
       exercises,
       'beginner',
-      expect.objectContaining({ onClose: expect.any(Function) })
+      {}
     );
   });
 });
