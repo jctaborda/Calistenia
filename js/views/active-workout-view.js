@@ -16,12 +16,24 @@ import { workoutModalsService } from '../services/workout-modals-service.js';
 import { workoutWorkflowService } from '../services/workout-workflow-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { voiceCuesService } from '../services/voice-cues-service.js';
-import { feedbackService } from '../services/feedback-service.js';
-import { show } from '../services/toast-service.js';
-import { aiFormService } from '../services/ai-form-service.js';
-import { aiFeedbackOverlay } from '../components/ai-feedback-overlay.js';
 import { getAIConfig } from '../services/ai-config-service.js';
 import { logger } from '../utils/logger.js';
+
+// Import extracted components
+import {
+  startAITracking as startAITrackingComponent,
+  cleanupAI as cleanupAIComponent,
+  updateAIButton as updateAIButtonComponent,
+  isAIEnabled,
+  setAIEnabled,
+  updateRenderToken,
+  getRenderToken,
+} from './active-workout/ai-tracking.js';
+import {
+  handleNextSetClick as handleNextSetClickComponent,
+  resetWorkflowState,
+  restoreWorkflowState,
+} from './active-workout/workflow.js';
 
 // Track when set started for duration calculation
 let currentSetStartTime = null;
@@ -71,16 +83,13 @@ export function renderActiveWorkoutView() {
   }
 
   // Reset module-level view state so stale rest/AI state doesn't leak across renders
-  currentSetStartTime = restoredSetStartTime;
-  currentRestStartTime = restoredRestStartTime;
-  isShowingRestTimer = restoredIsShowingRestTimer;
-  currentWorkoutPhase = restoredPhase; // C-03 FIX: Reset phase on render
+  restoreWorkflowState(existingWorkout);
 
   // Clean up any stale timers from previous render before starting new ones
   workoutTimerService.cleanup();
 
   // Clean up AI from previous render (re-started below if it was active)
-  cleanupAI();
+  cleanupAIComponent();
 
   // Remove stale stateChange listener from previous render (memory leak fix)
   if (main._handleActiveWorkoutStateChange) {
@@ -192,9 +201,9 @@ export function renderActiveWorkoutView() {
 
   // Resume AI tracking across non-navigational re-renders; initial start still
   // requires a user gesture via the toggle/permission button.
-  if (resumeAI && renderToken === activeWorkoutRenderToken) {
-    startAITracking(exercise.id, exerciseAIConfig).then(() => {
-      if (renderToken === activeWorkoutRenderToken) updateAIButton(aiEnabled);
+  if (resumeAI && renderToken === getRenderToken()) {
+    startAITrackingComponent(exercise.id, exerciseAIConfig, renderToken).then(() => {
+      if (renderToken === getRenderToken()) updateAIButtonComponent(isAIEnabled());
     });
   }
 
@@ -210,7 +219,7 @@ export function renderActiveWorkoutView() {
     } else {
       // Cleanup all timers when leaving active workout view
       workoutTimerService.cleanup();
-      cleanupAI();
+      cleanupAIComponent();
     }
   };
 
@@ -219,14 +228,14 @@ export function renderActiveWorkoutView() {
 
   // Register router-exit hook so timers and AI camera are stopped when navigating away
   main._currentViewCleanup = () => {
-    activeWorkoutRenderToken++;
+    updateRenderToken(++activeWorkoutRenderToken);
     // H11 FIX: Abort all view-scoped document listeners (stateChange, modal events)
     if (activeWorkoutAbortController) {
       activeWorkoutAbortController.abort();
       activeWorkoutAbortController = null;
     }
     workoutTimerService.cleanup();
-    cleanupAI();
+    cleanupAIComponent();
     // M-08: Clean up workout modals service listeners
     workoutModalsService.cleanup();
   };
@@ -389,12 +398,12 @@ function wireUpEventHandlers({
         );
         if (aiEnabled) {
           stopAITracking();
-          updateAIButton(false);
+          updateAIButtonComponent(false);
         } else if (exerciseAIConfig && exercise) {
           aiToggleBtn.disabled = true;
-          await startAITracking(exercise.id, exerciseAIConfig);
-          if (aiEnabled) {
-            updateAIButton(true);
+          await startAITrackingComponent(exercise.id, exerciseAIConfig, getRenderToken());
+          if (isAIEnabled()) {
+            updateAIButtonComponent(true);
           }
           aiToggleBtn.disabled = false;
         }
@@ -411,9 +420,9 @@ function wireUpEventHandlers({
         if (exerciseAIConfig && exercise) {
           startCameraBtn.disabled = true;
           startCameraBtn.textContent = t('ai_initializing');
-          await startAITracking(exercise.id, exerciseAIConfig);
-          if (aiEnabled) {
-            updateAIButton(true);
+          await startAITrackingComponent(exercise.id, exerciseAIConfig, getRenderToken());
+          if (isAIEnabled()) {
+            updateAIButtonComponent(true);
           }
         }
       });
@@ -428,240 +437,7 @@ function wireUpEventHandlers({
   // Wire up "Next Set" button
   const nextSetBtn = main.querySelector('#next-set-btn');
   if (nextSetBtn) {
-    nextSetBtn.addEventListener('click', () => handleNextSetClick());
-  }
-}
-
-/**
- * Handle next set button click
- */
-function handleNextSetClick() {
-  const { activeWorkout, exercises } = getState();
-  const currentExerciseIndex = activeWorkout.currentExerciseIndex || 0;
-  const currentSetIndex = activeWorkout.currentSetIndex || 0;
-  const routine = activeWorkout.routine;
-
-  const { phase, localIndex } = workoutWorkflowService.getPhaseInfo(currentExerciseIndex, routine);
-  const currentExerciseData = workoutWorkflowService.getExerciseData(currentExerciseIndex, routine);
-
-  if (!currentExerciseData) return;
-
-  const main = document.getElementById('app');
-
-  // C-03 FIX: Handle rest completed phase - advance to next set/exercise
-  if (currentWorkoutPhase === 'restCompleted') {
-    // Rest has completed naturally, now advance the workout
-    currentWorkoutPhase = 'set'; // Reset phase before advancing
-    isShowingRestTimer = false;
-    currentRestStartTime = null;
-
-    advanceWorkout(currentExerciseIndex, currentSetIndex, routine);
-    return;
-  }
-
-  // Use explicit state (locale-independent) to detect the rest phase (H-02)
-  if (isShowingRestTimer && currentWorkoutPhase === 'rest') {
-    // User clicked during rest timer - save actual rest time and advance
-    const actualRestTime = currentRestStartTime
-      ? Math.floor((Date.now() - currentRestStartTime) / 1000)
-      : 0;
-
-    const setDuration = currentSetStartTime
-      ? Math.floor((Date.now() - currentSetStartTime) / 1000)
-      : 0;
-
-    // H-06 FIX: Persist phase and timing data in activeWorkout for resume support
-    const updatedActiveWorkout = {
-      ...activeWorkout,
-      phase: 'set', // Reset to set phase after rest
-      restStartedAt: null,
-      setStartedAt: Date.now(), // Mark new set start time
-      setHistory: [
-        ...(activeWorkout.setHistory || []),
-        {
-          exerciseIndex: currentExerciseIndex,
-          setIndex: currentSetIndex,
-          completedAt: Date.now(),
-          duration: setDuration,
-          restTime: currentExerciseData.restTime || 60,
-          actualRestTime: actualRestTime,
-        },
-      ],
-    };
-
-    updateState({ activeWorkout: updatedActiveWorkout }, { silent: true });
-    currentRestStartTime = null;
-    isShowingRestTimer = false;
-    currentWorkoutPhase = 'set'; // C-03 FIX: Reset phase
-
-    advanceWorkout(currentExerciseIndex, currentSetIndex, routine);
-  } else {
-    // User clicked after set duration
-    const totalExercises =
-      (routine.warmup?.length || 0) + routine.exercises.length + (routine.cooldown?.length || 0);
-    const isLastExercise = currentExerciseIndex >= totalExercises - 1;
-    const isLastSet = currentSetIndex >= currentExerciseData.sets - 1;
-
-    if (isLastExercise && isLastSet) {
-      const setDuration = currentSetStartTime
-        ? Math.floor((Date.now() - currentSetStartTime) / 1000)
-        : 0;
-
-      const updatedActiveWorkout = {
-        ...activeWorkout,
-        setHistory: [
-          ...(activeWorkout.setHistory || []),
-          {
-            exerciseIndex: currentExerciseIndex,
-            setIndex: currentSetIndex,
-            completedAt: Date.now(),
-            duration: setDuration,
-            restTime: 0,
-            actualRestTime: 0,
-          },
-        ],
-      };
-
-      updateState({ activeWorkout: updatedActiveWorkout }, { silent: true });
-      cleanupAI();
-      window.location.hash = '#workout-completion';
-    } else {
-      // Show rest timer
-      const restTime = currentExerciseData.restTime || 60;
-
-      const setDurationDisplay = main.querySelector('#set-timer-display');
-      if (setDurationDisplay) {
-        setDurationDisplay.style.display = 'none';
-      }
-
-      const currExEl = main.querySelector('.current-exercise-card');
-      if (currExEl) {
-        currExEl.style.display = 'none';
-      }
-
-      // Pause AI during rest
-      if (aiEnabled) {
-        stopAITracking();
-      }
-
-      const restEl = main.querySelector('#rest-timer');
-      if (restEl) {
-        currentRestStartTime = Date.now();
-        isShowingRestTimer = true;
-        currentWorkoutPhase = 'rest'; // C-03 FIX: Set phase to 'rest'
-
-        // H-06 FIX: Persist rest phase and start time for resume support
-        const updatedActiveWorkout = {
-          ...activeWorkout,
-          phase: 'rest',
-          restStartedAt: currentRestStartTime,
-        };
-        updateState({ activeWorkout: updatedActiveWorkout }, { silent: true });
-
-        workoutTimerService.displayRestTimer(restTime, restEl, () => {
-          feedbackService.playRestComplete();
-          // C-03 FIX: Rest has elapsed naturally - mark phase as completed
-          // The next click will advance the workout instead of restarting rest
-          isShowingRestTimer = false;
-          currentRestStartTime = null;
-          currentSetStartTime = Date.now();
-          currentWorkoutPhase = 'restCompleted'; // C-03 FIX: Mark rest as completed
-
-          // H-06 FIX: Update persisted state when rest completes
-          const { activeWorkout: currentWorkout } = getState();
-          if (currentWorkout) {
-            updateState(
-              {
-                activeWorkout: {
-                  ...currentWorkout,
-                  phase: 'restCompleted',
-                  restStartedAt: null,
-                  setStartedAt: Date.now(),
-                },
-              },
-              { silent: true },
-            );
-          }
-        });
-      }
-
-    }
-  }
-}
-
-/**
- * Return a new setHistory array with the last entry's actualRestTime updated.
- */
-function withActualRestTime(activeWorkout, actualRestTime) {
-  const setHistory = [...(activeWorkout.setHistory || [])];
-  if (setHistory.length > 0) {
-    const lastIndex = setHistory.length - 1;
-    setHistory[lastIndex] = { ...setHistory[lastIndex], actualRestTime };
-  }
-  return setHistory;
-}
-
-/**
- * Advance workout to next set or exercise
- */
-function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
-  const { exercises } = getState();
-  const result = workoutWorkflowService.completeSet(
-    getState().activeWorkout,
-    currentExerciseIndex,
-    currentSetIndex,
-    workoutWorkflowService.getExerciseData(currentExerciseIndex, routine),
-    routine,
-  );
-
-  const { activeWorkout } = getState();
-  const actualRestTime = currentRestStartTime
-    ? Math.floor((Date.now() - currentRestStartTime) / 1000)
-    : 0;
-  const updatedHistory = withActualRestTime(activeWorkout, actualRestTime);
-
-  if (result.action === 'complete_workout') {
-    updateState(
-      { activeWorkout: { ...activeWorkout, setHistory: updatedHistory } },
-      { silent: true },
-    );
-    currentRestStartTime = null;
-    isShowingRestTimer = false;
-    cleanupAI();
-    window.location.hash = '#workout-completion';
-  } else if (result.action === 'next_exercise') {
-    updateState(
-      { activeWorkout: { ...result.newState, setHistory: updatedHistory } },
-      { silent: true },
-    );
-    currentRestStartTime = null;
-    isShowingRestTimer = false;
-
-    const nextExerciseData = workoutWorkflowService.getExerciseData(
-      result.newState.currentExerciseIndex,
-      routine,
-    );
-    if (nextExerciseData) {
-      const nextExercise = exercises.find(
-        (e) => String(e.id) === String(nextExerciseData.exerciseId),
-      );
-      if (nextExercise && voiceCuesService.isEnabled()) {
-        voiceCuesService.announceNextExercise(nextExercise.name);
-      }
-    }
-
-    // Re-render the workout UI (state was already updated silently above)
-    document.dispatchEvent(new CustomEvent('stateChange'));
-  } else {
-    updateState(
-      { activeWorkout: { ...result.newState, setHistory: updatedHistory } },
-      { silent: true },
-    );
-    currentRestStartTime = null;
-    isShowingRestTimer = false;
-
-    // Re-render the workout UI (state was already updated silently above)
-    document.dispatchEvent(new CustomEvent('stateChange'));
+    nextSetBtn.addEventListener('click', () => handleNextSetClickComponent());
   }
 }
 
@@ -746,188 +522,6 @@ function handleHIITTimer({ hiitInterval, currentExerciseIndex, currentExerciseDa
       document.dispatchEvent(new CustomEvent('stateChange'));
     },
   });
-}
-
-// ==================== AI TRACKING ====================
-
-/**
- * Start AI tracking for the current exercise
- */
-async function startAITracking(exerciseId, aiConfig) {
-  const startToken = activeWorkoutRenderToken;
-  const container = document.getElementById('ai-workout-container');
-  const promptEl = document.getElementById('ai-permission-prompt');
-
-  // Replace permission prompt with loading spinner
-  if (promptEl) {
-    promptEl.outerHTML = `
-      <div class="ai-loading" id="ai-loading">
-        <div class="spinner"></div>
-        <span>${t('ai_initializing')}</span>
-      </div>`;
-  }
-
-  try {
-    const loadingEl = document.getElementById('ai-loading');
-    if (loadingEl) loadingEl.style.display = 'flex';
-
-    await aiFeedbackOverlay.init('ai-workout-container');
-
-    const { video } = await aiFormService.start({
-      exerciseId: String(exerciseId),
-      aiConfig,
-      mode: 'reps',
-      facingMode: 'user',
-      resolution: { width: 320, height: 240 },
-    });
-
-    // Cancelled by navigation/re-render while camera was initializing
-    if (startToken !== activeWorkoutRenderToken) {
-      aiFormService.stop();
-      aiFeedbackOverlay.destroy();
-      return;
-    }
-
-    aiFeedbackOverlay.setVideo(video);
-    aiEnabled = true;
-
-    // Hide loading
-    if (loadingEl) loadingEl.style.display = 'none';
-
-    // Pose callback
-    aiFormService.setPoseCallback((data) => {
-      aiFeedbackOverlay.setPoseData(data);
-      const statusDot = document.getElementById('ai-status-dot');
-      const statusText = document.getElementById('ai-status-text');
-      if (statusDot && statusText) {
-        if (data.isValid) {
-          statusDot.className = 'ai-status-dot ai-status-active';
-          statusText.textContent = t('ai_tracking_active');
-        } else {
-          statusDot.className = 'ai-status-dot ai-status-lost';
-          statusText.textContent = t('ai_tracking_lost');
-        }
-      }
-    });
-
-    // Rep callback (H-06: auto-advance at most once per set)
-    let lastAutoAdvancedSetKey = null;
-    aiFormService.setRepCallback((count, meta) => {
-      const repEl = document.getElementById('ai-rep-count');
-      if (repEl) repEl.textContent = count;
-
-      // Voice cues for rep announcements
-      const voiceEvery = aiConfig?.voiceCues?.announceEvery || 5;
-      if (aiConfig?.voiceCues?.announceReps && count > 0 && count % voiceEvery === 0) {
-        voiceCuesService.speak(t('ai_rep_count', { count }));
-      }
-
-      // Check if target reps reached
-      const { activeWorkout } = getState();
-      if (!activeWorkout) return;
-      const currentExerciseIndex = activeWorkout.currentExerciseIndex || 0;
-      const currentSetIndex = activeWorkout.currentSetIndex || 0;
-      const routine = activeWorkout.routine;
-      const exerciseData = workoutWorkflowService.getExerciseData(currentExerciseIndex, routine);
-      if (exerciseData && count >= exerciseData.reps) {
-        const setKey = `${currentExerciseIndex}:${currentSetIndex}`;
-        if (lastAutoAdvancedSetKey === setKey) return;
-        lastAutoAdvancedSetKey = setKey;
-        show(t('ai_target_reached', { count }), 'success');
-        // Auto-advance: trigger the next set click
-        const nextBtn = document.getElementById('next-set-btn');
-        if (nextBtn) nextBtn.click();
-      }
-    });
-
-    // Form callback
-    aiFormService.setFormCallback((violation) => {
-      // M-26 FIX: Use getLocale() helper instead of direct localStorage access
-      const locale = getLocale();
-      const msg = violation[`message_${locale}`] || violation.message_en || violation.message || '';
-      show(msg, 'warning');
-
-      if (aiConfig?.voiceCues?.announceForm) {
-        voiceCuesService.speak(msg);
-      }
-
-      aiFeedbackOverlay.setViolations([violation]);
-    });
-
-    // Form score polling
-    aiFormScoreInterval = setInterval(() => {
-      const stats = aiFormService.getStats();
-      const scoreEl = document.getElementById('ai-form-score');
-      if (scoreEl) {
-        scoreEl.textContent = stats.avgFormScore > 0 ? `${stats.avgFormScore}%` : '-';
-      }
-      aiFeedbackOverlay.setFormScore(stats.avgFormScore);
-    }, 500);
-  } catch (error) {
-    logger.error('[ActiveWorkout] AI tracking failed:', error);
-    aiEnabled = false;
-
-    // Determine user-friendly error message based on error type
-    let errorMsg = t('ai_camera_error');
-    const msg = error.message || '';
-    if (error.name === 'NotAllowedError' || msg.includes('permission') || msg.includes('denied')) {
-      errorMsg = t('ai_camera_not_allowed');
-    } else if (error.name === 'NotFoundError' || msg.includes('No video devices')) {
-      errorMsg = t('ai_camera_not_found');
-    } else if (error.name === 'NotReadableError' || msg.includes('in use')) {
-      errorMsg = t('ai_camera_in_use');
-    } else if (error.name === 'MediaPipeError') {
-      errorMsg = t('ai_model_load_error');
-    }
-
-    show(errorMsg, 'error');
-
-    // Replace loading/error with a retry prompt
-    if (container) {
-      container.innerHTML = `
-        <div class="ai-camera-error" id="ai-camera-error">
-          <p>${escapeHtml(errorMsg)}</p>
-          <button class="btn btn-primary" id="ai-retry-camera-btn">${t('ai_try_again')}</button>
-        </div>`;
-
-      document.getElementById('ai-retry-camera-btn').addEventListener('click', async () => {
-        await startAITracking(exerciseId, aiConfig);
-        if (aiEnabled) {
-          updateAIButton(true);
-        }
-      });
-    }
-  }
-}
-
-/**
- * Stop AI tracking
- */
-function stopAITracking() {
-  if (aiFormScoreInterval) {
-    clearInterval(aiFormScoreInterval);
-    aiFormScoreInterval = null;
-  }
-  aiFormService.stop();
-  aiFeedbackOverlay.destroy();
-  aiEnabled = false;
-}
-
-/**
- * Clean up all AI resources
- */
-function cleanupAI() {
-  stopAITracking();
-}
-
-/**
- * Update the AI toggle button text
- */
-function updateAIButton(isEnabled) {
-  const btn = document.getElementById('ai-toggle-btn');
-  if (btn) {
-    btn.textContent = isEnabled ? '⏹ ' + t('ai_stop_tracking') : '📷 ' + t('ai_start_tracking');
-  }
 }
 
 // Named + default export for maximum flexibility (Pattern 3)

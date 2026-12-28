@@ -52,11 +52,11 @@ function isDebugQueryParam() {
 
 export const logger = {
   log: (...args) => {
-    if (debugEnabled) logger.info(...args);
+    if (debugEnabled) console.info(...args);
   },
 
   warn: (...args) => {
-    if (debugEnabled) logger.warn(...args);
+    if (debugEnabled) console.warn(...args);
   },
 
   error: (...args) => {
@@ -69,7 +69,7 @@ export const logger = {
   },
 
   debug: (...args) => {
-    if (debugEnabled) logger.debug(...args);
+    if (debugEnabled) console.debug(...args);
   },
 };
 
