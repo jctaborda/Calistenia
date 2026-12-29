@@ -137,7 +137,7 @@ export class ImageService {
 
     if (!useVideoTag) {
       // Use <img> tag for images and GIFs - no error handler to avoid display issues
-      return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" class="img-thumb">`;
+      return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" class="exercise-media-img">`;
     } else if (type === 'video') {
       // Detect file extension to set correct MIME type for actual video files
       const mimeType =
@@ -149,7 +149,7 @@ export class ImageService {
               ? 'video/mp4'
               : 'video/mp4';
 
-      return `<video controls class="media-video" width="300">
+      return `<video controls class="exercise-media-video">
           <source src="${escapeHtml(url)}" type="${escapeHtml(mimeType)}">
           ${escapeHtml(t('image_service.video_not_supported'))}
         </video>`;
