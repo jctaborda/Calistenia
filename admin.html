@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Calisthenics Mastery</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #f5f5f5;
+      color: #333;
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    header {
+      background: #2c3e50;
+      color: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+    }
+    
+    header h1 {
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+    
+    .locale-selector {
+      margin-top: 15px;
+    }
+    
+    .locale-selector label {
+      margin-right: 10px;
+      font-weight: 600;
+    }
+    
+    .locale-selector select {
+      padding: 8px 15px;
+      border-radius: 6px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    
+    .nav-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .nav-tab {
+      padding: 12px 24px;
+      background: #ecf0f1;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    
+    .nav-tab:hover {
+      background: #bdc3c7;
+    }
+    
+    .nav-tab.active {
+      background: #3498db;
+      color: white;
+    }
+    
+    .data-section {
+      display: none;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .data-section.active {
+      display: block;
+    }
+    
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+    
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: #3498db;
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #2980b9;
+    }
+    
+    .btn-success {
+      background: #27ae60;
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #229954;
+    }
+    
+    .btn-danger {
+      background: #e74c3c;
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #c0392b;
+    }
+    
+    .btn-secondary {
+      background: #95a5a6;
+      color: white;
+    }
+    
+    .btn-secondary:hover {
+      background: #7f8c8d;
+    }
+    
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    
+    .table-container {
+      overflow-x: auto;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+    
+    th {
+      background: #f8f9fa;
+      font-weight: 600;
+      font-size: 13px;
+      color: #2c3e50;
+      position: sticky;
+      top: 0;
+    }
+    
+    tr:hover {
+      background: #f8f9fa;
+    }
+    
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .modal.active {
+      display: flex;
+    }
+    
+    .modal-content {
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      max-width: 600px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+    
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #999;
+    }
+    
+    .modal-close:hover {
+      color: #333;
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: 500;
+      color: #2c3e50;
+    }
+    
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    
+    .form-group textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+    
+    .form-group small {
+      color: #666;
+      font-size: 12px;
+      display: block;
+      margin-top: 5px;
+    }
+    
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 15px 25px;
+      background: #2c3e50;
+      color: white;
+      border-radius: 6px;
+      z-index: 1100;
+      animation: slideIn 0.3s ease;
+    }
+    
+    .toast.success {
+      background: #27ae60;
+    }
+    
+    .toast.error {
+      background: #e74c3c;
+    }
+    
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      background: #ecf0f1;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    
+    .badge-primary {
+      background: #3498db;
+      color: white;
+    }
+    
+    .badge-success {
+      background: #27ae60;
+      color: white;
+    }
+    
+    .badge-danger {
+      background: #e74c3c;
+      color: white;
+    }
+    
+    .json-preview {
+      background: #f8f9fa;
+      padding: 10px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 12px;
+      max-height: 200px;
+      overflow: auto;
+      margin-top: 10px;
+    }
+    
+    .actions {
+      display: flex;
+      gap: 5px;
+    }
+    
+    .stats {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+    
+    .stat-item {
+      background: #f8f9fa;
+      padding: 10px 15px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    
+    .stat-item strong {
+      color: #2c3e50;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🏋️ Calisthenics Mastery - Admin Panel</h1>
+      <p>Admin panel para gestionar datos de la aplicación</p>
+      <div class="locale-selector">
+        <label for="locale-selector">Locale:</label>
+        <select id="locale-selector">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+      </div>
+    </header>
+    
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-target="exercises">Exercises</button>
+      <button class="nav-tab" data-target="routines">Routines</button>
+      <button class="nav-tab" data-target="skill-modules">Skill Modules</button>
+      <button class="nav-tab" data-target="ai-config">AI Config</button>
+      <button class="nav-tab" data-target="muscles">Muscles</button>
+      <button class="nav-tab" data-target="categories">Categories</button>
+      <button class="nav-tab" data-target="equipment">Equipment</button>
+      <button class="nav-tab" data-target="difficulties">Difficulties</button>
+    </nav>
+    
+    <!-- Exercises Section -->
+    <div id="exercises" class="data-section active">
+      <div class="section-header">
+        <h2 class="section-title">Exercises</h2>
+        <div>
+          <button class="btn btn-primary" onclick="openModal('exercises')">+ Add Exercise</button>
+          <button class="btn btn-success" onclick="saveData()">Save All</button>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat-item">Total: <strong id="exercises-count">0</strong> exercises</div>
+        <div class="stat-item">Search: <input type="text" id="exercises-search" placeholder="Search..." style="padding: 5px; border: 1px solid #ddd; border-radius: 4px; width: 200px;"></div>
+      </div>
+      
+      <div class="table-container">
+        <table id="exercises-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Difficulty</th>
+              <th>Muscles</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="exercises-tbody"></tbody>
+        </table>
+      </div>
+      
+      <div class="json-preview">
+        <strong>JSON Preview:</strong>
+        <pre id="exercises-json-preview"></pre>
+      </div>
+    </div>
+    
+    <!-- Routines Section -->
+    <div id="routines" class="data-section">
+      <div class="section-header">
+        <h2 class="section-title">Routines</h2>
+        <div>
+          <button class="btn btn-primary" onclick="openModal('routines')">+ Add Routine</button>
+          <button class="btn btn-success" onclick="saveData()">Save All</button>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat-item">Total: <strong id="routines-count">0</strong> routines</div>
+      </div>
+      
+      <div class="table-container">
+        <table id="routines-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Difficulty</th>
+              <th>Category</th>
+              <th>Duration</th>
+              <th>Exercises</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="routines-tbody"></tbody>
+        </table>
+      </div>
+      
+      <div class="json-preview">
+        <strong>JSON Preview:</strong>
+        <pre id="routines-json-preview"></pre>
+      </div>
+    </div>
+    
+    <!-- Skill Modules Section -->
+    <div id="skill-modules" class="data-section">
+      <div class="section-header">
+        <h2 class="section-title">Skill Modules</h2>
+        <div>
+          <button class="btn btn-primary" onclick="openModal('skillModules')">+ Add Module</button>
+          <button class="btn btn-success" onclick="saveSkillModules()">Save All</button>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat-item">Total: <strong id="skill-modules-count">0</strong> modules</div>
+      </div>
+      
+      <div class="table-container">
+        <table id="skill-modules-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Difficulty</th>
+              <th>Exercises</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="skill-modules-tbody"></tbody>
+        </table>
+      </div>
+      
+      <div class="json-preview">
+        <strong>JSON Preview:</strong>
+        <pre id="skill-modules-json-preview"></pre>
+      </div>
+    </div>
+    
+    <!-- AI Config Section -->
+    <div id="ai-config" class="data-section">
+      <div class="section-header">
+        <h2 class="section-title">AI Exercise Configuration</h2>
+        <div>
+          <button class="btn btn-primary" onclick="openModal('aiConfig')">+ Add Configuration</button>
+          <button class="btn btn-success" onclick="saveAiConfig()">Save All</button>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat-item">Total: <strong id="ai-config-count">0</strong> configurations</div>
+      </div>
+      
+      <div class="table-container">
+        <table id="ai-config-table">
+          <thead>
+            <tr>
+              <th>Exercise ID</th>
+              <th>Name</th>
+              <th>Rep Counting</th>
+              <th>Form Analysis</th>
+              <th>Voice Cues</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ai-config-tbody"></tbody>
+        </table>
+      </div>
+      
+      <div class="json-preview">
+        <strong>JSON Preview:</strong>
+        <pre id="ai-config-json-preview"></pre>
+      </div>
+    </div>
+    
+    <!-- Muscles Section -->
+    <div id="muscles" class="data-section">
+      <div class="section-header">
+        <h2 class="section-title">Muscles</h2>
+        <div>
+          <button class="btn btn-primary" onclick="openModal('muscles')">+ Add Muscle</button>
+          <button class="btn btn-success" onclick="saveData()">Save All</button>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat-item">Total: <strong id="muscles-count">0</strong> muscles</div>
+      </div>
+      
+      <div class="table-container">
+        <table id="muscles-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Name (EN)</th>
+              <th>Is Front</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="muscles-tbody"></tbody>
+        </table>
+      </div>
+      
+      <div class="json-preview">
+        <strong>JSON Preview:</strong>
+        <pre id="muscles-json-preview"></pre>
+      </div>
+    </div>
+    
+    <!-- Categories Section -->
+    <div id="categories" class="data-section">
+      <div class="section-header">
+        <h2 class="section-title">Categories</h2>
+        <div>
+          <button class="btn btn-primary" onclick="openModal('categories')">+ Add Category</button>
+          <button class="btn btn-success" onclick="saveData()">Save All</button>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat-item">Total: <strong id="categories-count">0</strong> categories</div>
+      </div>
+      
+      <div class="table-container">
+        <table id="categories-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="categories-tbody"></tbody>
+        </table>
+      </div>
+      
+      <div class="json-preview">
+        <strong>JSON Preview:</strong>
+        <pre id="categories-json-preview"></pre>
+      </div>
+    </div>
+    
+    <!-- Equipment Section -->
+    <div id="equipment" class="data-section">
+      <div class="section-header">
+        <h2 class="section-title">Equipment</h2>
+        <div>
+          <button class="btn btn-primary" onclick="openModal('equipment')">+ Add Equipment</button>
+          <button class="btn btn-success" onclick="saveData()">Save All</button>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat-item">Total: <strong id="equipment-count">0</strong> equipment items</div>
+      </div>
+      
+      <div class="table-container">
+        <table id="equipment-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="equipment-tbody"></tbody>
+        </table>
+      </div>
+      
+      <div class="json-preview">
+        <strong>JSON Preview:</strong>
+        <pre id="equipment-json-preview"></pre>
+      </div>
+    </div>
+    
+    <!-- Difficulties Section -->
+    <div id="difficulties" class="data-section">
+      <div class="section-header">
+        <h2 class="section-title">Difficulties</h2>
+        <div>
+          <button class="btn btn-primary" onclick="openModal('difficulties')">+ Add Difficulty</button>
+          <button class="btn btn-success" onclick="saveData()">Save All</button>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat-item">Total: <strong id="difficulties-count">0</strong> difficulties</div>
+      </div>
+      
+      <div class="table-container">
+        <table id="difficulties-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Label</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="difficulties-tbody"></tbody>
+        </table>
+      </div>
+      
+      <div class="json-preview">
+        <strong>JSON Preview:</strong>
+        <pre id="difficulties-json-preview"></pre>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Generic Modal -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title">Add Item</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <form id="modal-form">
+        <input type="hidden" id="modal-type">
+        <input type="hidden" id="modal-index">
+        <div id="modal-fields"></div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  
+  <script>
+    // Global state
+    let currentLocale = 'en';
+    let mainData = { exercises: [], routines: [], categories: [], equipment: [], muscles: [], difficulties: [], dataVersion: '' };
+    let skillModulesData = { modules: [] };
+    let aiConfigData = { dataVersion: '', configs: [] };
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      setupNavTabs();
+      setupLocaleSelector();
+      loadAllData();
+    });
+    
+    function setupNavTabs() {
+      const tabs = document.querySelectorAll('.nav-tab');
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          
+          document.querySelectorAll('.data-section').forEach(section => {
+            section.classList.remove('active');
+          });
+          document.getElementById(tab.dataset.target).classList.add('active');
+        });
+      });
+    }
+    
+    function setupLocaleSelector() {
+      const selector = document.getElementById('locale-selector');
+      selector.addEventListener('change', (e) => {
+        currentLocale = e.target.value;
+        loadAllData();
+        showToast(`Locale changed to ${currentLocale.toUpperCase()}`, 'success');
+      });
+    }
+    
+    async function loadAllData() {
+      const suffix = currentLocale === 'es' ? '-es' : '';
+      
+      try {
+        await Promise.all([
+          loadData(`/data/data${suffix}.json`, 'main'),
+          loadData(`/data/skill-modules${suffix}.json`, 'skillModules'),
+          loadData(`/data/ai-exercise-config${suffix}.json`, 'aiConfig')
+        ]);
+      } catch (error) {
+        showToast('Error loading data: ' + error.message, 'error');
+      }
+    }
+    
+    async function loadData(url, type) {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const json = await response.json();
+        
+        if (type === 'main') {
+          mainData = json;
+          renderAllTables();
+        } else if (type === 'skillModules') {
+          skillModulesData = json;
+          renderSkillModulesTable();
+        } else if (type === 'aiConfig') {
+          aiConfigData = json;
+          renderAiConfigTable();
+        }
+      } catch (error) {
+        console.error(`Failed to load ${type}:`, error);
+        showToast(`Failed to load ${type}: ${error.message}`, 'error');
+      }
+    }
+    
+    function renderAllTables() {
+      renderExercisesTable();
+      renderRoutinesTable();
+      renderMusclesTable();
+      renderCategoriesTable();
+      renderEquipmentTable();
+      renderDifficultiesTable();
+    }
+    
+    // Exercises
+    function renderExercisesTable() {
+      const tbody = document.getElementById('exercises-tbody');
+      tbody.innerHTML = '';
+      
+      const searchTerm = document.getElementById('exercises-search')?.value?.toLowerCase() || '';
+      const filtered = searchTerm 
+        ? mainData.exercises.filter(ex => ex.name.toLowerCase().includes(searchTerm))
+        : mainData.exercises;
+      
+      filtered.forEach((exercise, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${exercise.id}</td>
+          <td>${exercise.name}</td>
+          <td>${exercise.categories?.length || 0} cats</td>
+          <td>${exercise.difficulty?.length || 0} diff</td>
+          <td>${exercise.muscles?.length || 0} muscles</td>
+          <td class="actions">
+            <button class="btn btn-primary btn-sm" onclick="openModal('exercises', ${index})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteItem('exercises', ${index})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      document.getElementById('exercises-count').textContent = mainData.exercises.length;
+      document.getElementById('exercises-json-preview').textContent = JSON.stringify(mainData.exercises.slice(0, 5), null, 2);
+    }
+    
+    document.getElementById('exercises-search')?.addEventListener('input', renderExercisesTable);
+    
+    // Routines
+    function renderRoutinesTable() {
+      const tbody = document.getElementById('routines-tbody');
+      tbody.innerHTML = '';
+      
+      mainData.routines.forEach((routine, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${routine.id}</td>
+          <td>${routine.name}</td>
+          <td>${routine.difficulty || '-'}</td>
+          <td>${routine.category || '-'}</td>
+          <td>${routine.duration || '-'}</td>
+          <td>${routine.exercises?.length || 0}</td>
+          <td class="actions">
+            <button class="btn btn-primary btn-sm" onclick="openModal('routines', ${index})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteItem('routines', ${index})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      document.getElementById('routines-count').textContent = mainData.routines.length;
+      document.getElementById('routines-json-preview').textContent = JSON.stringify(mainData.routines.slice(0, 3), null, 2);
+    }
+    
+    // Skill Modules
+    function renderSkillModulesTable() {
+      const tbody = document.getElementById('skill-modules-tbody');
+      tbody.innerHTML = '';
+      
+      skillModulesData.modules.forEach((module, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${module.id}</td>
+          <td>${module.name}</td>
+          <td>${module.category || '-'}</td>
+          <td><span class="badge badge-primary">${module.difficulty || 'beginner'}</span></td>
+          <td>${module.exercises?.length || 0} exercises</td>
+          <td class="actions">
+            <button class="btn btn-primary btn-sm" onclick="openModal('skillModules', ${index})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteItem('skillModules', ${index})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      document.getElementById('skill-modules-count').textContent = skillModulesData.modules.length;
+      document.getElementById('skill-modules-json-preview').textContent = JSON.stringify(skillModulesData.modules.slice(0, 3), null, 2);
+    }
+    
+    // AI Config
+    function renderAiConfigTable() {
+      const tbody = document.getElementById('ai-config-tbody');
+      tbody.innerHTML = '';
+      
+      aiConfigData.configs.forEach((config, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${config.exerciseId}</td>
+          <td>${config.name}</td>
+          <td><span class="badge ${config.repCounting?.enabled ? 'badge-success' : 'badge'}">${config.repCounting?.enabled ? 'Enabled' : 'Disabled'}</span></td>
+          <td>${config.formAnalysis?.rules?.length || 0} rules</td>
+          <td><span class="badge ${config.voiceCues?.announceReps ? 'badge-success' : 'badge'}">${config.voiceCues?.announceReps ? 'Yes' : 'No'}</span></td>
+          <td class="actions">
+            <button class="btn btn-primary btn-sm" onclick="openModal('aiConfig', ${index})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteItem('aiConfig', ${index})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      document.getElementById('ai-config-count').textContent = aiConfigData.configs.length;
+      document.getElementById('ai-config-json-preview').textContent = JSON.stringify(aiConfigData.configs.slice(0, 3), null, 2);
+    }
+    
+    // Muscles
+    function renderMusclesTable() {
+      const tbody = document.getElementById('muscles-tbody');
+      tbody.innerHTML = '';
+      
+      mainData.muscles.forEach((muscle, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${muscle.id}</td>
+          <td>${muscle.name}</td>
+          <td>${muscle.name_en || '-'}</td>
+          <td>${muscle.is_front ? 'Yes' : 'No'}</td>
+          <td class="actions">
+            <button class="btn btn-primary btn-sm" onclick="openModal('muscles', ${index})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteItem('muscles', ${index})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      document.getElementById('muscles-count').textContent = mainData.muscles.length;
+      document.getElementById('muscles-json-preview').textContent = JSON.stringify(mainData.muscles.slice(0, 5), null, 2);
+    }
+    
+    // Categories
+    function renderCategoriesTable() {
+      const tbody = document.getElementById('categories-tbody');
+      tbody.innerHTML = '';
+      
+      mainData.categories.forEach((category, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${category.id}</td>
+          <td>${category.name}</td>
+          <td class="actions">
+            <button class="btn btn-primary btn-sm" onclick="openModal('categories', ${index})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteItem('categories', ${index})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      document.getElementById('categories-count').textContent = mainData.categories.length;
+      document.getElementById('categories-json-preview').textContent = JSON.stringify(mainData.categories.slice(0, 5), null, 2);
+    }
+    
+    // Equipment
+    function renderEquipmentTable() {
+      const tbody = document.getElementById('equipment-tbody');
+      tbody.innerHTML = '';
+      
+      mainData.equipment.forEach((item, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.id}</td>
+          <td>${item.name}</td>
+          <td class="actions">
+            <button class="btn btn-primary btn-sm" onclick="openModal('equipment', ${index})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteItem('equipment', ${index})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      document.getElementById('equipment-count').textContent = mainData.equipment.length;
+      document.getElementById('equipment-json-preview').textContent = JSON.stringify(mainData.equipment.slice(0, 5), null, 2);
+    }
+    
+    // Difficulties
+    function renderDifficultiesTable() {
+      const tbody = document.getElementById('difficulties-tbody');
+      tbody.innerHTML = '';
+      
+      mainData.difficulties.forEach((difficulty, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${difficulty.id}</td>
+          <td>${difficulty.name}</td>
+          <td>${difficulty.label || '-'}</td>
+          <td class="actions">
+            <button class="btn btn-primary btn-sm" onclick="openModal('difficulties', ${index})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteItem('difficulties', ${index})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      document.getElementById('difficulties-count').textContent = mainData.difficulties.length;
+      document.getElementById('difficulties-json-preview').textContent = JSON.stringify(mainData.difficulties.slice(0, 3), null, 2);
+    }
+    
+    // Modal system
+    function openModal(type, index = null) {
+      const modal = document.getElementById('modal');
+      const title = document.getElementById('modal-title');
+      const typeInput = document.getElementById('modal-type');
+      const indexInput = document.getElementById('modal-index');
+      const fieldsContainer = document.getElementById('modal-fields');
+      
+      typeInput.value = type;
+      indexInput.value = index !== null ? index : '';
+      
+      fieldsContainer.innerHTML = '';
+      
+      let titleText = 'Add';
+      let fields = [];
+      
+      if (type === 'exercises') {
+        titleText = index !== null ? 'Edit Exercise' : 'Add Exercise';
+        const exercise = index !== null ? mainData.exercises[index] : {};
+        fields = [
+          { name: 'id', label: 'ID *', type: 'number', required: true, value: exercise.id || '' },
+          { name: 'name', label: 'Name *', type: 'text', required: true, value: exercise.name || '' },
+          { name: 'description', label: 'Description', type: 'textarea', value: exercise.description || '' },
+          { name: 'skill', label: 'Skill', type: 'text', value: exercise.skill || '' },
+          { name: 'equipment', label: 'Equipment (comma-separated IDs)', type: 'text', value: exercise.equipment?.join(', ') || '', placeholder: 'e.g., 1, 2, 3' },
+          { name: 'difficulty', label: 'Difficulty (comma-separated IDs)', type: 'text', value: exercise.difficulty?.join(', ') || '', placeholder: 'e.g., 1, 2' },
+          { name: 'categories', label: 'Categories (comma-separated IDs)', type: 'text', value: exercise.categories?.join(', ') || '', placeholder: 'e.g., 1, 2' },
+          { name: 'muscles', label: 'Muscles (comma-separated IDs)', type: 'text', value: exercise.muscles?.join(', ') || '', placeholder: 'e.g., 1, 2' },
+          { name: 'image_url', label: 'Image URL', type: 'text', value: exercise.image_url || '' },
+          { name: 'video_url', label: 'Video URL', type: 'text', value: exercise.video_url || '' }
+        ];
+      } else if (type === 'routines') {
+        titleText = index !== null ? 'Edit Routine' : 'Add Routine';
+        const routine = index !== null ? mainData.routines[index] : {};
+        fields = [
+          { name: 'id', label: 'ID *', type: 'number', required: true, value: routine.id || '' },
+          { name: 'name', label: 'Name *', type: 'text', required: true, value: routine.name || '' },
+          { name: 'description', label: 'Description', type: 'textarea', value: routine.description || '' },
+          { name: 'difficulty', label: 'Difficulty', type: 'text', value: routine.difficulty || '' },
+          { name: 'category', label: 'Category', type: 'text', value: routine.category || '' },
+          { name: 'duration', label: 'Duration', type: 'text', value: routine.duration || '' },
+          { name: 'exercises', label: 'Exercise IDs (comma-separated)', type: 'text', value: routine.exercises?.join(', ') || '', placeholder: 'e.g., 1, 2, 3' },
+          { name: 'warmup', label: 'Warmup (comma-separated IDs)', type: 'text', value: routine.warmup?.join(', ') || '' },
+          { name: 'cooldown', label: 'Cooldown (comma-separated IDs)', type: 'text', value: routine.cooldown?.join(', ') || '' }
+        ];
+      } else if (type === 'skillModules') {
+        titleText = index !== null ? 'Edit Module' : 'Add Module';
+        const module = index !== null ? skillModulesData.modules[index] : {};
+        fields = [
+          { name: 'id', label: 'ID *', type: 'number', required: true, value: module.id || '' },
+          { name: 'name', label: 'Name *', type: 'text', required: true, value: module.name || '' },
+          { name: 'description', label: 'Description', type: 'textarea', value: module.description || '' },
+          { name: 'difficulty', label: 'Difficulty', type: 'select', value: module.difficulty || 'beginner', options: ['beginner', 'intermediate', 'advanced'] },
+          { name: 'category', label: 'Category', type: 'text', value: module.category || '' },
+          { name: 'exercises', label: 'Exercise IDs (comma-separated)', type: 'text', value: module.exercises?.join(', ') || '', placeholder: 'e.g., 1, 2, 3' },
+          { name: 'prerequisites', label: 'Prerequisite IDs (comma-separated)', type: 'text', value: module.prerequisites?.join(', ') || '' }
+        ];
+      } else if (type === 'aiConfig') {
+        titleText = index !== null ? 'Edit Configuration' : 'Add Configuration';
+        const config = index !== null ? aiConfigData.configs[index] : {};
+        fields = [
+          { name: 'exerciseId', label: 'Exercise ID *', type: 'number', required: true, value: config.exerciseId || '' },
+          { name: 'name', label: 'Name *', type: 'text', required: true, value: config.name || '' },
+          { name: 'rep_enabled', label: 'Rep Counting Enabled', type: 'select', value: config.repCounting?.enabled?.toString() || 'true', options: ['true', 'false'] },
+          { name: 'rep_side', label: 'Rep Side', type: 'select', value: config.repCounting?.side || 'right', options: ['left', 'right'] },
+          { name: 'rep_type', label: 'Rep Type', type: 'select', value: config.repCounting?.type || 'extension', options: ['extension', 'flexion'] },
+          { name: 'voice_reps', label: 'Announce Reps', type: 'select', value: config.voiceCues?.announceReps?.toString() || 'true', options: ['true', 'false'] },
+          { name: 'voice_form', label: 'Announce Form', type: 'select', value: config.voiceCues?.announceForm?.toString() || 'true', options: ['true', 'false'] }
+        ];
+      } else if (type === 'muscles') {
+        titleText = index !== null ? 'Edit Muscle' : 'Add Muscle';
+        const muscle = index !== null ? mainData.muscles[index] : {};
+        fields = [
+          { name: 'id', label: 'ID *', type: 'number', required: true, value: muscle.id || '' },
+          { name: 'name', label: 'Name *', type: 'text', required: true, value: muscle.name || '' },
+          { name: 'name_en', label: 'Name (English)', type: 'text', value: muscle.name_en || '' },
+          { name: 'is_front', label: 'Is Front', type: 'select', value: muscle.is_front?.toString() || 'false', options: ['true', 'false'] }
+        ];
+      } else if (type === 'categories' || type === 'equipment') {
+        titleText = index !== null ? `Edit ${type.slice(0, -1)}` : `Add ${type.slice(0, -1)}`;
+        const items = type === 'categories' ? mainData.categories : mainData.equipment;
+        const item = index !== null ? items[index] : {};
+        fields = [
+          { name: 'id', label: 'ID *', type: 'number', required: true, value: item.id || '' },
+          { name: 'name', label: 'Name *', type: 'text', required: true, value: item.name || '' }
+        ];
+      } else if (type === 'difficulties') {
+        titleText = index !== null ? 'Edit Difficulty' : 'Add Difficulty';
+        const difficulty = index !== null ? mainData.difficulties[index] : {};
+        fields = [
+          { name: 'id', label: 'ID *', type: 'number', required: true, value: difficulty.id || '' },
+          { name: 'name', label: 'Name *', type: 'text', required: true, value: difficulty.name || '' },
+          { name: 'label', label: 'Label', type: 'text', value: difficulty.label || '' }
+        ];
+      }
+      
+      title.textContent = titleText;
+      
+      // Build fields
+      fields.forEach(field => {
+        const group = document.createElement('div');
+        group.className = 'form-group';
+        
+        const label = document.createElement('label');
+        label.htmlFor = `field-${field.name}`;
+        label.textContent = field.label;
+        group.appendChild(label);
+        
+        let input;
+        if (field.type === 'textarea') {
+          input = document.createElement('textarea');
+          input.id = `field-${field.name}`;
+          input.value = field.value;
+          if (field.required) input.required = true;
+        } else if (field.type === 'select') {
+          input = document.createElement('select');
+          input.id = `field-${field.name}`;
+          field.options.forEach(opt => {
+            const option = document.createElement('option');
+            option.value = opt;
+            option.textContent = opt;
+            if (field.value === opt) option.selected = true;
+            input.appendChild(option);
+          });
+        } else {
+          input = document.createElement('input');
+          input.type = field.type;
+          input.id = `field-${field.name}`;
+          input.value = field.value;
+          if (field.required) input.required = true;
+          if (field.placeholder) input.placeholder = field.placeholder;
+        }
+        
+        group.appendChild(input);
+        fieldsContainer.appendChild(group);
+      });
+      
+      modal.classList.add('active');
+    }
+    
+    function closeModal() {
+      document.getElementById('modal').classList.remove('active');
+    }
+    
+    document.getElementById('modal-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      const type = document.getElementById('modal-type').value;
+      const index = document.getElementById('modal-index').value;
+      const item = {};
+      
+      // Collect all fields
+      document.querySelectorAll('#modal-fields input, #modal-fields textarea, #modal-fields select').forEach(input => {
+        const name = input.id.replace('field-', '');
+        let value = input.value;
+        
+        // Parse comma-separated IDs
+        if (['equipment', 'difficulty', 'categories', 'muscles', 'exercises', 'warmup', 'cooldown', 'prerequisites'].includes(name)) {
+          value = value.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id));
+        } else if (['id', 'exerciseId'].includes(name)) {
+          value = parseInt(value);
+        } else if (['rep_enabled', 'voice_reps', 'voice_form', 'is_front'].includes(name)) {
+          value = value === 'true';
+        }
+        
+        item[name] = value;
+      });
+      
+      // Transform AI config nested structure
+      if (type === 'aiConfig') {
+        const config = {
+          exerciseId: item.exerciseId,
+          name: item.name,
+          repCounting: {
+            enabled: item.rep_enabled,
+            side: item.rep_side,
+            type: item.rep_type
+          },
+          voiceCues: {
+            announceReps: item.voice_reps,
+            announceForm: item.voice_form
+          }
+        };
+        
+        if (index !== '') {
+          aiConfigData.configs[index] = config;
+        } else {
+          aiConfigData.configs.push(config);
+        }
+        renderAiConfigTable();
+      } else if (type === 'skillModules') {
+        if (index !== '') {
+          skillModulesData.modules[index] = item;
+        } else {
+          skillModulesData.modules.push(item);
+        }
+        renderSkillModulesTable();
+      } else {
+        // Main data types
+        if (index !== '') {
+          mainData[type][index] = item;
+        } else {
+          mainData[type].push(item);
+        }
+        renderAllTables();
+      }
+      
+      closeModal();
+      showToast('Item saved successfully!', 'success');
+    });
+    
+    function deleteItem(type, index) {
+      if (confirm('Are you sure you want to delete this item?')) {
+        if (type === 'skillModules') {
+          skillModulesData.modules.splice(index, 1);
+          renderSkillModulesTable();
+        } else if (type === 'aiConfig') {
+          aiConfigData.configs.splice(index, 1);
+          renderAiConfigTable();
+        } else {
+          mainData[type].splice(index, 1);
+          renderAllTables();
+        }
+        showToast('Item deleted successfully!', 'success');
+      }
+    }
+    
+    // Save functions
+    async function saveData() {
+      try {
+        const suffix = currentLocale === 'es' ? '-es' : '';
+        const response = await fetch(`/data/data${suffix}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(mainData)
+        });
+        
+        if (!response.ok) throw new Error('Failed to save');
+        showToast('Data saved successfully!', 'success');
+      } catch (error) {
+        showToast('Error saving data: ' + error.message, 'error');
+      }
+    }
+    
+    async function saveSkillModules() {
+      try {
+        const suffix = currentLocale === 'es' ? '-es' : '';
+        const response = await fetch(`/data/skill-modules${suffix}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(skillModulesData)
+        });
+        
+        if (!response.ok) throw new Error('Failed to save');
+        showToast('Skill Modules saved successfully!', 'success');
+      } catch (error) {
+        showToast('Error saving Skill Modules: ' + error.message, 'error');
+      }
+    }
+    
+    async function saveAiConfig() {
+      try {
+        const suffix = currentLocale === 'es' ? '-es' : '';
+        const response = await fetch(`/data/ai-exercise-config${suffix}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(aiConfigData)
+        });
+        
+        if (!response.ok) throw new Error('Failed to save');
+        showToast('AI Config saved successfully!', 'success');
+      } catch (error) {
+        showToast('Error saving AI Config: ' + error.message, 'error');
+      }
+    }
+    
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+    
+    // Close modal on outside click
+    document.getElementById('modal').addEventListener('click', (e) => {
+      if (e.target.id === 'modal') {
+        closeModal();
+      }
+    });
+  </script>
+</body>
+</html>
