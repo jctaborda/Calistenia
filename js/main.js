@@ -23,6 +23,7 @@ import { setupSWUpdateListeners } from './components/update-banner.js';
 import { registerGlobalErrorHandlers } from './services/error-boundary-service.js';
 import { voiceCuesService } from './services/voice-cues-service.js';
 import { routineSchedulingService } from './services/routine-scheduling-service.js';
+import { scheduleMediaPrecache } from './services/media-precache-service.js';
 import { invalidateAIConfigCache } from './services/ai-config-service.js';
 import { clearToasts } from './services/toast-service.js';
 
@@ -122,6 +123,19 @@ async function initializeApp() {
     setTimeout(() => {
       routineSchedulingService.startReminderCheck();
     }, 2000);
+  }
+
+  // Precache exercise media (GIFs/images) in the background so the full
+  // library works offline. Deferred to idle time; the service gates on
+  // connection quality and the active service-worker version.
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(() => {
+      scheduleMediaPrecache();
+    }, { timeout: 5000 });
+  } else {
+    setTimeout(() => {
+      scheduleMediaPrecache();
+    }, 3000);
   }
 
   // Periodically check for server-side data updates (stale cache detection)

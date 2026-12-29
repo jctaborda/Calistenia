@@ -134,7 +134,7 @@ export function renderSettingsView() {
         <h3>${t('settings.about')}</h3>
         <div class="setting-item">
           <p class="detail-text">
-            ${t('settings.app_version')}: ${getAppVersion()}
+            ${t('settings.app_version')}: <span id="app-version-value">${getAppVersion()}</span>
           </p>
           <p class="detail-text">
             ${t('settings.app_description')}
@@ -380,20 +380,22 @@ function getAppVersion() {
     return window.__APP_VERSION__;
   }
 
-  // M18 FIX: Try to fetch from manifest.json at runtime
-  // This is async but we can cache it for subsequent calls
-  if (!getAppVersion._cached) {
-    fetch('/manifest.json')
+  // M18 FIX: Try to fetch from manifest.json at runtime. The resolved
+  // version is written back into #app-version-value so the About section
+  // updates in place instead of staying on the fallback until re-entry.
+  if (!getAppVersion._fetchPromise) {
+    getAppVersion._fetchPromise = fetch('./manifest.json')
       .then((r) => r.json())
       .then((manifest) => {
-        if (manifest.version) {
-          window.__APP_VERSION__ = manifest.version;
-        }
+        if (!manifest.version) return;
+        window.__APP_VERSION__ = manifest.version;
+        const el = document.getElementById('app-version-value');
+        if (el) el.textContent = manifest.version;
       })
       .catch(() => {});
   }
 
-  // Fallback to hardcoded version
+  // Fallback to hardcoded version until the manifest fetch resolves
   return '1.0.0';
 }
 

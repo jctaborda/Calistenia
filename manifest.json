@@ -1,5 +1,6 @@
 {
   "id": "calisthenics-mastery",
+  "version": "commit-f41960b-20261229-1911",
   "name": "Calisthenics Mastery",
   "short_name": "Calis4",
   "description": "A PWA for calisthenics training and progress tracking.",
@@ -11,7 +12,11 @@
   "theme_color": "#2D3250",
   "lang": "en",
   "dir": "ltr",
-  "categories": ["fitness", "health", "sports"],
+  "categories": [
+    "fitness",
+    "health",
+    "sports"
+  ],
   "icons": [
     {
       "src": "assets/icons/favicon-192x192.png",

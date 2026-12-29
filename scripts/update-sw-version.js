@@ -22,6 +22,7 @@ const __dirname = path.dirname(__filename);
 
 // Configuration
 const SW_FILE_PATH = path.join(__dirname, '..', 'sw.js');
+const MANIFEST_PATH = path.join(__dirname, '..', 'manifest.json');
 const VERSION_PATTERN = /VERSION:\s*typeof\s+__BUILD_VERSION__\s+!==\s+'undefined'\s+\?[__BUILD_VERSION__]\s+:\s+generateVersion\(\)/;
 
 function getGitHash() {
@@ -94,6 +95,26 @@ function updateServiceWorkerVersion(gitHash, timestamp) {
   }
 }
 
+/**
+ * Update the version field in manifest.json so the app's settings screen
+ * shows the current build. This script is the single place versions are
+ * bumped (npm run update-sw, also run by prestart/prebuild).
+ * @param {string} version - New version string (same as the SW VERSION)
+ * @returns {boolean}
+ */
+function updateManifestVersion(version) {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
+    manifest.version = version;
+    fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+    console.log(`[Version Updater] manifest.json version updated to: ${version}`);
+    return true;
+  } catch (error) {
+    console.error('[Version Updater] Error updating manifest.json:', error.message);
+    return false;
+  }
+}
+
 function main() {
   console.log('='.repeat(70));
   console.log('Service Worker Version Updater');
@@ -143,6 +164,8 @@ function main() {
     const success = updateServiceWorkerVersion(gitHash, timestamp);
     
     if (success) {
+      // Keep manifest.json in sync so the settings screen shows the build.
+      updateManifestVersion(gitHash ? `${gitHash}-${timestamp}` : `timestamp-${timestamp}`);
       console.log();
       console.log('✅ Service Worker updated successfully!');
     } else {

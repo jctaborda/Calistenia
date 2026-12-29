@@ -3,7 +3,7 @@
 
 // Use build-time version if available, otherwise generate dynamically
 // This is injected by scripts/update-sw-version.js during build
-const VERSION = 'commit-d5b8c74-20261228-1721';
+const VERSION = 'commit-f41960b-20261229-1911';
 const CACHE_NAME = `calisthenics-app-${VERSION}`;
 const MAX_CACHES_TO_KEEP = 2; // Keep the current + previous cache version
 
@@ -59,6 +59,7 @@ const APP_SHELL = [
   '/js/services/event-delegation.js',
   '/js/services/confirmation-modal.js',
   '/js/services/error-boundary-service.js',
+  '/js/services/error-handler.js',
   '/js/services/api.js',
   '/js/services/storage.js',
   '/js/services/undo-service.js',
@@ -92,6 +93,7 @@ const APP_SHELL = [
   '/js/services/feedback-service.js',
   '/js/services/exercise-suggestion-service.js',
   '/js/services/filter-state-service.js',
+  '/js/services/media-precache-service.js',
   // Utils
   '/js/utils/helpers.js',
   '/js/utils/theme.js',
