@@ -99,7 +99,9 @@ export async function renderBuilderView() {
   }
 
   function isExerciseInActiveList(exerciseId) {
-    return getActiveList().some((ex) => ex.exerciseId === exerciseId);
+    // Compare as strings: reference exercises have numeric IDs, user-added
+    // exercises have string UUID IDs. parseInt() would coerce UUIDs to NaN.
+    return getActiveList().some((ex) => String(ex.exerciseId) === String(exerciseId));
   }
 
   function renderSectionExerciseList(exerciseList, sectionKey) {
@@ -379,7 +381,8 @@ export async function renderBuilderView() {
   function updateCheckboxStates() {
     const checkboxes = main.querySelectorAll('input[type="checkbox"][data-exercise-id]');
     checkboxes.forEach((checkbox) => {
-      const exerciseId = parseInt(checkbox.dataset.exerciseId);
+      // Keep the raw dataset string (no parseInt) to support string UUID IDs
+      const exerciseId = checkbox.dataset.exerciseId;
       checkbox.checked = isExerciseInActiveList(exerciseId);
     });
   }
@@ -563,12 +566,13 @@ export async function renderBuilderView() {
   }
 
   const handleBuilderCheckboxChange = (e) => {
-    const exerciseId = parseInt(e.target.dataset.exerciseId);
+    // Keep the raw dataset string (no parseInt) to support string UUID IDs
+    const exerciseId = e.target.dataset.exerciseId;
     const exerciseName = e.target.dataset.exerciseName;
     const targetList = getActiveList();
 
     if (e.target.checked) {
-      if (!targetList.some((ex) => ex.exerciseId === exerciseId)) {
+      if (!targetList.some((ex) => String(ex.exerciseId) === String(exerciseId))) {
         targetList.push({
           exerciseId,
           name: exerciseName,
@@ -584,7 +588,7 @@ export async function renderBuilderView() {
         e.target.checked = false;
       }
     } else {
-      const index = targetList.findIndex((ex) => ex.exerciseId === exerciseId);
+      const index = targetList.findIndex((ex) => String(ex.exerciseId) === String(exerciseId));
       if (index !== -1) {
         targetList.splice(index, 1);
         updateAllExerciseLists();

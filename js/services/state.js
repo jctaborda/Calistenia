@@ -366,7 +366,6 @@ export async function initializeState() {
           Boolean(parsed.activeWorkout);
         if (parsed.user?.onboardingCompleted !== true && hasExistingActivity) {
           state.user.onboardingCompleted = true;
-          state = deepFreeze(state);
           needsMigrationPersist = true;
         }
 
@@ -375,7 +374,6 @@ export async function initializeState() {
           state.user.autoAdvanceAfterRest = state.user.autoAdvance;
           delete state.user.autoAdvance;
           // Also remove from localStorage to prevent stale data
-          state = deepFreeze(state);
           needsMigrationPersist = true;
         }
 

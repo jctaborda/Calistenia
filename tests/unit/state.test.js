@@ -103,6 +103,39 @@ describe('State Management Service', () => {
       expect(state.user).toBeDefined();
       expect(state.user.name).toBe('User');
     });
+
+    it('should migrate legacy state with autoAdvance and non-array history without discarding it', async () => {
+      // Regression test: migrations used to deepFreeze(state) mid-way, so the
+      // later mutations (autoAdvanceAfterRest, history reset) threw in strict
+      // mode and the catch block silently reset state to defaults.
+      const legacyState = {
+        user: {
+          name: 'LegacyUser',
+          onboardingCompleted: false,
+          autoAdvance: true,
+        },
+        history: 'corrupted-not-an-array',
+        activeWorkout: { routine: { name: 'Legacy Workout', exercises: [] } },
+      };
+      localStorage.setItem('state', JSON.stringify(legacyState));
+
+      await initializeState();
+
+      const state = getState();
+      // Loaded state must be preserved, not reset to defaults
+      expect(state.user.name).toBe('LegacyUser');
+      // Onboarding migration applied
+      expect(state.user.onboardingCompleted).toBe(true);
+      // autoAdvance migration applied
+      expect(state.user.autoAdvanceAfterRest).toBe(true);
+      expect(state.user.autoAdvance).toBeUndefined();
+      // Non-array history sanitized to empty array
+      expect(Array.isArray(state.history)).toBe(true);
+      expect(state.history).toHaveLength(0);
+      // Final state is frozen
+      expect(Object.isFrozen(state)).toBe(true);
+      expect(Object.isFrozen(state.user)).toBe(true);
+    });
   });
 
   describe('getState', () => {

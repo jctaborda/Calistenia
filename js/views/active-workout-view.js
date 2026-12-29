@@ -22,6 +22,7 @@ import { logger } from '../utils/logger.js';
 // Import extracted components
 import {
   startAITracking as startAITrackingComponent,
+  stopAITracking,
   cleanupAI as cleanupAIComponent,
   updateAIButton as updateAIButtonComponent,
   isAIEnabled,

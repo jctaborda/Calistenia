@@ -241,8 +241,9 @@ export async function initExerciseForm(editId, setStateFn) {
       const prereqIds = Array.isArray(exercise.prerequisites) ? exercise.prerequisites : [];
       const prereqSelect = document.getElementById('prerequisites');
       if (prereqSelect) {
+        // Compare as strings: custom exercises have string IDs (parseInt would yield NaN)
         Array.from(prereqSelect.options).forEach((opt) => {
-          opt.selected = prereqIds.includes(parseInt(opt.value));
+          opt.selected = prereqIds.some((id) => String(id) === String(opt.value));
         });
       }
 
@@ -251,7 +252,7 @@ export async function initExerciseForm(editId, setStateFn) {
       const progSelect = document.getElementById('progressions');
       if (progSelect) {
         Array.from(progSelect.options).forEach((opt) => {
-          opt.selected = progIds.includes(parseInt(opt.value));
+          opt.selected = progIds.some((id) => String(id) === String(opt.value));
         });
       }
 
@@ -397,13 +398,17 @@ export async function initExerciseForm(editId, setStateFn) {
         : [];
 
     const prereqSelect = document.getElementById('prerequisites');
-    data.prerequisites = prereqSelect
-      ? Array.from(prereqSelect.selectedOptions).map((opt) => parseInt(opt.value))
+    // Keep raw string values (no parseInt): custom exercises have string IDs.
+    // Filter out the empty placeholder option.
+    const prereqValues = prereqSelect
+      ? Array.from(prereqSelect.selectedOptions).map((opt) => opt.value)
       : [];
+    data.prerequisites = prereqValues.filter((value) => value !== '');
     const progSelect = document.getElementById('progressions');
-    data.progressions = progSelect
-      ? Array.from(progSelect.selectedOptions).map((opt) => parseInt(opt.value))
+    const progValues = progSelect
+      ? Array.from(progSelect.selectedOptions).map((opt) => opt.value)
       : [];
+    data.progressions = progValues.filter((value) => value !== '');
 
     data.formCues = getDynamicListValues('formCuesContainer');
     data.commonMistakes = getDynamicListValues('commonMistakesContainer');

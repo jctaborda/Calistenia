@@ -71,7 +71,7 @@ export async function renderModuleAdminView(editId = null) {
     selectedExerciseIds.length > 0
       ? selectedExerciseIds
         .map((exId) => {
-          const exercise = exercises.find((e) => e.id === exId);
+          const exercise = exercises.find((e) => String(e.id) === String(exId));
           return `
           <div class="card margin-bottom-1 selected-exercise-item" data-ex-id="${exId}" draggable="true">
             <div class="flex-between">
@@ -192,7 +192,7 @@ export async function renderModuleAdminView(editId = null) {
           <div id="available-exercises-list" class="scrollable-mt">
             ${exercises
     .map((exercise) => {
-      const isSelected = selectedExerciseIds.includes(exercise.id);
+      const isSelected = selectedExerciseIds.some((id) => String(id) === String(exercise.id));
       const itemClass = isSelected
         ? 'card margin-bottom-1 exercise-item selected hidden'
         : 'card margin-bottom-1 exercise-item';
@@ -337,7 +337,8 @@ export async function renderModuleAdminView(editId = null) {
   // Change handler (checkboxes)
   const handleModuleAdminChange = (e) => {
     if (e.target.matches('input[type="checkbox"][data-ex-id]')) {
-      const exId = parseInt(e.target.dataset.exId);
+      // Keep the raw dataset string (no parseInt) to support string UUID IDs
+      const exId = e.target.dataset.exId;
       toggleExerciseSelection(exId, e.target.checked);
     }
   };
@@ -346,7 +347,7 @@ export async function renderModuleAdminView(editId = null) {
   const handleModuleAdminClick = (e) => {
     // Remove exercise button
     if (e.target.matches('.remove-exercise-btn')) {
-      const exId = parseInt(e.target.dataset.exId);
+      const exId = e.target.dataset.exId;
       toggleExerciseSelection(exId, false);
     }
 
@@ -398,7 +399,8 @@ export async function renderModuleAdminView(editId = null) {
     const item = e.target.closest('.selected-exercise-item');
     if (!item) return;
     draggedItem = item;
-    draggedIndex = parseInt(item.dataset.exId);
+    // Keep the raw dataset string (no parseInt) to support string UUID IDs
+    draggedIndex = item.dataset.exId;
     item.style.opacity = '0.4';
     e.dataTransfer.effectAllowed = 'move';
   };
@@ -435,11 +437,11 @@ export async function renderModuleAdminView(editId = null) {
     const targetItem = e.target.closest('.selected-exercise-item');
     if (!targetItem || !draggedItem) return;
 
-    const targetIndex = parseInt(targetItem.dataset.exId);
+    const targetExId = targetItem.dataset.exId;
 
-    // Reorder selectedExerciseIds
-    const fromIdx = selectedExerciseIds.indexOf(draggedIndex);
-    const toIdx = selectedExerciseIds.indexOf(targetIndex);
+    // Reorder selectedExerciseIds (compare as strings: numeric IDs vs string UUIDs)
+    const fromIdx = selectedExerciseIds.findIndex((id) => String(id) === String(draggedIndex));
+    const toIdx = selectedExerciseIds.findIndex((id) => String(id) === String(targetExId));
 
     if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
       const [moved] = selectedExerciseIds.splice(fromIdx, 1);
@@ -492,12 +494,15 @@ export async function renderModuleAdminView(editId = null) {
   // ==================== HELPER FUNCTIONS ====================
 
   function toggleExerciseSelection(exId, isSelected) {
+    // Compare as strings: reference exercises have numeric IDs, user-added
+    // exercises have string UUID IDs.
+    const normalizedId = String(exId);
     if (isSelected) {
-      if (!selectedExerciseIds.includes(exId)) {
+      if (!selectedExerciseIds.some((id) => String(id) === normalizedId)) {
         selectedExerciseIds.push(exId);
       }
     } else {
-      selectedExerciseIds = selectedExerciseIds.filter((id) => id !== exId);
+      selectedExerciseIds = selectedExerciseIds.filter((id) => String(id) !== normalizedId);
     }
 
     // Update UI
@@ -549,7 +554,7 @@ export async function renderModuleAdminView(editId = null) {
     // Update list content
     selectedList.innerHTML = selectedExerciseIds
       .map((exId) => {
-        const exercise = exercises.find((e) => e.id === exId);
+        const exercise = exercises.find((e) => String(e.id) === String(exId));
         return `
         <div class="card margin-bottom-1 selected-exercise-item" data-ex-id="${exId}" draggable="true">
           <div class="flex-between">
@@ -572,8 +577,8 @@ export async function renderModuleAdminView(editId = null) {
     // Update available exercises visibility
     const availableItems = main.querySelectorAll('.exercise-item');
     availableItems.forEach((item) => {
-      const exId = parseInt(item.dataset.exId);
-      if (selectedExerciseIds.includes(exId)) {
+      const exId = item.dataset.exId;
+      if (selectedExerciseIds.some((id) => String(id) === String(exId))) {
         item.classList.add('hidden');
       } else {
         item.classList.remove('hidden');

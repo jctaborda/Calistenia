@@ -11,6 +11,7 @@ import {
 } from './data-cache.js';
 import { deleteRoutine as dbDeleteRoutine } from './database.js';
 import { handleError } from './error-handler.js';
+import { logger } from '../utils/logger.js';
 
 export async function fetchExercises() {
   try {
