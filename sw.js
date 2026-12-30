@@ -36,6 +36,7 @@ const APP_SHELL = [
   // Core JS entry
   '/js/main.js',
   '/js/theme-bootstrap.js',
+  '/js/boot-reveal.js',
   // Core JS modules
   '/js/constants.js',
   '/js/i18n.js',
@@ -321,7 +322,7 @@ self.addEventListener('fetch', (event) => {
         };
 
         const cacheFirst = async (req, options) => {
-          const cached = await cache.match(req, options);
+          const cached = await cache.match(req, { ...options, ignoreSearch: true });
           if (cached) return cached;
           const network = await fetch(req);
           if (network.ok) {

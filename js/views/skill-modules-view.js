@@ -9,32 +9,6 @@ import { isModuleCompleted } from '../utils/helpers.js';
 export async function renderSkillModulesView() {
   const main = document.getElementById('app');
 
-  // Remove any existing event listeners to prevent duplicates (memory leak fix)
-  if (main.dataset.skillModulesViewListener === 'true') {
-    // Remove delegated click handler
-    main.removeEventListener('click', main._handleSkillModulesClick);
-
-    // Remove keyboard handler from document
-    if (main._handleSkillModulesKeydown) {
-      document.removeEventListener('keydown', main._handleSkillModulesKeydown);
-    }
-
-    // Clean up individual button listeners (stored as dataset)
-    const createModuleBtn = main.querySelector('#create-module-btn');
-    if (createModuleBtn && createModuleBtn._inlineClickListener) {
-      createModuleBtn.removeEventListener('click', createModuleBtn._inlineClickListener);
-    }
-
-    const skillsTreeBtn = main.querySelector('#skills-tree-btn');
-    if (skillsTreeBtn && skillsTreeBtn._inlineClickListener) {
-      skillsTreeBtn.removeEventListener('click', skillsTreeBtn._inlineClickListener);
-    }
-
-    delete main.dataset.skillModulesViewListener;
-    delete main._handleSkillModulesClick;
-    delete main._handleSkillModulesKeydown;
-  }
-
   // Load skill modules from service (IndexedDB or data/skill-modules.json)
   let modulesData;
   try {
@@ -131,7 +105,7 @@ export async function renderSkillModulesView() {
     }
   };
 
-  // Add delegated click handler
+  // Cleanup function stored on main for router to invoke
   const cleanupSkillModulesView = () => {
     main.removeEventListener('click', main._handleSkillModulesClick);
     if (main._handleSkillModulesKeydown) {

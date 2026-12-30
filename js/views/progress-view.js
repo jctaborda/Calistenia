@@ -302,19 +302,19 @@ export async function renderProgressView() {
       <!-- Statistics Overview -->
       <div class="stats-grid" >
         <div class="stat-card stat-card--overview">
-          <div class="stat-value" class="stat-value-success">${streakData.totalWorkouts}</div>
+          <div class="stat-value stat-value-success">${streakData.totalWorkouts}</div>
           <div class="stat-label">${t('progress.total_workouts')}</div>
         </div>
         <div class="stat-card stat-card--overview">
-          <div class="stat-value" class="stat-value-warning">${streakData.currentStreak}</div>
+          <div class="stat-value stat-value-warning">${streakData.currentStreak}</div>
           <div class="stat-label">${t('progress.current_streak')}</div>
         </div>
         <div class="stat-card stat-card--overview">
-          <div class="stat-value" class="stat-value-info">${scheduleStats.upcoming}</div>
+          <div class="stat-value stat-value-info">${scheduleStats.upcoming}</div>
           <div class="stat-label">${t('progress.upcoming')}</div>
         </div>
         <div class="stat-card stat-card--overview">
-          <div class="stat-value" class="stat-value-purple">${scheduleStats.completionRate}%</div>
+          <div class="stat-value stat-value-purple">${scheduleStats.completionRate}%</div>
           <div class="stat-label">${t('progress.completion_rate')}</div>
         </div>
       </div>
@@ -433,19 +433,19 @@ export async function renderProgressView() {
             <h3>${t('progress.duration_stats')}</h3>
             <div class="stats-mini-grid">
               <div class="text-center">
-                <div class="stat-value" class="stat-value-info">${durationTrends.avgDuration ? formatDuration(durationTrends.avgDuration) : '0'}</div>
+                <div class="stat-value stat-value-info">${durationTrends.avgDuration ? formatDuration(durationTrends.avgDuration) : '0'}</div>
                 <div class="stat-label">${t('progress.avg_duration')}</div>
               </div>
               <div class="text-center">
-                <div class="stat-value" class="stat-value-success">${durationTrends.maxDuration ? formatDuration(durationTrends.maxDuration) : '0'}</div>
+                <div class="stat-value stat-value-success">${durationTrends.maxDuration ? formatDuration(durationTrends.maxDuration) : '0'}</div>
                 <div class="stat-label">${t('progress.max_duration')}</div>
               </div>
               <div class="text-center">
-                <div class="stat-value" class="stat-value-warning">${durationTrends.minDuration ? formatDuration(durationTrends.minDuration) : '0'}</div>
+                <div class="stat-value stat-value-warning">${durationTrends.minDuration ? formatDuration(durationTrends.minDuration) : '0'}</div>
                 <div class="stat-label">${t('progress.min_duration')}</div>
               </div>
               <div class="text-center">
-                <div class="stat-value" class="stat-value-purple">${durationTrends.workoutsCount || 0}</div>
+                <div class="stat-value stat-value-purple">${durationTrends.workoutsCount || 0}</div>
                 <div class="stat-label">${t('progress.total_workouts')}</div>
               </div>
             </div>

@@ -96,8 +96,7 @@ export function renderWorkoutSummaryView() {
     // Save the rating to user state (for achievement checking)
     const state = getState();
     const user = state.user || {};
-    user.lastDifficultyRating = rating;
-    updateState({ user });
+    updateState({ user: { ...user, lastDifficultyRating: rating } });
 
     // Hide buttons after selection
     difficultyButtons.forEach((b) => (b.disabled = true));

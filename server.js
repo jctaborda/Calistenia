@@ -10,6 +10,26 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = 3000;
 
+// Security headers middleware (M-25 fix) - MUST be before express.static
+app.use((req, res, next) => {
+  // Prevent clickjacking - X-Frame-Options for legacy browsers
+  res.setHeader('X-Frame-Options', 'DENY');
+  
+  // Control referrer information leakage
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  
+  // Isolate browsing context (required for SharedArrayBuffer if used later)
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  
+  // Restrict browser features not needed by the app
+  // H-2 FIX: Changed camera=() to camera=(self) to allow AI form tracking
+  res.setHeader('Permissions-Policy', 
+    'accelerometer=(), camera=(self), geolocation=(), microphone=()'
+  );
+  
+  next();
+});
+
 // Self-signed certs for development (generate with openssl if needed)
 const options = {
   key: fs.readFileSync(path.join(__dirname, 'localhost+2-key.pem')),
@@ -172,25 +192,6 @@ app.use(express.static(__dirname, {
     }
   }
 }));
-
-// Security headers middleware (M-25 fix)
-app.use((req, res, next) => {
-  // Prevent clickjacking - X-Frame-Options for legacy browsers
-  res.setHeader('X-Frame-Options', 'DENY');
-  
-  // Control referrer information leakage
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  
-  // Isolate browsing context (required for SharedArrayBuffer if used later)
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  
-  // Restrict browser features not needed by the app
-  res.setHeader('Permissions-Policy', 
-    'accelerometer=(), camera=(), geolocation=(), microphone=()'
-  );
-  
-  next();
-});
 
 https.createServer(options, app).listen(PORT, '0.0.0.0', () => {
   console.log(`HTTPS server running at https://0.0.0.0:${PORT}`);

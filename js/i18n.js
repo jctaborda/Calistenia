@@ -639,6 +639,8 @@ const translations = {
     'exercise_details.no_data': 'No data',
     'exercise_details.prereq_none': 'None - this is a starting exercise',
     'exercise_details.favorite': 'Favorite',
+    'exercise_details.muscular_system_front': 'Muscular System Front',
+    'exercise_details.muscular_system_back': 'Muscular System Back',
 
     // Workout Completion
     'completion.unknown_exercise': 'Unknown Exercise',
@@ -1131,6 +1133,7 @@ const translations = {
     // Profile - Delete confirmations
     'profile.delete_metric_confirm': 'Delete this metric?',
     'profile.delete_workout_confirm': 'Delete this workout from history?',
+    'profile.delete_workout_failed': 'Failed to delete workout',
 
     // Module Admin - Delete confirmations
     'module_admin.delete_success': 'Module deleted successfully!',
@@ -1140,6 +1143,7 @@ const translations = {
     'summary.no_workout_to_share': 'No workout to share.',
     'summary.copy_success': 'Workout summary copied to clipboard!',
     'summary.copy_fallback': 'Copy the workout summary below:',
+    'summary.share_success': 'Workout shared successfully',
 
     // Skill Modules - Load error
     'skill_modules.load_failed': 'Failed to load skill modules. Using default modules.',
@@ -1767,6 +1771,8 @@ const translations = {
     'exercise_details.progression_none': 'Ninguno - ¡has dominado este ejercicio!',
     'exercise_details.image': 'imagen',
     'exercise_details.favorite': 'Favorito',
+    'exercise_details.muscular_system_front': 'Sistema Muscular Frontal',
+    'exercise_details.muscular_system_back': 'Sistema Muscular Posterior',
 
     // Workout Completion
     'completion.unknown_exercise': 'Ejercicio Desconocido',
@@ -2322,6 +2328,7 @@ const translations = {
     // Profile - Delete confirmations
     'profile.delete_metric_confirm': '¿Eliminar esta métrica?',
     'profile.delete_workout_confirm': '¿Eliminar este entrenamiento del historial?',
+    'profile.delete_workout_failed': 'Error al eliminar el entrenamiento',
 
     // Module Admin - Delete confirmations
     'module_admin.delete_confirm': '¿Estás seguro de que quieres eliminar este módulo?',
@@ -2332,6 +2339,7 @@ const translations = {
     'summary.no_workout_to_share': 'No hay entrenamiento para compartir.',
     'summary.copy_success': '¡Resumen del entrenamiento copiado al portapapeles!',
     'summary.copy_fallback': 'Copia el resumen del entrenamiento a continuación:',
+    'summary.share_success': 'Entrenamiento compartido exitosamente',
 
     // Skill Modules - Load error
     'skill_modules.load_failed':

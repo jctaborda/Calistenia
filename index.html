@@ -48,22 +48,6 @@
       <p>This application requires JavaScript to run. Please enable it in your browser settings.</p>
     </noscript>
     <script type="module" src="./js/main.js"></script>
-    <script>
-      // Reveal the app once main.js signals readiness (M-17). The long
-      // fallback only prevents an indefinitely hidden app if boot fails.
-      window.addEventListener('appReady', function () {
-        document.body.classList.remove('loading');
-      });
-      window.addEventListener('load', function () {
-        if (window.appReady) {
-          document.body.classList.remove('loading');
-        }
-      });
-      setTimeout(function () {
-        if (document.body.classList.contains('loading')) {
-          document.body.classList.remove('loading');
-        }
-      }, 15000);
-    </script>
+    <script src="./js/boot-reveal.js"></script>
   </body>
 </html>
