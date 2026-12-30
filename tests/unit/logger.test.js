@@ -31,17 +31,18 @@ describe('Logger Utility', () => {
     // In test environment, hostname is typically 'localhost' so debug is enabled
     // This test verifies the logger works correctly regardless of environment
 
-    const originalLog = console.log;
-    const logSpy = vi.fn();
-    console.log = logSpy;
+    // Logger.log uses console.info, so spy on that
+    const originalInfo = console.info;
+    const infoSpy = vi.fn();
+    console.info = infoSpy;
 
     logger.log('test message');
 
     // Restore
-    console.log = originalLog;
+    console.info = originalInfo;
 
     // Logger should have been called (either because we're on localhost
     // or because debug override is set)
-    expect(logSpy).toHaveBeenCalled();
+    expect(infoSpy).toHaveBeenCalled();
   });
 });

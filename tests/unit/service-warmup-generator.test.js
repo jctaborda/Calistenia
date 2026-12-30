@@ -149,11 +149,12 @@ describe('WarmUpGeneratorService', () => {
 
   describe('getMuscleSpecificWarmUp', () => {
     it('should return null for invalid muscle ID', () => {
-      const result = service.getMuscleSpecificWarmUp(999, []);
+      const result = service.getMuscleSpecificWarmUp(999, [], []);
       expect(result).toBeNull();
     });
 
     it('should return warm-up exercise for valid muscle with beginner exercises', () => {
+      const muscles = [{ id: 1, name: 'Chest' }];
       const exercises = [
         {
           id: 1,
@@ -164,7 +165,7 @@ describe('WarmUpGeneratorService', () => {
         },
       ];
 
-      const result = service.getMuscleSpecificWarmUp(1, exercises);
+      const result = service.getMuscleSpecificWarmUp(1, exercises, muscles);
 
       expect(result).not.toBeNull();
       expect(result.exerciseId).toBeDefined();
@@ -174,6 +175,7 @@ describe('WarmUpGeneratorService', () => {
     });
 
     it('should return null when no beginner exercises for muscle', () => {
+      const muscles = [{ id: 1, name: 'Chest' }];
       const exercises = [
         {
           id: 1,
@@ -184,12 +186,16 @@ describe('WarmUpGeneratorService', () => {
         },
       ];
 
-      const result = service.getMuscleSpecificWarmUp(1, exercises);
+      const result = service.getMuscleSpecificWarmUp(1, exercises, muscles);
 
       expect(result).toBeNull();
     });
 
     it('should handle exercises with secondary muscles', () => {
+      const muscles = [
+        { id: 1, name: 'Chest' },
+        { id: 2, name: 'Back' },
+      ];
       const exercises = [
         {
           id: 1,
@@ -201,8 +207,8 @@ describe('WarmUpGeneratorService', () => {
       ];
 
       // Should work for both primary and secondary muscles
-      const result1 = service.getMuscleSpecificWarmUp(1, exercises);
-      const result2 = service.getMuscleSpecificWarmUp(2, exercises);
+      const result1 = service.getMuscleSpecificWarmUp(1, exercises, muscles);
+      const result2 = service.getMuscleSpecificWarmUp(2, exercises, muscles);
 
       expect(result1).not.toBeNull();
       expect(result2).not.toBeNull();
@@ -265,7 +271,8 @@ describe('WarmUpGeneratorService', () => {
 
   describe('getMuscleById', () => {
     it('should return muscle data for valid ID', () => {
-      const result = service.getMuscleById(1);
+      const muscles = [{ id: 1, name: 'Chest' }];
+      const result = service.getMuscleById(1, muscles);
 
       expect(result).not.toBeNull();
       expect(result.id).toBe(1);
@@ -273,7 +280,7 @@ describe('WarmUpGeneratorService', () => {
     });
 
     it('should return unknown muscle for invalid ID', () => {
-      const result = service.getMuscleById(999);
+      const result = service.getMuscleById(999, []);
 
       expect(result).not.toBeNull();
       expect(result.id).toBe(999);
@@ -281,24 +288,24 @@ describe('WarmUpGeneratorService', () => {
     });
 
     it('should return all known muscle names', () => {
-      const expectedMuscles = {
-        1: 'Chest',
-        2: 'Back',
-        3: 'Shoulders',
-        4: 'Biceps',
-        5: 'Triceps',
-        6: 'Quadriceps',
-        7: 'Hamstrings',
-        8: 'Glutes',
-        9: 'Calves',
-        10: 'Abs',
-        11: 'Obliques',
-        12: 'Forearms',
-      };
+      const muscles = [
+        { id: 1, name: 'Chest' },
+        { id: 2, name: 'Back' },
+        { id: 3, name: 'Shoulders' },
+        { id: 4, name: 'Biceps' },
+        { id: 5, name: 'Triceps' },
+        { id: 6, name: 'Quadriceps' },
+        { id: 7, name: 'Hamstrings' },
+        { id: 8, name: 'Glutes' },
+        { id: 9, name: 'Calves' },
+        { id: 10, name: 'Abs' },
+        { id: 11, name: 'Obliques' },
+        { id: 12, name: 'Forearms' },
+      ];
 
-      for (const [id, name] of Object.entries(expectedMuscles)) {
-        const result = service.getMuscleById(parseInt(id));
-        expect(result.name).toBe(name);
+      for (const muscle of muscles) {
+        const result = service.getMuscleById(muscle.id, muscles);
+        expect(result.name).toBe(muscle.name);
       }
     });
   });

@@ -22,7 +22,8 @@ describe('Header View', () => {
     it('should include theme toggle button', () => {
       const html = renderHeader();
       expect(html).toContain('id="theme-toggle"');
-      expect(html).toContain('aria-label="Toggle dark mode"');
+      // Theme label is now i18n-based: "Dark mode: OFF" or "Dark mode: ON"
+      expect(html).toMatch(/aria-label="Dark mode: (ON|OFF)"/);
     });
 
     it('should include locale toggle button', () => {
@@ -78,7 +79,8 @@ describe('Header View', () => {
 
     it('should be accessible with proper ARIA labels', () => {
       const html = renderHeader();
-      expect(html).toContain('aria-label="Toggle dark mode"');
+      // Theme label is now i18n-based: "Dark mode: OFF" or "Dark mode: ON"
+      expect(html).toMatch(/aria-label="Dark mode: (ON|OFF)"/);
       expect(html).toContain('aria-label="Toggle language"');
     });
 
@@ -106,7 +108,8 @@ describe('Header View', () => {
 
     it('should have buttons with proper labels', () => {
       const html = renderHeader();
-      expect(html).toContain('aria-label="Toggle dark mode"');
+      // Theme label is now i18n-based: "Dark mode: OFF" or "Dark mode: ON"
+      expect(html).toMatch(/aria-label="Dark mode: (ON|OFF)"/);
       expect(html).toContain('aria-label="Toggle language"');
     });
   });

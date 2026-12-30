@@ -2,6 +2,7 @@
 // Eliminates duplication between workout-completion-view and workout-summary-view
 
 import { calculateVolumeMetrics } from './volume-calculator.js';
+import { PUSH_UP_EXERCISE_IDS } from '../constants.js';
 
 /**
  * Calculate workout statistics from setHistory
@@ -160,9 +161,8 @@ export function calculateTotalPushUps(history) {
         // Heuristic 2: Skill category contains "push-up"
         const skillMatch = exerciseSkill.includes('push-up');
 
-        // Heuristic 3: Exercise ID in push-up set (matching achievements.js)
-        const pushUpIds = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 26, 37]);
-        const idMatch = set.exercise?.id && pushUpIds.has(parseInt(set.exercise.id));
+        // Heuristic 3: Exercise ID in push-up set (using shared constant from constants.js)
+        const idMatch = set.exercise?.id && PUSH_UP_EXERCISE_IDS.has(parseInt(set.exercise.id));
 
         if (nameMatch || skillMatch || idMatch) {
           const reps = parseInt(set.reps) || 0;

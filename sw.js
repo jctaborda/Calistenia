@@ -35,6 +35,7 @@ const APP_SHELL = [
   '/manifest.json',
   // Core JS entry
   '/js/main.js',
+  '/js/theme-bootstrap.js',
   // Core JS modules
   '/js/constants.js',
   '/js/i18n.js',

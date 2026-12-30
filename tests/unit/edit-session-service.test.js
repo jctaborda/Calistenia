@@ -8,6 +8,10 @@ describe('EditSessionService', () => {
     editSessionService.cleanup();
     // Mock window.confirm to always return true in tests
     window.confirm = vi.fn(() => true);
+    // Mock showConfirmation to always return true (service uses this for dirty state warnings)
+    vi.mock('../../js/services/confirmation-modal.js', () => ({
+      showConfirmation: vi.fn(() => Promise.resolve(true)),
+    }));
   });
 
   afterEach(() => {
@@ -26,9 +30,9 @@ describe('EditSessionService', () => {
   });
 
   describe('startSession', () => {
-    it('should start a new session', () => {
+    it('should start a new session', async () => {
       const data = { id: '1', name: 'Test Routine' };
-      const result = editSessionService.startSession('routine', data);
+      const result = await editSessionService.startSession('routine', data);
 
       expect(result).toBe(true);
       expect(editSessionService.hasActiveSession()).toBe(true);
@@ -37,9 +41,9 @@ describe('EditSessionService', () => {
       expect(editSessionService.hasUnsavedChanges()).toBe(false);
     });
 
-    it('should create independent copies of data', () => {
+    it('should create independent copies of data', async () => {
       const data = { id: '1', name: 'Test Routine', exercises: [1, 2, 3] };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       const draft = editSessionService.getDraft();
       const original = editSessionService.getOriginal();
@@ -49,9 +53,9 @@ describe('EditSessionService', () => {
       expect(draft.exercises).not.toBe(original.exercises);
     });
 
-    it('should set session info correctly', () => {
+    it('should set session info correctly', async () => {
       const data = { id: '123', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       const session = editSessionService.getSession();
       expect(session.type).toBe('routine');
@@ -61,9 +65,9 @@ describe('EditSessionService', () => {
   });
 
   describe('updateDraft', () => {
-    it('should update draft data', () => {
+    it('should update draft data', async () => {
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       editSessionService.updateDraft({ name: 'Updated Routine' });
 
@@ -72,9 +76,9 @@ describe('EditSessionService', () => {
       expect(draft.id).toBe('1');
     });
 
-    it('should mark draft as dirty when changed', () => {
+    it('should mark draft as dirty when changed', async () => {
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       expect(editSessionService.hasUnsavedChanges()).toBe(false);
 
@@ -83,18 +87,18 @@ describe('EditSessionService', () => {
       expect(editSessionService.hasUnsavedChanges()).toBe(true);
     });
 
-    it('should not mark draft as dirty if unchanged', () => {
+    it('should not mark draft as dirty if unchanged', async () => {
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       editSessionService.updateDraft({ name: 'Test Routine' });
 
       expect(editSessionService.hasUnsavedChanges()).toBe(false);
     });
 
-    it('should merge updates with existing draft', () => {
+    it('should merge updates with existing draft', async () => {
       const data = { id: '1', name: 'Test Routine', difficulty: 1 };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       editSessionService.updateDraft({ name: 'Updated' });
       editSessionService.updateDraft({ difficulty: 2 });
@@ -162,11 +166,11 @@ describe('EditSessionService', () => {
   });
 
   describe('cancelSession', () => {
-    it('should cancel session and clear data', () => {
+    it('should cancel session and clear data', async () => {
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
-      const result = editSessionService.cancelSession();
+      const result = await editSessionService.cancelSession();
 
       expect(result).toBe(true);
       expect(editSessionService.hasActiveSession()).toBe(false);
@@ -175,20 +179,20 @@ describe('EditSessionService', () => {
       expect(editSessionService.hasUnsavedChanges()).toBe(false);
     });
 
-    it('should return true if no active session', () => {
-      const result = editSessionService.cancelSession();
+    it('should return true if no active session', async () => {
+      const result = await editSessionService.cancelSession();
       expect(result).toBe(true);
     });
 
-    it('should discard changes when cancelled', () => {
+    it('should discard changes when cancelled', async () => {
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       editSessionService.updateDraft({ name: 'Updated Routine' });
-      editSessionService.cancelSession();
+      await editSessionService.cancelSession();
 
       // Start new session with original data
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       const draft = editSessionService.getDraft();
       expect(draft.name).toBe('Test Routine'); // Original name, not updated
@@ -196,12 +200,12 @@ describe('EditSessionService', () => {
   });
 
   describe('Event Listeners', () => {
-    it('should notify listeners when session starts', () => {
+    it('should notify listeners when session starts', async () => {
       const listener = vi.fn();
       editSessionService.addListener(listener);
 
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       expect(listener).toHaveBeenCalledTimes(1);
       expect(listener).toHaveBeenCalledWith(
@@ -214,10 +218,10 @@ describe('EditSessionService', () => {
       );
     });
 
-    it('should notify listeners when draft is updated', () => {
+    it('should notify listeners when draft is updated', async () => {
       const listener = vi.fn();
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       editSessionService.addListener(listener);
       editSessionService.updateDraft({ name: 'Updated' });
@@ -230,18 +234,18 @@ describe('EditSessionService', () => {
       );
     });
 
-    it('should allow removing listeners', () => {
+    it('should allow removing listeners', async () => {
       const listener = vi.fn();
       editSessionService.addListener(listener);
       editSessionService.removeListener(listener);
 
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       expect(listener).not.toHaveBeenCalled();
     });
 
-    it('should notify multiple listeners', () => {
+    it('should notify multiple listeners', async () => {
       const listener1 = vi.fn();
       const listener2 = vi.fn();
 
@@ -249,13 +253,13 @@ describe('EditSessionService', () => {
       editSessionService.addListener(listener2);
 
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       expect(listener1).toHaveBeenCalledTimes(1);
       expect(listener2).toHaveBeenCalledTimes(1);
     });
 
-    it('should handle listener errors gracefully', () => {
+    it('should handle listener errors gracefully', async () => {
       const errorListener = vi.fn(() => {
         throw new Error('Listener error');
       });
@@ -267,9 +271,7 @@ describe('EditSessionService', () => {
       const data = { id: '1', name: 'Test Routine' };
 
       // Should not throw
-      expect(() => {
-        editSessionService.startSession('routine', data);
-      }).not.toThrow();
+      await expect(editSessionService.startSession('routine', data)).resolves.toBe(true);
 
       // Normal listener should still be called
       expect(normalListener).toHaveBeenCalledTimes(1);
@@ -277,9 +279,9 @@ describe('EditSessionService', () => {
   });
 
   describe('Cleanup', () => {
-    it('should clear all data on cleanup', () => {
+    it('should clear all data on cleanup', async () => {
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
       editSessionService.updateDraft({ name: 'Updated' });
 
       editSessionService.cleanup();
@@ -290,21 +292,21 @@ describe('EditSessionService', () => {
       expect(editSessionService.hasUnsavedChanges()).toBe(false);
     });
 
-    it('should clear all listeners on cleanup', () => {
+    it('should clear all listeners on cleanup', async () => {
       const listener = vi.fn();
       editSessionService.addListener(listener);
 
       editSessionService.cleanup();
 
       const data = { id: '1', name: 'Test Routine' };
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       expect(listener).not.toHaveBeenCalled();
     });
   });
 
   describe('Deep Clone and Equality', () => {
-    it('should deep clone nested objects', () => {
+    it('should deep clone nested objects', async () => {
       const data = {
         id: '1',
         name: 'Test Routine',
@@ -314,7 +316,7 @@ describe('EditSessionService', () => {
         ],
       };
 
-      editSessionService.startSession('routine', data);
+      await editSessionService.startSession('routine', data);
 
       const draft = editSessionService.getDraft();
       draft.exercises[0].name = 'Modified';
@@ -323,21 +325,21 @@ describe('EditSessionService', () => {
       expect(original.exercises[0].name).toBe('Exercise 1'); // Should not be modified
     });
 
-    it('should correctly detect deep equality', () => {
+    it('should correctly detect deep equality', async () => {
       const data1 = { id: '1', name: 'Test', nested: { value: 1 } };
       const data2 = { id: '1', name: 'Test', nested: { value: 1 } };
 
-      editSessionService.startSession('routine', data1);
+      await editSessionService.startSession('routine', data1);
       editSessionService.updateDraft(data2);
 
       expect(editSessionService.hasUnsavedChanges()).toBe(false);
     });
 
-    it('should correctly detect deep inequality', () => {
+    it('should correctly detect deep inequality', async () => {
       const data1 = { id: '1', name: 'Test', nested: { value: 1 } };
       const data2 = { id: '1', name: 'Test', nested: { value: 2 } };
 
-      editSessionService.startSession('routine', data1);
+      await editSessionService.startSession('routine', data1);
       editSessionService.updateDraft(data2);
 
       expect(editSessionService.hasUnsavedChanges()).toBe(true);

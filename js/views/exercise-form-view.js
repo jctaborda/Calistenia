@@ -41,13 +41,20 @@ export async function renderExerciseForm(editId) {
       ${getFormHTML(isEditing, actualEditId)}
     </div>`;
 
-  // Initialize the form service
-  (async () => {
-    setTimeout(async () => {
-      const { initExerciseForm } = await import('../services/exercise-form-service.js');
+  // Initialize the form service with render token to prevent race conditions
+  const renderToken = Symbol('exercise-form-render');
+  app._currentRenderToken = renderToken;
+
+  // Use direct await import instead of setTimeout hack
+  try {
+    const { initExerciseForm } = await import('../services/exercise-form-service.js');
+    // Check if render token is still valid (user hasn't navigated away)
+    if (app._currentRenderToken === renderToken) {
       await initExerciseForm(actualEditId, updateState);
-    }, 50);
-  })();
+    }
+  } catch (error) {
+    console.error('Failed to initialize exercise form:', error);
+  }
 }
 
 function getFormHTML(isEditing, editId) {

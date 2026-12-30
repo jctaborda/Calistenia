@@ -31,3 +31,11 @@ export const CLEANUP_INITIAL_DELAY_MS = 5000;
 
 // Achievement time windows
 export const ACHIEVEMENT_SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * IDs of push-up exercises in data/data.json (handstand/pike variations
+ * included). Locale-independent because exercise IDs are stable across
+ * language files, unlike names/skills.
+ * Shared constant used by both achievements.js and workout-stats.js.
+ */
+export const PUSH_UP_EXERCISE_IDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 26, 37]);

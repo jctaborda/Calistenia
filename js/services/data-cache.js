@@ -326,6 +326,10 @@ async function fetchServerVersion() {
   try {
     const filename = getDataVersionFilename();
     const response = await fetch(filename + '?t=' + Date.now());
+    if (!response.ok) {
+      logger.warn(`Version file not available: ${filename}`);
+      return null;
+    }
     const data = await response.json();
     return data.dataVersion || null;
   } catch (error) {

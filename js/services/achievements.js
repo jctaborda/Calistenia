@@ -1,4 +1,4 @@
-import { ACHIEVEMENT_SEVEN_DAYS_MS } from '../constants.js';
+import { ACHIEVEMENT_SEVEN_DAYS_MS, PUSH_UP_EXERCISE_IDS } from '../constants.js';
 
 import { t } from '../i18n.js';
 import { getState } from './state.js';
@@ -18,11 +18,6 @@ const ACHIEVEMENTS = {
   twenty_workouts: { id: 'twenty_workouts', emoji: '🦁' },
   fifty_workouts: { id: 'fifty_workouts', emoji: '👑' },
 };
-
-// IDs of push-up exercises in data/data.json (handstand/pike variations
-// included). Locale-independent because exercise IDs are stable across
-// language files, unlike names/skills.
-const PUSH_UP_EXERCISE_IDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25, 26, 37]);
 
 /**
  * Attach localized name/description to an achievement definition.

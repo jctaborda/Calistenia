@@ -4,13 +4,17 @@ import { initializeState, updateState, getState } from '../../js/services/state.
 
 // Mock database functions
 vi.mock('../../js/services/database.js', () => ({
-  loadWorkouts: vi.fn(() => Promise.resolve([])),
-  storeWorkouts: vi.fn(() => Promise.resolve({ success: true, count: 0 })),
   routinesLoad: vi.fn(() => Promise.resolve([])),
   storeRoutines: vi.fn(() => Promise.resolve({ success: true })),
   modulesLoad: vi.fn(() => Promise.resolve({ modules: [], es: {} })),
   storeModules: vi.fn(() => Promise.resolve({ success: true })),
-  getDatabaseSize: vi.fn(() => Promise.resolve({ stores: { workouts: { size: 0 } } })),
+  exercisesLoad: vi.fn(() => Promise.resolve([])),
+}));
+
+// Mock workouts-db separately since json-export.js imports from there directly
+vi.mock('../../js/services/database/workouts-db.js', () => ({
+  loadWorkouts: vi.fn(() => Promise.resolve([])),
+  storeWorkouts: vi.fn(() => Promise.resolve({ success: true, count: 0 })),
 }));
 
 describe('Workout Export Integration', () => {
@@ -21,7 +25,7 @@ describe('Workout Export Integration', () => {
   });
 
   it('should export workouts from IndexedDB', async () => {
-    const { loadWorkouts } = await import('../../js/services/database.js');
+    const { loadWorkouts } = await import('../../js/services/database/workouts-db.js');
 
     // Mock workouts in IndexedDB
     const mockWorkouts = [
@@ -65,7 +69,7 @@ describe('Workout Export Integration', () => {
   });
 
   it('should return correct workout count in metadata', async () => {
-    const { loadWorkouts } = await import('../../js/services/database.js');
+    const { loadWorkouts } = await import('../../js/services/database/workouts-db.js');
 
     const mockWorkouts = [
       { id: 'workout-1', date: '2024-01-01', routine: {} },
@@ -83,7 +87,7 @@ describe('Workout Export Integration', () => {
   });
 
   it('should handle empty workout list', async () => {
-    const { loadWorkouts } = await import('../../js/services/database.js');
+    const { loadWorkouts } = await import('../../js/services/database/workouts-db.js');
 
     loadWorkouts.mockResolvedValue([]);
 
@@ -95,7 +99,7 @@ describe('Workout Export Integration', () => {
   });
 
   it('should include workout with all required fields', async () => {
-    const { loadWorkouts } = await import('../../js/services/database.js');
+    const { loadWorkouts } = await import('../../js/services/database/workouts-db.js');
 
     const completeWorkout = {
       id: 'workout-complete-123',

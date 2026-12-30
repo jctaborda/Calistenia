@@ -108,23 +108,28 @@ export class NotificationService {
 
     // Only notify when rest time is complete (elapsed >= restTime)
     if (elapsed >= restTime) {
-      const notification = new Notification(t('notification.rest_complete'), {
-        body: t('notification.time_to_start', { name: exerciseName }),
-        icon: 'assets/icons/favicon-192x192.png',
-        badge: 'assets/icons/favicon-32x32.png',
-        // Static tag so a new rest-complete notification replaces the previous one
-        tag: 'rest-timer',
-        requireInteraction: false,
-        silent: false,
-      });
+      try {
+        const notification = new Notification(t('notification.rest_complete'), {
+          body: t('notification.time_to_start', { name: exerciseName }),
+          icon: 'assets/icons/favicon-192x192.png',
+          badge: 'assets/icons/favicon-32x32.png',
+          // Static tag so a new rest-complete notification replaces the previous one
+          tag: 'rest-timer',
+          requireInteraction: false,
+          silent: false,
+        });
 
-      notification.onclick = () => {
-        window.focus();
-        window.location.hash = '#active-workout';
-        notification.close();
-      };
+        notification.onclick = () => {
+          window.focus();
+          window.location.hash = '#active-workout';
+          notification.close();
+        };
 
-      this.restTimerNotification = notification;
+        this.restTimerNotification = notification;
+      } catch (error) {
+        // F8 FIX: Guard against Notification constructor throwing
+        logger.error('Failed to create rest timer notification:', error);
+      }
     }
   }
 
@@ -140,23 +145,29 @@ export class NotificationService {
     const normalizedDate = scheduledDate instanceof Date ? scheduledDate : new Date(scheduledDate);
     if (Number.isNaN(normalizedDate.getTime())) return false;
 
-    const notification = new window.Notification(t('notification.workout_time'), {
-      body: t('notification.time_for', { name: routineData.name }),
-      icon: 'assets/icons/favicon-192x192.png',
-      badge: 'assets/icons/favicon-32x32.png',
-      tag: `scheduled-workout-${normalizedDate.getTime()}`,
-      requireInteraction: false,
-      data: { type: 'scheduled-workout', routineId: routineData.id },
-    });
+    try {
+      const notification = new window.Notification(t('notification.workout_time'), {
+        body: t('notification.time_for', { name: routineData.name }),
+        icon: 'assets/icons/favicon-192x192.png',
+        badge: 'assets/icons/favicon-32x32.png',
+        tag: `scheduled-workout-${normalizedDate.getTime()}`,
+        requireInteraction: false,
+        data: { type: 'scheduled-workout', routineId: routineData.id },
+      });
 
-    notification.onclick = () => {
-      window.focus();
-      window.location.hash = `#routine-details/routine/${routineData.id}`;
-      notification.close();
-    };
+      notification.onclick = () => {
+        window.focus();
+        window.location.hash = `#routine-details/routine/${routineData.id}`;
+        notification.close();
+      };
 
-    this.scheduledWorkoutNotification = notification;
-    return true;
+      this.scheduledWorkoutNotification = notification;
+      return true;
+    } catch (error) {
+      // F8 FIX: Guard against Notification constructor throwing
+      logger.error('Failed to create scheduled workout notification:', error);
+      return false;
+    }
   }
 
   /**

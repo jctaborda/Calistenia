@@ -9,6 +9,7 @@ import {
   getCachedData,
 } from '../../js/services/data-cache.js';
 import * as database from '../../js/services/database.js';
+import { setLocale, getLocale } from '../../js/i18n.js';
 
 describe('Data Cache Optimizations', () => {
   beforeEach(() => {
@@ -93,8 +94,9 @@ describe('Data Cache Optimizations', () => {
     });
 
     it('should handle Spanish locale version file', async () => {
-      // Set locale to Spanish
+      // Set locale to Spanish - use the imported setLocale function
       localStorage.setItem('locale', 'es');
+      setLocale('es'); // This will update the cached locale
 
       global.fetch.mockResolvedValueOnce({
         ok: true,
@@ -290,12 +292,14 @@ describe('Data Cache Optimizations', () => {
   });
 
   describe('Locale Switching', () => {
-    it('should use correct data file for each locale', () => {
-      localStorage.setItem('locale', 'en');
+    it('should use correct data file for each locale', async () => {
+      // Set to English
+      setLocale('en');
       expect(getDataFilename()).toContain('data.json');
       expect(getDataFilename()).not.toContain('data-es.json');
 
-      localStorage.setItem('locale', 'es');
+      // Set to Spanish
+      setLocale('es');
       expect(getDataFilename()).toContain('data-es.json');
     });
   });
