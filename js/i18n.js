@@ -39,13 +39,16 @@ const translations = {
     'home.quick_actions.title': 'Quick Actions',
     'home.quick_actions.start_routine.title': 'Start Routine',
     'home.quick_actions.start_routine.desc': 'Choose from pre-made routines',
+    'home.quick_actions.start_routine.aria': 'Start routine',
     'home.quick_actions.create_routine.title': 'Create Routine',
     'home.quick_actions.create_routine.desc': 'Build your custom workout',
     'home.quick_actions.create_routine.aria': 'Create new routine',
     'home.quick_actions.skill_tree.title': 'Skill Tree',
     'home.quick_actions.skill_tree.desc': 'Track your skill progression',
+    'home.quick_actions.skill_tree.aria': 'View skill tree',
     'home.quick_actions.browse_exercises.title': 'Browse Exercises',
     'home.quick_actions.browse_exercises.desc': 'Discover new movements',
+    'home.quick_actions.browse_exercises.aria': 'Browse exercises',
     'home.featured.title': 'Featured Routines',
     'home.featured.start': 'Start Now',
     'home.featured.desc': 'A comprehensive workout routine designed for all fitness levels.',
@@ -231,6 +234,9 @@ const translations = {
     'progress.exercise_prs': 'Exercise PRs',
     'progress.weight_progress': 'Weight Progress',
     'progress.weight_progress_exercises': 'Weight Progression by Exercise',
+    'progress.weight_progress.description':
+      'Track your weight progression across exercises. Shows volume (reps × weight) over time for exercises where you\'ve used weight.',
+    'progress.weight_progress.empty': 'No weight data yet. Start adding weight to your exercises to track progression!',
     'progress.muscle_balance': 'Muscle Balance',
     'progress.duration_trends': 'Duration Trends',
     'progress.schedules': 'Schedules',
@@ -1101,12 +1107,16 @@ const translations = {
     'summary.sharing.rest_line': 'Rest: {{duration}}',
     'summary.sharing.weight_line': 'Weight: {{weight}}',
     'summary.sharing.reps': 'reps',
+    'summary.sharing.encouragement': 'Great job! Keep pushing your limits! 💯',
     'summary.sharing.set': 'Set',
 
     // Workout Timer
     'workout.rest_time': 'Rest Time',
     'workout.seconds': 's',
     'workout.interval_summary': '{{work}} work / {{rest}} rest',
+
+    // Volume formatting
+    'volume.reps': 'reps',
 
     // Routines - Toast messages
     'routines.copy_success': 'Routine copied to clipboard!',
@@ -1115,6 +1125,8 @@ const translations = {
       'Are you sure you want to delete "{{name}}"? This action cannot be undone.',
     'routines.delete_success': 'Routine deleted successfully!',
     'routines.delete_failed': 'Failed to delete routine. Please try again.',
+    'routines.delete_confirm_recovery':
+      'Are you sure you want to delete "{{name}}"? You can recover it within 30 days from the "Recently Deleted" section below.',
 
     // Profile - Delete confirmations
     'profile.delete_metric_confirm': 'Delete this metric?',
@@ -1200,13 +1212,16 @@ const translations = {
     'home.quick_actions.title': 'Acciones Rápidas',
     'home.quick_actions.start_routine.title': 'Iniciar Rutina',
     'home.quick_actions.start_routine.desc': 'Elige entre rutinas predefinidas',
+    'home.quick_actions.start_routine.aria': 'Iniciar rutina',
     'home.quick_actions.create_routine.title': 'Crear Rutina',
     'home.quick_actions.create_routine.desc': 'Construye tu entrenamiento personalizado',
     'home.quick_actions.create_routine.aria': 'Crear nueva rutina',
     'home.quick_actions.skill_tree.title': 'Árbol de Habilidades',
     'home.quick_actions.skill_tree.desc': 'Sigue tu progreso de habilidades',
+    'home.quick_actions.skill_tree.aria': 'Ver árbol de habilidades',
     'home.quick_actions.browse_exercises.title': 'Explorar Ejercicios',
     'home.quick_actions.browse_exercises.desc': 'Descubre nuevos movimientos',
+    'home.quick_actions.browse_exercises.aria': 'Explorar ejercicios',
     'home.featured.title': 'Rutinas Destacadas',
     'home.featured.start': 'Iniciar Ahora',
     'home.featured.desc': 'Una rutina de entrenamiento completa diseñada para todos los niveles.',
@@ -1860,6 +1875,9 @@ const translations = {
     // Progress - Weight Progression
     'progress.weight_progress': 'Progreso de Peso',
     'progress.weight_progress_exercises': 'Progreso de Peso por Ejercicio',
+    'progress.weight_progress.description':
+      'Rastreza tu progreso de peso en los ejercicios. Muestra el volumen (repeticiones × peso) a lo largo del tiempo para los ejercicios donde has usado peso.',
+    'progress.weight_progress.empty': 'Aún no hay datos de peso. ¡Empieza a añadir peso a tus ejercicios para rastrear el progreso!',
 
     // Voice Cues
     'voice_cue.rest_complete': 'Descanso completo. ¿Listo para la siguiente serie?',
@@ -2278,12 +2296,16 @@ const translations = {
     'summary.sharing.rest_line': 'Descanso: {{duration}}',
     'summary.sharing.weight_line': 'Peso: {{weight}}',
     'summary.sharing.reps': 'repeticiones',
+    'summary.sharing.encouragement': '¡Gran trabajo! ¡Sigue superando tus límites! 💯',
     'summary.sharing.set': 'Serie',
 
     // Workout Timer
     'workout.rest_time': 'Tiempo de Descanso',
     'workout.seconds': 's',
     'workout.interval_summary': '{{work}} trabajo / {{rest}} descanso',
+
+    // Volume formatting
+    'volume.reps': 'repeticiones',
 
     // Routines - Toast messages
     'routines.not_found': 'Rutina no encontrada.',
@@ -2294,6 +2316,8 @@ const translations = {
     'routines.delete_error': 'Error al eliminar la rutina. Por favor, intenta de nuevo.',
     'routines.delete_success': '¡Rutina eliminada exitosamente!',
     'routines.delete_failed': 'Error al eliminar la rutina. Por favor, intenta de nuevo.',
+    'routines.delete_confirm_recovery':
+      '¿Estás seguro de que quieres eliminar "{{name}}"? Puedes recuperarlo durante 30 días desde la sección "Eliminados recientemente" de abajo.',
 
     // Profile - Delete confirmations
     'profile.delete_metric_confirm': '¿Eliminar esta métrica?',

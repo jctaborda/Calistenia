@@ -131,7 +131,7 @@ export async function renderRoutinesView() {
         if (routine) {
           const routineName = routine.name;
           const confirmed = await showConfirmation(
-            `Are you sure you want to delete "${routineName}"? You can recover it within 30 days from the "Recently Deleted" section below.`,
+            t('routines.delete_confirm_recovery', { name: routineName }),
           );
           if (confirmed) {
             try {

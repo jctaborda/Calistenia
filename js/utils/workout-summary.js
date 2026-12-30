@@ -29,7 +29,7 @@ export function formatWorkoutSummary(workout) {
   });
 
   summary += '\n\n------------------------------------------------------------\n';
-  summary += 'Great job! Keep pushing your limits! 💯\n';
+  summary += `${t('summary.sharing.encouragement')}\n`;
 
   return summary;
 }

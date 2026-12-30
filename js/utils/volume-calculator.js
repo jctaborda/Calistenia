@@ -1,5 +1,7 @@
 // js/utils/volume-calculator.js - Unified volume calculation utility
 // Provides separate metrics for weighted and bodyweight exercises
+import { getState } from '../services/state.js';
+import { t } from '../i18n.js';
 
 /**
  * Calculate volume metrics for a workout, separating weighted and bodyweight exercises
@@ -172,6 +174,15 @@ export function aggregateVolumeMetrics(workouts, options = {}) {
 }
 
 /**
+ * Get the weight unit label based on the user's unit preference
+ * @returns {string} 'lbs' for imperial users, 'kg' otherwise
+ */
+function getWeightUnit() {
+  const state = getState();
+  return state?.settings?.units === 'imperial' ? 'lbs' : 'kg';
+}
+
+/**
  * Format volume with appropriate units
  * @param {number} volume - Volume value
  * @param {boolean} isBodyweight - Whether this is bodyweight volume
@@ -181,13 +192,15 @@ export function formatVolume(volume, isBodyweight = false) {
   if (volume === 0) return '0';
 
   if (isBodyweight) {
-    return `${volume} reps`;
+    return `${volume} ${t('volume.reps')}`;
   }
+
+  const unit = getWeightUnit();
 
   // Format weighted volume with K suffix for thousands
   if (volume >= 1000) {
-    return `${(volume / 1000).toFixed(1).replace(/\.0$/, '')}K kg`;
+    return `${(volume / 1000).toFixed(1).replace(/\.0$/, '')}K ${unit}`;
   }
 
-  return `${volume} kg`;
+  return `${volume} ${unit}`;
 }

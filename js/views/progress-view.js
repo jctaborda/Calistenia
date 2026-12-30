@@ -394,7 +394,7 @@ export async function renderProgressView() {
           <div id="weight-progress-chart" class="chart-container"></div>
           <div class="card-section">
             <h3>${t('progress.weight_progress_exercises')}</h3>
-            <p class="text-secondary">Track your weight progression across exercises. Shows volume (reps × weight) over time for exercises where you've used weight.</p>
+            <p class="text-secondary">${t('progress.weight_progress.description')}</p>
             <div id="weight-exercise-list" class="list-grid card-section"></div>
           </div>
         </div>
@@ -745,7 +745,7 @@ function renderWeightProgressChart(container, history, exercises) {
 
   if (exercisesWithWeight.length === 0) {
     container.innerHTML =
-      '<p class="empty-state">No weight data yet. Start adding weight to your exercises to track progression!</p>';
+      `<p class="empty-state">${t('progress.weight_progress.empty')}</p>`;
     return;
   }
 

@@ -131,7 +131,7 @@ async function renderHomeView() {
   <section class="quick-actions">
   <h2 class="card-title">${t('home.quick_actions.title')}</h2>
   <div class="action-grid">
-  <button class="action-card" data-nav="#routines" aria-label="Start routine">
+  <button class="action-card" data-nav="#routines" aria-label="${t('home.quick_actions.start_routine.aria')}">
   <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
     <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
   </svg>
@@ -146,7 +146,7 @@ async function renderHomeView() {
   <span class="action-title">${t('home.quick_actions.create_routine.title')}</span>
   <span class="action-desc">${t('home.quick_actions.create_routine.desc')}</span>
   </button>
-  <button class="action-card" data-nav="#skills-tree" aria-label="View skill tree">
+  <button class="action-card" data-nav="#skills-tree" aria-label="${t('home.quick_actions.skill_tree.aria')}">
   <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
     <path d="M12 17.3l6.18-3.73L21 12l-5.5-4.33L17 4l-5 3-5-3-.5 3.67L3 12l2.82 1.57z"/>
   </svg>
@@ -154,7 +154,7 @@ async function renderHomeView() {
   <span class="action-desc">${t('home.quick_actions.skill_tree.desc')}</span>
   </button>
   
-  <button class="action-card" data-nav="#exercises" aria-label="Browse exercises">
+  <button class="action-card" data-nav="#exercises" aria-label="${t('home.quick_actions.browse_exercises.aria')}">
   <svg class="action-icon" viewBox="0 0 24 24" fill="currentColor">
     <path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/>
   </svg>

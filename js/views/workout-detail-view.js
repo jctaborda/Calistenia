@@ -11,6 +11,7 @@ export function renderWorkoutDetailView(workoutIndex) {
   const main = document.getElementById('app');
   const state = getState();
   const { history = [], exercises = [] } = state;
+  const weightUnit = state.settings?.units === 'imperial' ? 'lbs' : 'kg';
   const workout = history[workoutIndex];
 
   if (!workout) {
@@ -102,7 +103,7 @@ export function renderWorkoutDetailView(workoutIndex) {
                     <tr>
                       <td>${setIndex + 1}</td>
                       <td><strong>${reps}</strong></td>
-                      ${weight > 0 ? `<td><strong>${weight}</strong> kg</td>` : '<td>-</td>'}
+                      ${weight > 0 ? `<td><strong>${weight}</strong> ${weightUnit}</td>` : '<td>-</td>'}
                       <td>${setTime > 0 ? formatDuration(setTime) : '-'}</td>
                       <td>${displayRestTime > 0 ? formatDuration(displayRestTime) : isLastSet ? '-' : '-'}</td>
                     </tr>
