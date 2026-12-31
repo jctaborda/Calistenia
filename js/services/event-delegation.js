@@ -210,25 +210,25 @@ export function handleCopyRoutines(type, id) {
   let programText = `*${routine.name}*\n\n`;
 
   if (routine.warmup && routine.warmup.length > 0) {
-    programText += '*Warmup*\n';
+    programText += `*${t('routines.warmup')}*\n`;
     routine.warmup.forEach((ex) => {
       const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
-      programText += `- ${exercise ? exercise.name : 'Unknown'}: ${ex.sets} sets ✕ ${ex.reps} reps (Rest: ${ex.restTime}s)\n`;
+      programText += `- ${exercise ? exercise.name : t('routines.unknown')}: ${ex.sets} ${t('routines.sets')} ✕ ${ex.reps} ${t('routines.reps')} (${t('routines.rest')}: ${ex.restTime}s)\n`;
     });
     programText += '\n';
   }
 
-  programText += '*Exercises*\n';
+  programText += `*${t('routines.exercises')}*\n`;
   routine.exercises.forEach((ex) => {
     const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
-    programText += `- ${exercise ? exercise.name : 'Unknown'}: ${ex.sets} sets ✕ ${ex.reps} reps (Rest: ${ex.restTime}s)\n`;
+    programText += `- ${exercise ? exercise.name : t('routines.unknown')}: ${ex.sets} ${t('routines.sets')} ✕ ${ex.reps} ${t('routines.reps')} (${t('routines.rest')}: ${ex.restTime}s)\n`;
   });
 
   if (routine.cooldown && routine.cooldown.length > 0) {
-    programText += '\n*Cooldown*\n';
+    programText += `\n*${t('routines.cooldown')}*\n`;
     routine.cooldown.forEach((ex) => {
       const exercise = exercises.find((e) => String(e.id) === String(ex.exerciseId));
-      programText += `- ${exercise ? exercise.name : 'Unknown'}: ${ex.sets} sets ✕ ${ex.reps} reps (Rest: ${ex.restTime}s)\n`;
+      programText += `- ${exercise ? exercise.name : t('routines.unknown')}: ${ex.sets} ${t('routines.sets')} ✕ ${ex.reps} ${t('routines.reps')} (${t('routines.rest')}: ${ex.restTime}s)\n`;
     });
   }
 

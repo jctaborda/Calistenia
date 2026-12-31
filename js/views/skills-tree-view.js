@@ -606,9 +606,9 @@ export async function renderSkillsTreeView() {
 
       <div class="skills-tree-viewport" id="skills-tree-viewport">
         <div class="skills-tree-controls">
-          <button id="zoom-in-btn" class="btn btn-secondary btn-sm" aria-label="Zoom in">+</button>
-          <button id="zoom-out-btn" class="btn btn-secondary btn-sm" aria-label="Zoom out">−</button>
-          <button id="reset-view-btn" class="btn btn-secondary btn-sm" aria-label="Reset view">⟲</button>
+          <button id="zoom-in-btn" class="btn btn-secondary btn-sm" aria-label="${t('skills_tree.zoom_in')}">+</button>
+          <button id="zoom-out-btn" class="btn btn-secondary btn-sm" aria-label="${t('skills_tree.zoom_out')}">−</button>
+          <button id="reset-view-btn" class="btn btn-secondary btn-sm" aria-label="${t('skills_tree.reset_view')}">⟲</button>
         </div>
         <div class="skills-tree-viewport-inner" id="skills-tree-viewport-inner">
           <svg width="${treeLayout.width}" height="${treeLayout.height}" id="skills-tree-svg" class="chart-svg" role="img" aria-labelledby="skills-tree-title skills-tree-desc">

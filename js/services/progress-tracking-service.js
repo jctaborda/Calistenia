@@ -247,29 +247,29 @@ export class ProgressTrackingService {
    * Check if user should progress an exercise
    * Suggests progression when user can do 3+ reps over target in last 2 workouts
    * @param {number} exerciseId - Exercise ID
-   * @param {number} targetReps - Target rep range (e.g., 8-12)
+   * @param {number} targetReps - Target rep range per set (e.g., 8-12)
    * @returns {Object} Progression recommendation
    */
   shouldProgressExercise(exerciseId, targetReps = 10) {
     const history = this.getExerciseHistory(exerciseId);
 
     if (history.length < 2) {
-      return { shouldProgress: false, reason: 'Not enough data' };
+      return { shouldProgress: false, reason: t('progress.not_enough_data') };
     }
 
-    // Get last 2 workouts
+    // Get last 2 workouts — use bestSetReps (per-set) not totalReps
     const last2 = history.slice(0, 2);
-    const avgReps = last2.reduce((sum, entry) => sum + parseInt(entry.reps), 0) / last2.length;
+    const avgReps = last2.reduce((sum, entry) => sum + (entry.bestSetReps || 0), 0) / last2.length;
 
     if (avgReps >= targetReps + 2) {
       return {
         shouldProgress: true,
-        reason: `You're averaging ${Math.round(avgReps)} reps. Consider increasing weight!`,
+        reason: t('progress.progression_reason', { reps: Math.round(avgReps) }),
         avgReps: Math.round(avgReps),
       };
     }
 
-    return { shouldProgress: false, reason: 'Keep training at current weight' };
+    return { shouldProgress: false, reason: t('progress.keep_training') };
   }
 
   /**

@@ -169,8 +169,8 @@ export async function renderRoutinesView() {
       const deletedRoutine = deletedRoutines.find(
         (r) => String(r.tombstoneId) === restoreKey || String(r.originalId) === restoreKey,
       );
-      const routineName = deletedRoutine ? escapeHtml(deletedRoutine.name) : 'this routine';
-      const confirmed = await showConfirmation(`Restore routine "${routineName}"?`);
+      const routineName = deletedRoutine ? escapeHtml(deletedRoutine.name) : t('routines.this_routine');
+      const confirmed = await showConfirmation(t('routines.restore_confirm', { name: routineName }));
       if (confirmed) {
         try {
           // Disable button and show loading
@@ -226,9 +226,9 @@ export async function renderRoutinesView() {
       const deletedRoutine = deletedRoutines.find(
         (r) => String(r.tombstoneId) === deletedItemId || String(r.id) === deletedItemId,
       );
-      const routineName = deletedRoutine ? escapeHtml(deletedRoutine.name) : 'this routine';
+      const routineName = deletedRoutine ? escapeHtml(deletedRoutine.name) : t('routines.this_routine');
       const confirmed = await showConfirmation(
-        `Permanently delete "${routineName}"? This cannot be undone.`,
+        t('routines.permanent_delete_confirm', { name: routineName }),
       );
       if (confirmed) {
         try {
@@ -287,7 +287,7 @@ export async function renderRoutinesView() {
     `
     <div class="card">
       <!-- Header Section -->
-      <h1 class="section-title">Routines</h1>
+      <h1 class="section-title">${t('routines.heading')}</h1>
       
       <div class="filter-section">
         <button class="btn btn-primary" id="create-routine-btn">${t('routines.create')}</button>
@@ -321,8 +321,8 @@ export async function renderRoutinesView() {
               <div class="routine-actions">
                 <button class="btn btn-primary view-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="view">${t('common.view')}</button>
                 <button class="btn btn-success start-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="start">${t('routines.start')}</button>
-                <button class="btn edit-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="edit" aria-label="Edit routine">${t('common.edit')}</button>
-                <button class="btn btn-danger delete-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="delete" aria-label="Delete routine">${t('common.delete')}</button>
+                <button class="btn edit-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="edit" aria-label="${t('routines.edit_aria')}">${t('common.edit')}</button>
+                <button class="btn btn-danger delete-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="delete" aria-label="${t('routines.delete_aria')}">${t('common.delete')}</button>
               </div>
             </div>
           `,
@@ -337,8 +337,8 @@ export async function renderRoutinesView() {
   deletedRoutines.length > 0
     ? `
       <div class="card deleted-section">
-        <h2 class="section-title">🗑️ Recently Deleted (${deletedRoutines.length})</h2>
-        <p class="small-text text-muted">Routines are kept for 30 days and can be restored. After that, they are permanently removed.</p>
+        <h2 class="section-title">🗑️ ${t('routines.recently_deleted', { count: deletedRoutines.length })}</h2>
+        <p class="small-text text-muted">${t('routines.recently_deleted_desc')}</p>
         <div class="list-container">
           ${deletedRoutines
     .map(
@@ -350,8 +350,8 @@ export async function renderRoutinesView() {
               </div>
               ${r.description ? `<p class="routine-desc">${escapeHtml(r.description)}</p>` : ''}
               <div class="routine-actions">
-                <button class="btn btn-success restore-deleted-btn" data-type="routine" data-id="${escapeHtml(r.originalId)}" data-action="restore">Restore</button>
-                <button class="btn btn-danger permanently-delete-btn" data-type="routine" data-id="${escapeHtml(r.tombstoneId ?? r.id)}" data-action="permanently-delete">Delete Forever</button>
+                <button class="btn btn-success restore-deleted-btn" data-type="routine" data-id="${escapeHtml(r.originalId)}" data-action="restore">${t('routines.restore')}</button>
+                <button class="btn btn-danger permanently-delete-btn" data-type="routine" data-id="${escapeHtml(r.tombstoneId ?? r.id)}" data-action="permanently-delete">${t('routines.delete_forever_btn')}</button>
               </div>
             </div>
           `,

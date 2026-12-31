@@ -60,7 +60,7 @@ let openDbPromise = null; // Deduplicate concurrent openDatabase() calls
 export function isQuotaExceededError(error) {
   if (!error) return false;
   // Strict check per IndexedDB spec: QuotaExceededError or DOMException with code 22
-  if (error.name === '***') return true;
+  if (error.name === 'QuotaExceededError') return true;
   if (error.name === 'DOMException' && error.code === 22) return true;
   // Firefox uses NS_ERROR_DOM_QUOTA_REACHED
   if (error.name === 'NS_ERROR_DOM_QUOTA_REACHED') return true;
@@ -164,10 +164,12 @@ export function openDatabase() {
 
     request.onblocked = () => {
       logger.warn('Database upgrade blocked by another open connection');
+      openDbPromise = null;
       showDatabaseNotice(
         'database.update_blocked',
         'Database update is blocked by another tab. Close other app tabs and try again.',
       );
+      reject(new Error('Database upgrade blocked by another open connection'));
     };
 
     request.onerror = () => {
@@ -363,6 +365,7 @@ export async function storeAll(storeName, itemsArray) {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve({ success: true });
     transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 
@@ -383,6 +386,8 @@ export async function loadAll(storeName) {
       logger.error(`Error loading ${storeName} from IndexedDB:`, request.error);
       reject(request.error);
     };
+
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 

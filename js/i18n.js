@@ -109,6 +109,23 @@ const translations = {
 
     // Routines View
     'routines.title': 'Workout Routines',
+    'routines.heading': 'Routines',
+    'routines.recently_deleted': 'Recently Deleted ({{count}})',
+    'routines.recently_deleted_desc': 'Routines are kept for 30 days and can be restored. After that, they are permanently removed.',
+    'routines.edit_aria': 'Edit routine',
+    'routines.delete_aria': 'Delete routine',
+    'routines.warmup': 'Warmup',
+    'routines.exercises': 'Exercises',
+    'routines.cooldown': 'Cooldown',
+    'routines.unknown': 'Unknown',
+    'routines.sets': 'sets',
+    'routines.reps': 'reps',
+    'routines.rest': 'Rest',
+    'routines.restore': 'Restore',
+    'routines.delete_forever_btn': 'Delete Forever',
+    'routines.this_routine': 'this routine',
+    'routines.restore_confirm': 'Restore routine "{{name}}"?',
+    'routines.permanent_delete_confirm': 'Permanently delete "{{name}}"? This cannot be undone.',
 
     'routines.not_found': 'Routine not found. Please refresh the page.',
     'routines.delete_error': 'Failed to delete routine. Please try again.',
@@ -215,6 +232,9 @@ const translations = {
 
     // Skills Tree
     'skills_tree.title': 'Skills Tree',
+    'skills_tree.zoom_in': 'Zoom in',
+    'skills_tree.zoom_out': 'Zoom out',
+    'skills_tree.reset_view': 'Reset view',
     'skills_tree.undefined': 'Undefined',
     'skills_tree.load_error': 'Unable to load exercises. Please try again later.',
     'skills_tree.exercise_progression': 'Exercise Progression Tree',
@@ -225,6 +245,9 @@ const translations = {
     'skills_tree.all_difficulties': 'All Difficulties',
 
     // Progress & Analytics
+    'progress.not_enough_data': 'Not enough data',
+    'progress.progression_reason': "You're averaging {{reps}} reps. Consider increasing weight!",
+    'progress.keep_training': 'Keep training at current weight',
     'progress.title': 'Progress & Analytics',
     'progress.total_workouts': 'Total Workouts',
     'progress.current_streak': 'Day Streak',
@@ -1287,6 +1310,23 @@ const translations = {
 
     // Routines View
     'routines.title': 'Rutinas de Entrenamiento',
+    'routines.heading': 'Rutinas',
+    'routines.recently_deleted': 'Eliminados Recientemente ({{count}})',
+    'routines.recently_deleted_desc': 'Las rutinas se conservan durante 30 días y se pueden restaurar. Después, se eliminan permanentemente.',
+    'routines.edit_aria': 'Editar rutina',
+    'routines.delete_aria': 'Eliminar rutina',
+    'routines.warmup': 'Calentamiento',
+    'routines.exercises': 'Ejercicios',
+    'routines.cooldown': 'Enfriamiento',
+    'routines.unknown': 'Desconocido',
+    'routines.sets': 'series',
+    'routines.reps': 'repeticiones',
+    'routines.rest': 'Descanso',
+    'routines.restore': 'Restaurar',
+    'routines.delete_forever_btn': 'Eliminar Permanentemente',
+    'routines.this_routine': 'esta rutina',
+    'routines.restore_confirm': '¿Restaurar la rutina "{{name}}"?',
+    'routines.permanent_delete_confirm': '¿Eliminar permanentemente "{{name}}"? Esta acción no se puede deshacer.',
     'routines.restore_failed': 'Error al restaurar la rutina',
     'routines.permanently_deleted': 'Rutina eliminada permanentemente',
     'routines.permanent_delete_failed': 'Error al eliminar la rutina',
@@ -1390,6 +1430,9 @@ const translations = {
 
     // Skills Tree
     'skills_tree.title': 'Árbol de Habilidades',
+    'skills_tree.zoom_in': 'Acercar',
+    'skills_tree.zoom_out': 'Alejar',
+    'skills_tree.reset_view': 'Restablecer vista',
     'skills_tree.undefined': 'Indefinido',
     'skills_tree.load_error': 'No se pudieron cargar los ejercicios. Intenta de nuevo más tarde.',
     'skills_tree.exercise_progression': 'Árbol de Progresión de Ejercicios',
@@ -1400,6 +1443,9 @@ const translations = {
     'skills_tree.all_difficulties': 'Todas las Dificultades',
 
     // Progress & Analytics
+    'progress.not_enough_data': 'No hay suficientes datos',
+    'progress.progression_reason': 'Estás promediando {{reps}} repeticiones. ¡Considera aumentar el peso!',
+    'progress.keep_training': 'Continúa entrenando con el peso actual',
     'progress.title': 'Progreso y Análisis',
     'progress.total_workouts': 'Entrenamientos Totales',
     'progress.current_streak': 'Racha Actual',

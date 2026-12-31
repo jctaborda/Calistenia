@@ -69,20 +69,35 @@ export async function clearUserData() {
         if (database && database.objectStoreNames) {
           // Clear shared_comments store
           if (database.objectStoreNames.contains(db.STORES.SHARED_COMMENTS)) {
-            const tx = database.transaction([db.STORES.SHARED_COMMENTS], 'readwrite');
-            tx.objectStore(db.STORES.SHARED_COMMENTS).clear();
+            await new Promise((resolve, reject) => {
+              const tx = database.transaction([db.STORES.SHARED_COMMENTS], 'readwrite');
+              tx.objectStore(db.STORES.SHARED_COMMENTS).clear();
+              tx.oncomplete = resolve;
+              tx.onerror = () => reject(tx.error);
+              tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+            });
           }
 
           // Clear shared_workouts store
           if (database.objectStoreNames.contains(db.STORES.SHARED_WORKOUTS)) {
-            const tx = database.transaction([db.STORES.SHARED_WORKOUTS], 'readwrite');
-            tx.objectStore(db.STORES.SHARED_WORKOUTS).clear();
+            await new Promise((resolve, reject) => {
+              const tx = database.transaction([db.STORES.SHARED_WORKOUTS], 'readwrite');
+              tx.objectStore(db.STORES.SHARED_WORKOUTS).clear();
+              tx.oncomplete = resolve;
+              tx.onerror = () => reject(tx.error);
+              tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+            });
           }
 
           // Clear deleted_items store (undo history)
           if (database.objectStoreNames.contains(db.STORES.DELETED_ITEMS)) {
-            const tx = database.transaction([db.STORES.DELETED_ITEMS], 'readwrite');
-            tx.objectStore(db.STORES.DELETED_ITEMS).clear();
+            await new Promise((resolve, reject) => {
+              const tx = database.transaction([db.STORES.DELETED_ITEMS], 'readwrite');
+              tx.objectStore(db.STORES.DELETED_ITEMS).clear();
+              tx.oncomplete = resolve;
+              tx.onerror = () => reject(tx.error);
+              tx.onabort = () => reject(tx.error || new Error('Transaction aborted'));
+            });
           }
         }
       }
@@ -115,9 +130,9 @@ export async function clearUserData() {
     }
 
     // Clear scheduled workouts stored in localStorage
-    const rawSchedules = localStorage.getItem('scheduledWorkouts');
     let scheduleCount = 0;
     try {
+      const rawSchedules = localStorage.getItem('scheduledWorkouts');
       if (rawSchedules) {
         const parsed = JSON.parse(rawSchedules);
         if (Array.isArray(parsed)) scheduleCount = parsed.length;
