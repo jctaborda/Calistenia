@@ -1,9 +1,11 @@
+// Exclude e2e tests from default vitest run, but allow them to run via separate script
 export default {
   test: {
     globals: true,
     environment: 'jsdom',
     include: ['tests/**/*.test.js'],
-    exclude: ['node_modules', 'tests/mocks/**', 'tests/e2e/**'],
+    // M-6 FIX: Remove tests/e2e/** from exclude so e2e tests can run
+    exclude: ['node_modules', 'tests/mocks/**'],
     setupFiles: ['./tests/setup.js'],
     mockReset: true,
     clearMocks: true,

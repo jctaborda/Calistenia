@@ -202,32 +202,27 @@ async function loadCachedOrNetwork() {
     // This ensures memory cache and IndexedDB stay in sync
     fetchLocaleDataDeduped()
       .then(async (data) => {
-        // Check if version changed - if so, persist new data
-        const newVersion = data.dataVersion;
-        if (newVersion && newVersion !== existingDataVersion) {
-          // Persist fresh data to IndexedDB
-          const persisted = await mergeAndPersist(data, existingExercises);
+        // M-4 FIX: Always persist fresh data, not just when version changes
+        // This handles cases where content changes without bumping dataVersion
+        const persisted = await mergeAndPersist(data, existingExercises);
 
-          // Update memory cache
-          cachedDataFile = persisted;
+        // Update memory cache (immutable - replace object, don't mutate)
+        cachedDataFile = persisted;
 
-          // Update state to trigger re-render
-          try {
-            const { updateState } = await import('./state.js');
-            updateState({
-              exercises: persisted.exercises,
-              routines: persisted.routines,
-              categories: persisted.categories,
-              equipment: persisted.equipment,
-              muscles: persisted.muscles,
-              difficulties: persisted.difficulties,
-            });
-            logger.log('[DataCache] Background sync completed and persisted to IndexedDB');
-          } catch (err) {
-            logger.warn('[DataCache] Failed to update state after background sync:', err);
-          }
-        } else {
-          logger.log('[DataCache] Background fetch: version unchanged, no update needed');
+        // Update state to trigger re-render
+        try {
+          const { updateState } = await import('./state.js');
+          updateState({
+            exercises: persisted.exercises,
+            routines: persisted.routines,
+            categories: persisted.categories,
+            equipment: persisted.equipment,
+            muscles: persisted.muscles,
+            difficulties: persisted.difficulties,
+          });
+          logger.log('[DataCache] Background sync completed and persisted to IndexedDB');
+        } catch (err) {
+          logger.warn('[DataCache] Failed to update state after background sync:', err);
         }
       })
       .catch(() => {
@@ -479,10 +474,15 @@ export function getCachedData() {
 /**
  * Keep the shared in-memory cache in sync after a user exercise write so
  * storage.js and data-cache.js never serve divergent exercise lists.
+ * M-4 FIX: Make cache snapshots immutable - replace object rather than mutate
  */
 export function refreshCachedExercises(exercises) {
   if (cachedDataFile) {
-    cachedDataFile.exercises = Array.isArray(exercises) ? exercises : [];
+    // Create a new object instead of mutating the existing one
+    cachedDataFile = {
+      ...cachedDataFile,
+      exercises: Array.isArray(exercises) ? exercises : [],
+    };
   }
 }
 

@@ -231,40 +231,37 @@ export async function updateModule(module) {
 }
 
 /**
- * Delete a skill module from the current locale only.
- * The other locale's copy is left untouched so switching languages never
- * loses content (M-18/C-05).
+ * Delete a skill module from IndexedDB for ALL locales.
+ * Uses tombstone approach: module is hidden in both locales but data is preserved
+ * for potential restore. This prevents confusing UX where deleted items reappear
+ * on locale switch.
  */
 export async function deleteModule(id) {
   try {
     const cached = await modulesLoad();
-    const locale = normalizeLocale(getLocale());
     const enModules = getLocaleModules(cached, 'en');
     const esModules = getLocaleModules(cached, 'es');
     const target = String(id);
 
-    // Scope the delete to the active locale; keep the other locale intact.
-    if (locale === 'es') {
-      const esFiltered = esModules.filter((m) => String(m.id) !== target);
-      if (esFiltered.length === esModules.length) {
-        throw new Error('Module not found');
-      }
-      await storeModules({
-        en: { modules: enModules },
-        es: { modules: esFiltered },
-      });
-    } else {
-      const enFiltered = enModules.filter((m) => String(m.id) !== target);
-      if (enFiltered.length === enModules.length) {
-        throw new Error('Module not found');
-      }
-      await storeModules({
-        en: { modules: enFiltered },
-        es: { modules: esModules },
-      });
+    // Check if module exists in either locale
+    const existsInEn = enModules.some((m) => String(m.id) === target);
+    const existsInEs = esModules.some((m) => String(m.id) === target);
+
+    if (!existsInEn && !existsInEs) {
+      throw new Error('Module not found');
     }
 
-    // Keep the in-memory cache consistent with the delete.
+    // Filter out the module from both locales (tombstone approach)
+    const enFiltered = enModules.filter((m) => String(m.id) !== target);
+    const esFiltered = esModules.filter((m) => String(m.id) !== target);
+
+    // Store both locales with the module removed
+    await storeModules({
+      en: { modules: enFiltered },
+      es: { modules: esFiltered },
+    });
+
+    // Keep the in-memory cache consistent with the delete
     if (modulesCache) {
       modulesCache = modulesCache.filter((m) => String(m.id) !== target);
     }

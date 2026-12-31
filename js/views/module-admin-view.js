@@ -199,7 +199,7 @@ export async function renderModuleAdminView(editId = null) {
       return `
                          <div class="${itemClass}" \
                               data-ex-id="${exercise.id}">
-              <label class="flex-between" class="cursor-pointer">
+                           <label class="flex-between cursor-pointer">
                 <div>
                   <strong>${escapeHtml(exercise.name)}</strong>
                   <div class="text-sm text-gray-600">

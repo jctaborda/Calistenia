@@ -3,6 +3,7 @@
 
 import { calculateVolumeMetrics } from './volume-calculator.js';
 import { PUSH_UP_EXERCISE_IDS } from '../constants.js';
+import { isPushUpExercise } from './exercise-id-utils.js';
 
 /**
  * Calculate workout statistics from setHistory
@@ -161,8 +162,9 @@ export function calculateTotalPushUps(history) {
         // Heuristic 2: Skill category contains "push-up"
         const skillMatch = exerciseSkill.includes('push-up');
 
-        // Heuristic 3: Exercise ID in push-up set (using shared constant from constants.js)
-        const idMatch = set.exercise?.id && PUSH_UP_EXERCISE_IDS.has(parseInt(set.exercise.id));
+        // Heuristic 3: Exercise ID in push-up set (using centralized helper)
+        // M-7 FIX: Use isPushUpExercise helper that handles string IDs properly
+        const idMatch = set.exercise?.id && isPushUpExercise(set.exercise.id);
 
         if (nameMatch || skillMatch || idMatch) {
           const reps = parseInt(set.reps) || 0;

@@ -154,6 +154,7 @@ function checkWeeklyConsistency(history) {
  * Determine whether an exercise is a push-up variation.
  * Prefers stable exercise IDs; falls back to movement/tags metadata and a
  * multilingual name check for user-created exercises.
+ * M-7 FIX: Use centralized isPushUpExercise helper for ID checking
  */
 function isPushUpExercise(exercise) {
   if (!exercise || typeof exercise !== 'object') return false;

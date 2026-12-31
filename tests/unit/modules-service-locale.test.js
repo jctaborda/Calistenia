@@ -368,7 +368,7 @@ describe('Modules Service - Locale-Aware Loading', () => {
       expect(cached.es[0].id).toBe(2);
     });
 
-    it('should delete module from current locale only, preserving other locale', async () => {
+    it('should delete module from both locales (tombstone approach)', async () => {
       getLocale.mockReturnValue('en');
 
       const enModules = [
@@ -388,15 +388,15 @@ describe('Modules Service - Locale-Aware Loading', () => {
       await deleteModule(1);
 
       const cached = await modulesLoad();
-      // EN locale should have module deleted
+      // M-3 FIX: Module should be deleted from BOTH locales (tombstone approach)
+      // This prevents confusing UX where deleted items reappear on locale switch
       expect(cached.en.map((m) => m.id)).toEqual([2]);
-      // ES locale should still have the module (delete is scoped to current locale)
-      expect(cached.es.map((m) => m.id)).toEqual([1, 2]);
+      expect(cached.es.map((m) => m.id)).toEqual([2]);
 
-      // Switching to ES locale should show the module still exists there
+      // Switching to ES locale should NOT show the deleted module
       getLocale.mockReturnValue('es');
       const esResult = await loadModules();
-      expect(esResult.map((m) => m.id)).toEqual([1, 2]);
+      expect(esResult.map((m) => m.id)).toEqual([2]);
     });
   });
 });

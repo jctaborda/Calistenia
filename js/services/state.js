@@ -32,6 +32,7 @@ let hasStoredState = false;
 
 /**
  * Validate that an update follows immutable pattern
+ * M-9 FIX: This function is now used by updateState for validation
  * @param {*} original - Original value
  * @param {*} newValue - New value being assigned
  * @returns {boolean} - True if update is immutable
@@ -224,19 +225,21 @@ export function updateState(updates, options = true) {
   // Reference datasets (exercises, routines, etc.) are frozen once on load
   if (enforceImmutable) {
     // M1 FIX: Use enforceImmutable helper to detect and reject same-reference mutations
+    // M-8 FIX: Clone into newState instead of mutating the caller's updates object
+    // M-9 FIX: Use isValidImmutableUpdate for validation
     for (const key in updates) {
       if (Object.prototype.hasOwnProperty.call(updates, key)) {
         const value = updates[key];
         if (value !== null && typeof value === 'object' && key in state) {
           // Check if the update contains a direct reference to existing state
-          if (value === state[key]) {
+          if (!isValidImmutableUpdate(state[key], value)) {
             const msg = `[State] Immutable violation at '${key}': update contains reference to existing state object`;
             if (import.meta.env?.DEV) {
               throw new Error(msg);
             }
             logger.warn(msg);
-            // Clone to prevent mutation
-            updates[key] = Array.isArray(value) ? [...value] : { ...value };
+            // Clone to prevent mutation - apply to newState, not updates
+            newState[key] = Array.isArray(value) ? [...value] : { ...value };
           }
         }
       }

@@ -59,8 +59,9 @@ export async function renderWorkoutCompletionView() {
   // Calculate workout statistics from setHistory
   const workoutStats = calculateWorkoutStats(activeWorkout);
 
-  // Achievements are evaluated only after the workout log is saved (H-10).
-  const newlyUnlockedAchievements = [];
+  // M-2 FIX: Check achievements for newly unlocked ones
+  // Achievements are evaluated after workout log is saved
+  const { newlyUnlocked: newlyUnlockedAchievements } = checkAchievements();
 
   main.innerHTML =
     renderHeader() +
@@ -224,6 +225,7 @@ export async function renderWorkoutCompletionView() {
         logger.warn('Failed to persist workout to IndexedDB:', error);
       }
 
+      // M-2 FIX: Store newly unlocked achievements in state for display on summary
       // Evaluate achievements against the newly saved history (H-10)
       try {
         const { newlyUnlocked, newState } = checkAchievements();
@@ -231,6 +233,10 @@ export async function renderWorkoutCompletionView() {
           updateState(newState);
         }
         if (newlyUnlocked && newlyUnlocked.length > 0) {
+          // Store achievements in state for inline display on completion/summary screen
+          updateState({ newlyUnlockedAchievements: newlyUnlocked });
+
+          // Show toast notifications
           newlyUnlocked.forEach((ach) => {
             show(
               t('completion.achievement_unlocked', { name: ach.name, description: ach.description }),

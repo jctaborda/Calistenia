@@ -5,6 +5,7 @@ import { renderHeader } from '../components/header.js';
 import { t } from '../i18n.js';
 import { updateState } from '../services/state.js';
 import { escapeHtml } from '../utils/html-helpers.js';
+import { logger } from '../utils/logger.js';
 
 export async function renderExerciseForm(editId) {
   const app = document.getElementById('app');
@@ -53,7 +54,8 @@ export async function renderExerciseForm(editId) {
       await initExerciseForm(actualEditId, updateState);
     }
   } catch (error) {
-    console.error('Failed to initialize exercise form:', error);
+    // M-13 FIX: Use logger instead of console.error for consistent logging
+    logger.error('Failed to initialize exercise form:', error);
   }
 }
 

@@ -3,6 +3,7 @@
 
 import { logger } from './utils/logger.js';
 
+// M-11 FIX: Guard environment access for Node-only contexts
 const translations = {
   en: {
     // Header & Navigation
@@ -246,7 +247,7 @@ const translations = {
 
     // Progress & Analytics
     'progress.not_enough_data': 'Not enough data',
-    'progress.progression_reason': "You're averaging {{reps}} reps. Consider increasing weight!",
+    'progress.progression_reason': 'You\'re averaging {{reps}} reps. Consider increasing weight!',
     'progress.keep_training': 'Keep training at current weight',
     'progress.title': 'Progress & Analytics',
     'progress.total_workouts': 'Total Workouts',

@@ -3,7 +3,7 @@
 
 // Use build-time version if available, otherwise generate dynamically
 // This is injected by scripts/update-sw-version.js during build
-const VERSION = 'commit-f41960b-20261229-1911';
+const VERSION = 'commit-82c73c4-20261230-2132';
 const CACHE_NAME = `calisthenics-app-${VERSION}`;
 const MAX_CACHES_TO_KEEP = 2; // Keep the current + previous cache version
 
@@ -108,6 +108,7 @@ const APP_SHELL = [
   '/js/utils/logger.js',
   '/js/utils/workout-stats.js',
   '/js/utils/volume-calculator.js',
+  '/js/utils/exercise-id-utils.js',
   // Components
   '/js/components/header.js',
   '/js/components/spinner.js',
@@ -339,10 +340,11 @@ self.addEventListener('fetch', (event) => {
             }
             return network;
           } catch (networkError) {
-            const cached = await cache.match(req, options);
+            // M-12 FIX: Pass ignoreSearch consistently for all cache lookups
+            const cached = await cache.match(req, { ...options, ignoreSearch: true });
             if (cached) return cached;
             if (fallbackUrl) {
-              const fallback = await cache.match(fallbackUrl);
+              const fallback = await cache.match(fallbackUrl, { ignoreSearch: true });
               if (fallback) return fallback;
             }
             throw networkError;

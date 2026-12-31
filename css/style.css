@@ -5,6 +5,7 @@
   --accent: #7077a1;
   --light: #f6b17a;
   --white: #ffffff;
+  --gray-50: #f8f9fa;
   --gray-100: #f8f9fa;
   --gray-200: #e9ecef;
   --gray-300: #dee2e6;
@@ -14,6 +15,7 @@
   --gray-700: #495057;
   --gray-800: #343a40;
   --gray-900: #212529;
+  --purple: #9C27B0;
 
   /* Spacing */
   --spacing-xs: 0.25rem;
@@ -46,20 +48,15 @@
   --btn-danger-hover: #c82333;
   --btn-secondary: #6c757d;
   --btn-secondary-hover: #5a6268;
-  --btn-link: #007bff;
-  --btn-link-hover: #0056b3;
 
   /* Difficulty colors - standardized palette */
   --diff-beginner: #22c55e;
-  --diff-beginner-light: #81c784;
   --diff-beginner-bg: #d4edda;
   --diff-beginner-text: #155724;
   --diff-intermediate: #eab308;
-  --diff-intermediate-light: #facc15;
   --diff-intermediate-bg: #fff3cd;
   --diff-intermediate-text: #856404;
   --diff-advanced: #ef4444;
-  --diff-advanced-light: #f87171;
   --diff-advanced-bg: #f8d7da;
   --diff-advanced-text: #721c24;
 
@@ -87,7 +84,6 @@
   --z-tree-controls: 100;
   --z-tree-label: 10;
   --z-tree-circle: 2;
-  --z-base-image: 1;
 
   text-rendering: optimizeLegibility;
 
@@ -816,11 +812,6 @@ li {
   border: 2px dashed var(--btn-primary);
   opacity: 0.7;
 }
-/* Dragging state for drag-and-drop */
-.dragging {
-  opacity: 0.5;
-  cursor: grabbing;
-}
 
 
 .drag-handle {
@@ -852,18 +843,6 @@ li {
 
 .exercise-card,
 .workout-card,
-.progress-card {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  background-color: var(--gray-100);
-  border-radius: var(--radius-md);
-  padding: var(--spacing-md);
-  box-shadow: var(--shadow-md);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
 
 .exercise-card:hover,
 .workout-card:hover {
@@ -1134,7 +1113,6 @@ textarea:focus-visible {
   outline: 3px solid var(--btn-primary);
   outline-offset: 2px;
 }
-}
 
 /* Dark Mode */
 html.dark {
@@ -1168,10 +1146,6 @@ html.dark nav a.active {
 html.dark .card,
 html.dark .exercise-card,
 html.dark .workout-card,
-html.dark .progress-card {
-  background: var(--dark-card-bg);
-  color: var(--tag-bg);
-}
 
 html.dark .exercise-card.difficulty-beginner {
   border-left-color: var(--diff-beginner-dark);
@@ -1352,9 +1326,7 @@ html.dark .sets-table th {
   border-color: var(--dark-border);
 }
 
-html.dark .ai-feedback-overlay,
-html.dark .ai-suggestion-card,
-html.dark .ai-feedback-card {
+html.dark .ai-feedback-overlay {
   background: var(--dark-card-bg);
   color: var(--tag-bg);
   border-color: var(--dark-border);
@@ -2091,10 +2063,6 @@ html.dark .loading {
   width: 100%;
 }
 
-.exercises-heading small {
-  font-size: 0.85em;
-  color: var(--gray-600);
-}
 
 .exercise-name {
   font-weight: 600;
@@ -2664,11 +2632,12 @@ small {
   color: white;
 }
 
+/* Stats grid layout */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 1rem;
-  margin-bottom: 3rem;
+  margin-bottom: 2rem;
 }
 
 .stat-card {
@@ -3671,15 +3640,7 @@ textarea.error:focus {
   display: block;
 }
 
-.form-group.has-error .error-message {
-  display: block;
-}
 
-.form-group.has-error input,
-.form-group.has-error select,
-.form-group.has-error textarea {
-  border-color: var(--btn-danger);
-}
 
 /* Confirmation Modal */
 .confirm-modal-overlay {
@@ -3983,12 +3944,6 @@ textarea.error:focus {
   background: var(--danger);
 }
 
-.ai-error-text {
-  color: var(--danger);
-  font-weight: 500;
-  text-align: center;
-  padding: 1rem;
-}
 
 .ai-permission-prompt {
   display: flex;
@@ -4039,11 +3994,6 @@ textarea.error:focus {
   margin: 0;
 }
 
-.ai-camera-error .ai-error-detail {
-  font-size: 0.85rem;
-  font-weight: 400;
-  color: var(--text-secondary);
-}
 
 /* AI Overlay Canvases */
 .ai-overlay-canvas {
@@ -4450,12 +4400,6 @@ html.dark .install-banner a {
 }
 
 /* Media */
-.img-thumb {
-  width: 60px;
-  height: 60px;
-  object-fit: cover;
-  border-radius: 8px;
-}
 
 .exercise-media-img {
   width: 100%;
@@ -4941,23 +4885,8 @@ html.dark .install-banner a {
 }
 
 /* Weight tracking card */
-.weight-tracking-card {
-  background: var(--card-bg);
-  padding: 0.75rem;
-  border-radius: 4px;
-}
 
-.weight-tracking-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
 
-.weight-tracking-meta {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  margin-top: 0.25rem;
-}
 
 /* Cursor pointer utility */
 .cursor-pointer {

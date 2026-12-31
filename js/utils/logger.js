@@ -1,8 +1,12 @@
 // Debug logging utility - LOW-006 FIX
 // Controls console output in production vs development
 
-// M-18: Enhanced host detection for IPv6 and other local hosts
+// M-11 FIX: Guard window access for Node-only contexts (scripts, SSR-like tooling)
 function isDevelopmentHost() {
+  if (typeof window === 'undefined' || !window.location) {
+    return false; // Default to production in non-browser contexts
+  }
+
   const hostname = window.location.hostname;
 
   // Check for localhost variants
@@ -35,7 +39,9 @@ const isDevelopment = isDevelopmentHost();
 // Allow manual override via localStorage (guarded for restricted contexts)
 let debugOverride = null;
 try {
-  debugOverride = localStorage.getItem('debug');
+  if (typeof localStorage !== 'undefined') {
+    debugOverride = localStorage.getItem('debug');
+  }
 } catch {
   debugOverride = null;
 }
