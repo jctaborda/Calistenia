@@ -47,7 +47,7 @@ function convertWeightToKg(weight) {
 export async function renderWorkoutCompletionView() {
   const main = document.getElementById('app');
   const state = getState();
-  const { activeWorkout, exercises = [], history = [] } = state;
+  const { activeWorkout, exercises = [] } = state;
 
   if (!activeWorkout || !activeWorkout.routine) {
     main.innerHTML = renderHeader() + `<div class="card"><p>${t('completion.no_active')}</p></div>`;

@@ -1,15 +1,12 @@
 node_modules
 localhost*
 ToDo
-package*
 Backup-old
-server.js
 .vscode
 src
 .continue
 .context
 admin-tool-guide.md
-admin.html
 .gitignore
 Docs
 scripts

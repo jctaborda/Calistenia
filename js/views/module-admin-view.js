@@ -4,7 +4,7 @@
 import { renderHeader } from '../components/header.js';
 import { renderSpinner, hideSpinner } from '../components/spinner.js';
 import { t } from '../i18n.js';
-import { getState, updateState } from '../services/state.js';
+import { getState } from '../services/state.js';
 import { ModuleStore } from '../services/modules-service.js';
 import { saveForUndo } from '../services/undo-service.js';
 import { show } from '../services/toast-service.js';
@@ -405,7 +405,7 @@ export async function renderModuleAdminView(editId = null) {
     e.dataTransfer.effectAllowed = 'move';
   };
 
-  const handleDragEnd = (e) => {
+  const handleDragEnd = () => {
     if (draggedItem) {
       draggedItem.style.opacity = '';
     }

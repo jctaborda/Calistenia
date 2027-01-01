@@ -186,7 +186,6 @@ export async function importUserData(jsonData) {
             stats.customExercises.imported = toAdd.length;
             // C11 FIX: Refresh state exercises after import
             const refreshedExercises = await db.exercisesLoad();
-            const state = getState() || {};
             updateState({ exercises: refreshedExercises });
           }
         }

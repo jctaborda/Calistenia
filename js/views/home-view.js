@@ -1,5 +1,5 @@
 import { renderHeader } from '../components/header.js';
-import { getState, updateState } from '../services/state.js';
+import { getState } from '../services/state.js';
 import { formatDate } from '../utils/date-formatter.js';
 import { t } from '../i18n.js';
 import { escapeHtml } from '../utils/html-helpers.js';
@@ -10,13 +10,6 @@ import {
   calculateTotalPushUps,
   calculateCurrentStreak,
 } from '../utils/workout-stats.js';
-
-// Helper function to check if workout is completed
-function isWorkoutCompleted(workout) {
-  if (!workout) return false;
-  // Workout is completed if it has a completion date
-  return workout.completedDate || workout.completed === true;
-}
 
 // Helper function to get rating label
 function getRatingLabel(rating) {

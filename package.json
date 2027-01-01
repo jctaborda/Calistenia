@@ -1,0 +1,34 @@
+{
+  "name": "calis4",
+  "version": "1.0.0",
+  "description": "Calisthenics Mastery PWA",
+  "type": "module",
+  "scripts": {
+    "update-sw": "node scripts/update-sw-version.js --update",
+    "check-sw": "node scripts/update-sw-version.js",
+    "update-version-files": "node scripts/update-version-files.js",
+    "prestart": "npm run update-sw && npm run update-version-files",
+    "prebuild": "npm run update-sw && npm run update-version-files",
+    "serve": "npm run check-sw && node server.js",
+    "start": "node server.js",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "vitest run tests/e2e/",
+    "lint": "node node_modules/eslint/bin/eslint.js --config eslint.config.js js/",
+    "format": "node node_modules/prettier/bin/prettier.cjs --write ."
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.29.0",
+    "jsdom": "^25.0.1",
+    "prettier": "^3.5.3",
+    "vitest": "^4.1.9",
+    "vitest-canvas-mock": "^0.3.3"
+  },
+  "optionalDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}

@@ -7,8 +7,8 @@ Una Progressive Web App (PWA) para entrenar calistenia de forma estructurada, co
 - **Programas de Entrenamiento**: 3 rutinas predefinidas (Push, Pull, Core) con warm-up y cooldown
 - **Builder de Rutinas Personalizadas**: Crea tus propios programas de entrenamiento
 - **Seguimiento de Progreso**: Registro de repeticiones, historial de entrenamientos y estadísticas
-- **Skill Tree**: Sistema gamificado de 8 módulos de habilidad con árbol visual de progresión
-- **Logros (Achievements)**: 10 logros desbloqueables para mantener la motivación
+- **Skill Tree**: Sistema gamificado de 7 módulos de habilidad con árbol visual de progresión
+- **Logros (Achievements)**: 9 logros desbloqueables para mantener la motivación
 - **Feedback de Dificultad**: Califica tus entrenamientos y recibe sugerencias adaptativas
 - **Compartir Entrenamientos**: Genera URLs únicas para compartir rutinas con amigos
 - **PWA Completa**: Instálable como app nativa en móviles y escritorio
@@ -108,7 +108,7 @@ Los datos se almacenan en archivos JSON.
 - **Categorías**: 13 categorías de ejercicios
 - **Equipamiento**: 5 tipos de equipamiento
 - **Programas**: 3 programas predefinidos + rutinas personalizadas ilimitadas
-- **Skill Modules**: 8 módulos (Push-Up, Pull-Up, Dip, Handstand, Front Lever, Planche, Muscle-Up, Core Power)
+- **Skill Modules**: 7 módulos (Push-Up, Dip, Handstand, Front Lever, Planche, Muscle-Up, Core Power)
 
 ## 🚨 Consideraciones
 

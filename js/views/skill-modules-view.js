@@ -16,7 +16,7 @@ export async function renderSkillModulesView() {
     if (!Array.isArray(modulesData)) {
       throw new Error('Expected array of modules');
     }
-  } catch (error) {
+  } catch {
     main.innerHTML =
       renderHeader() +
       `

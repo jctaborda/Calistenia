@@ -17,7 +17,6 @@ export async function renderRoutinesView() {
   const main = document.getElementById('app');
   const state = getState();
   const allRoutines = state.routines || [];
-  const exercises = state.exercises || [];
   const categories = state.categories || [];
 
   // Load recently deleted routines
@@ -183,7 +182,6 @@ export async function renderRoutinesView() {
             // Strip tombstone metadata before restoring the routine
             const {
               tombstoneId,
-              deletedAt: _deletedAt,
               originalId: restoredOriginalId,
               ...restoredRoutine
             } = deletedRoutine;

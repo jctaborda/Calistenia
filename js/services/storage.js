@@ -11,7 +11,6 @@
 
 import {
   putExercise,
-  deleteExercise,
   exercisesLoad,
   getExerciseById,
   storeWorkout,

@@ -1,0 +1,9 @@
+data/
+Docs/
+sw.js
+assets/
+node_modules/
+tests/fixtures/
+tests/mocks/
+*.pem
+package-lock.json

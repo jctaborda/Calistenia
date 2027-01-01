@@ -6,7 +6,7 @@ import { dirname, join } from 'path';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Only data-es.json exists - no separate data.json
+// data-es.json contains the Spanish exercise data (data.json exists but is not read in this test)
 const dataEs = JSON.parse(readFileSync(join(__dirname, '../../data/data-es.json'), 'utf-8'));
 const skillModulesEs = JSON.parse(
   readFileSync(join(__dirname, '../../data/skill-modules-es.json'), 'utf-8')

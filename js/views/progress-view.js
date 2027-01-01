@@ -255,7 +255,6 @@ class SimpleChartRenderer {
 export async function renderProgressView() {
   const main = document.getElementById('app');
   const state = getState();
-  const { user } = state;
 
   // M-03: Capture route token before async operations to prevent stale renders
   const renderToken = ++window._progressViewRenderToken || (window._progressViewRenderToken = 1);
@@ -278,7 +277,6 @@ export async function renderProgressView() {
 
   // Load data - M-06 FIX: Parallelize independent awaits for better performance
   // Note: Progress tracking methods are now synchronous, so we can call them directly
-  const weeklyVolume = progressTrackingService.getWeeklyVolume(4);
   const prs = progressTrackingService.getExercisePRs();
   const muscleBalance = progressTrackingService.getMuscleGroupBalance();
   const streakData = progressTrackingService.getStreakData();
@@ -717,7 +715,7 @@ function renderWeightProgressChart(container, history, exercises) {
 
   // Find exercises with weight data
   const exercisesWithWeight = Object.entries(exerciseWeights)
-    .filter(([_, data]) => data.data.length > 0)
+    .filter(([, data]) => data.data.length > 0)
     .map(([id, data]) => ({ id, ...data }))
     .sort((a, b) => b.data.length - a.data.length);
 

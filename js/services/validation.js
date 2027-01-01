@@ -154,7 +154,7 @@ export class ValidationService {
         }
         return { valid: true, error: null };
       }
-    } catch (_) {
+    } catch {
       // Fall through to the invalid result below
     }
 

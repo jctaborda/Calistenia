@@ -23,7 +23,7 @@ export async function renderSkillModuleDetailView(moduleId) {
       window.location.hash = '#skill-modules';
       return;
     }
-  } catch (error) {
+  } catch {
     main.innerHTML =
       renderHeader() +
       `

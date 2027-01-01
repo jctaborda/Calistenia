@@ -255,7 +255,7 @@ async function restoreItem(type, originalId) {
  */
 async function cleanupExpiredItems() {
   try {
-    const result = await clearExpiredDeletedItems(UNDO_RETENTION_MS);
+    await clearExpiredDeletedItems(UNDO_RETENTION_MS);
   } catch (error) {
     logger.error('Error cleaning up expired items:', error);
   } finally {

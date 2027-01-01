@@ -10,7 +10,7 @@ import { logger } from '../utils/logger.js';
 export function renderWorkoutDetailView(workoutIndex) {
   const main = document.getElementById('app');
   const state = getState();
-  const { history = [], exercises = [] } = state;
+  const { history = [] } = state;
   const weightUnit = state.settings?.units === 'imperial' ? 'lbs' : 'kg';
   const workout = history[workoutIndex];
 
