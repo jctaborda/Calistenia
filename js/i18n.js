@@ -61,7 +61,7 @@ const translations = {
 
     // Onboarding
     'onboarding.title': 'Welcome to Calisthenics Mastery',
-    'onboarding.subtitle': 'Let\'s personalize your experience',
+    'onboarding.subtitle': "Let's personalize your experience",
     'onboarding.name_label': 'Your Name',
     'onboarding.name_placeholder': 'Enter your name',
     'onboarding.skip': 'Skip',
@@ -112,7 +112,8 @@ const translations = {
     'routines.title': 'Workout Routines',
     'routines.heading': 'Routines',
     'routines.recently_deleted': 'Recently Deleted ({{count}})',
-    'routines.recently_deleted_desc': 'Routines are kept for 30 days and can be restored. After that, they are permanently removed.',
+    'routines.recently_deleted_desc':
+      'Routines are kept for 30 days and can be restored. After that, they are permanently removed.',
     'routines.edit_aria': 'Edit routine',
     'routines.delete_aria': 'Delete routine',
     'routines.warmup': 'Warmup',
@@ -176,7 +177,8 @@ const translations = {
     'active_workout.no_active_workout': 'No active workout.',
     'active_workout.exercise_data_not_found': 'Exercise data not found.',
     'active_workout.exercise_not_found': 'Exercise not found.',
-    'active_workout.confirm_leave': 'You have an active workout in progress. Are you sure you want to leave?',
+    'active_workout.confirm_leave':
+      'You have an active workout in progress. Are you sure you want to leave?',
 
     // Workout Modals
     'workout_modal.current_sets': 'Current Sets: {{count}}',
@@ -247,7 +249,7 @@ const translations = {
 
     // Progress & Analytics
     'progress.not_enough_data': 'Not enough data',
-    'progress.progression_reason': 'You\'re averaging {{reps}} reps. Consider increasing weight!',
+    'progress.progression_reason': "You're averaging {{reps}} reps. Consider increasing weight!",
     'progress.keep_training': 'Keep training at current weight',
     'progress.title': 'Progress & Analytics',
     'progress.total_workouts': 'Total Workouts',
@@ -259,8 +261,9 @@ const translations = {
     'progress.weight_progress': 'Weight Progress',
     'progress.weight_progress_exercises': 'Weight Progression by Exercise',
     'progress.weight_progress.description':
-      'Track your weight progression across exercises. Shows volume (reps × weight) over time for exercises where you\'ve used weight.',
-    'progress.weight_progress.empty': 'No weight data yet. Start adding weight to your exercises to track progression!',
+      "Track your weight progression across exercises. Shows volume (reps × weight) over time for exercises where you've used weight.",
+    'progress.weight_progress.empty':
+      'No weight data yet. Start adding weight to your exercises to track progression!',
     'progress.muscle_balance': 'Muscle Balance',
     'progress.duration_trends': 'Duration Trends',
     'progress.schedules': 'Schedules',
@@ -516,8 +519,7 @@ const translations = {
       'Local storage is full. Your recent changes are saved in the app database; export a backup to free space.',
     'database.update_blocked':
       'Database update is blocked by another tab. Close other app tabs and try again.',
-    'database.version_changed':
-      'The app database was updated in another tab. Reload to continue.',
+    'database.version_changed': 'The app database was updated in another tab. Reload to continue.',
 
     // Workout workflow
     'workflow.confirm_finish': 'Are you sure you want to finish this workout?',
@@ -561,7 +563,7 @@ const translations = {
     'shared_workout.title': 'Shared Workout',
     'shared_workout.not_found': 'Workout Not Found',
     'shared_workout.not_found_desc':
-      'The shared workout you\'re looking for doesn\'t exist or has been removed.',
+      "The shared workout you're looking for doesn't exist or has been removed.",
     'shared_workout.back': 'Back to Home',
     'shared_workout.shared_on': 'Shared on',
     'shared_workout.comments': 'Comments',
@@ -642,7 +644,7 @@ const translations = {
     // Exercise Details
     'exercise_details.no_description': 'No description available.',
     'exercise_details.none_specified': 'None specified',
-    'exercise_details.progression_none': 'None - you\'ve mastered this exercise!',
+    'exercise_details.progression_none': "None - you've mastered this exercise!",
     'exercise_details.image': 'image',
     'exercise_details.not_found': 'Exercise not found.',
     'exercise_details.exercise_information': 'Exercise Information',
@@ -800,7 +802,8 @@ const translations = {
     ai_camera_not_found: 'No camera found on this device.',
     ai_camera_in_use: 'Camera is in use by another app. Close other camera apps and try again.',
     ai_model_load_error: 'AI model failed to load. Check your connection and try again.',
-    ai_offline_error: 'AI tracking requires internet connection for first load. Please connect and try again.',
+    ai_offline_error:
+      'AI tracking requires internet connection for first load. Please connect and try again.',
     ai_start_camera: 'Allow Camera Access',
     ai_permission_explainer:
       'AI form tracking needs camera access to analyze your form in real time.',
@@ -822,7 +825,7 @@ const translations = {
     'summary.completed_exercises': 'You completed {{count}} exercises today! Great work!',
     'summary.total_volume': 'Total Volume:',
     'summary.recent_achievements': '🎉 Recent Achievements',
-    'summary.feedback_heading': 'How was today\'s workout?',
+    'summary.feedback_heading': "How was today's workout?",
     'summary.feedback_instruction': 'Rate the difficulty to help us improve your future workouts:',
     'summary.rating_easy': 'Too Easy',
     'summary.rating_right': 'Just Right',
@@ -854,7 +857,7 @@ const translations = {
     'completion.total_sets': 'Total Sets Completed:',
     'completion.avg_rest': 'Avg Rest Time:',
     'completion.log_reps_prompt':
-      'Great job! Now let\'s log the reps you actually completed for each set.',
+      "Great job! Now let's log the reps you actually completed for each set.",
     'completion.achievements_unlocked': '🎉 Achievements Unlocked!',
     'completion.target': 'Target: {{sets}} sets ✕ {{reps}} reps',
     'completion.set_reps': 'Set {{number}} - Reps completed:',
@@ -958,7 +961,7 @@ const translations = {
     'skill_module_detail.view_details': 'View Details →',
     'skill_module_detail.congrats': '🎉 Congratulations!',
     'skill_module_detail.congrats_desc':
-      'You\'ve completed all exercises in the {{name}} progression. Great work on your dedication and progress!',
+      "You've completed all exercises in the {{name}} progression. Great work on your dedication and progress!",
 
     // Skills Tree
     'skills_tree.basic_skills': 'Basic Skills',
@@ -995,7 +998,7 @@ const translations = {
     'exercise_form.progression_hint':
       'Hold Ctrl/Cmd to select multiple exercises that are progressions from this one.',
     'exercise_form.form_cue_placeholder': 'e.g., Keep your core tight',
-    'exercise_form.mistake_placeholder': 'e.g., Don\'t let hips sag',
+    'exercise_form.mistake_placeholder': "e.g., Don't let hips sag",
     'exercise_form.remove': 'Remove',
 
     // Exercise Form - Toast messages (M-09 FIX)
@@ -1075,6 +1078,9 @@ const translations = {
     'exercises.aria_pagination': 'Exercise pagination',
     'exercises.aria_page_numbers': 'Page numbers',
     'exercises.aria_close_filters': 'Close filters',
+    'exercise_details.remove_favorite': 'Remove from favorites',
+    'exercise_details.add_favorite': 'Add to favorites',
+    'exercise_form.edit_title': 'Edit Exercise',
 
     // Export/Import
     'export_import.download_btn': '⬇ Download Backup',
@@ -1195,8 +1201,10 @@ const translations = {
     'data_sync.success': 'Data updated successfully!',
 
     // Edit Session
-    'edit_session.unsaved_changes_warning': 'You have unsaved changes. Are you sure you want to leave?',
-    'edit_session.discard_changes_warning': 'You have unsaved changes. Are you sure you want to discard them?',
+    'edit_session.unsaved_changes_warning':
+      'You have unsaved changes. Are you sure you want to leave?',
+    'edit_session.discard_changes_warning':
+      'You have unsaved changes. Are you sure you want to discard them?',
 
     // Install Prompt
     'install_prompt.message': 'Install Calisthenics Mastery for offline access!',
@@ -1316,7 +1324,8 @@ const translations = {
     'routines.title': 'Rutinas de Entrenamiento',
     'routines.heading': 'Rutinas',
     'routines.recently_deleted': 'Eliminados Recientemente ({{count}})',
-    'routines.recently_deleted_desc': 'Las rutinas se conservan durante 30 días y se pueden restaurar. Después, se eliminan permanentemente.',
+    'routines.recently_deleted_desc':
+      'Las rutinas se conservan durante 30 días y se pueden restaurar. Después, se eliminan permanentemente.',
     'routines.edit_aria': 'Editar rutina',
     'routines.delete_aria': 'Eliminar rutina',
     'routines.warmup': 'Calentamiento',
@@ -1330,7 +1339,8 @@ const translations = {
     'routines.delete_forever_btn': 'Eliminar Permanentemente',
     'routines.this_routine': 'esta rutina',
     'routines.restore_confirm': '¿Restaurar la rutina "{{name}}"?',
-    'routines.permanent_delete_confirm': '¿Eliminar permanentemente "{{name}}"? Esta acción no se puede deshacer.',
+    'routines.permanent_delete_confirm':
+      '¿Eliminar permanentemente "{{name}}"? Esta acción no se puede deshacer.',
     'routines.restore_failed': 'Error al restaurar la rutina',
     'routines.permanently_deleted': 'Rutina eliminada permanentemente',
     'routines.permanent_delete_failed': 'Error al eliminar la rutina',
@@ -1377,7 +1387,8 @@ const translations = {
     'active_workout.no_active_workout': 'Sin entrenamiento activo.',
     'active_workout.exercise_data_not_found': 'Datos de ejercicio no encontrados.',
     'active_workout.exercise_not_found': 'Ejercicio no encontrado.',
-    'active_workout.confirm_leave': 'Tienes un entrenamiento activo en progreso. ¿Estás seguro de que quieres salir?',
+    'active_workout.confirm_leave':
+      'Tienes un entrenamiento activo en progreso. ¿Estás seguro de que quieres salir?',
 
     // Modales de Entrenamiento
     'workout_modal.current_sets': 'Series actuales: {{count}}',
@@ -1448,7 +1459,8 @@ const translations = {
 
     // Progress & Analytics
     'progress.not_enough_data': 'No hay suficientes datos',
-    'progress.progression_reason': 'Estás promediando {{reps}} repeticiones. ¡Considera aumentar el peso!',
+    'progress.progression_reason':
+      'Estás promediando {{reps}} repeticiones. ¡Considera aumentar el peso!',
     'progress.keep_training': 'Continúa entrenando con el peso actual',
     'progress.title': 'Progreso y Análisis',
     'progress.total_workouts': 'Entrenamientos Totales',
@@ -1611,8 +1623,10 @@ const translations = {
     'error.load_categories_failed': 'No se pudieron cargar las categorías. Comprueba tu conexión.',
     'error.load_muscles_failed': 'No se pudieron cargar los músculos. Comprueba tu conexión.',
     'error.load_equipment_failed': 'No se pudo cargar el equipo. Comprueba tu conexión.',
-    'error.load_difficulties_failed': 'No se pudieron cargar las dificultades. Comprueba tu conexión.',
-    'error.load_modules_failed': 'No se pudieron cargar los módulos de habilidades. Comprueba tu conexión.',
+    'error.load_difficulties_failed':
+      'No se pudieron cargar las dificultades. Comprueba tu conexión.',
+    'error.load_modules_failed':
+      'No se pudieron cargar los módulos de habilidades. Comprueba tu conexión.',
     'error.save_failed': 'Error al guardar. Inténtalo de nuevo.',
     'error.delete_failed': 'Error al eliminar. Inténtalo de nuevo.',
     'error.update_failed': 'Error al actualizar. Inténtalo de nuevo.',
@@ -1792,7 +1806,8 @@ const translations = {
     'builder.routine_updated': '¡Rutina actualizada y guardada exitosamente!',
     'builder.routine_update_error': 'Error al actualizar la rutina: ',
     'builder.save_error': 'Error al guardar el módulo: ',
-    'builder.unsaved_changes_confirm': 'Tienes cambios sin guardar. ¿Estás seguro de que quieres salir?',
+    'builder.unsaved_changes_confirm':
+      'Tienes cambios sin guardar. ¿Estás seguro de que quieres salir?',
 
     // Export/Import
     'export_import.header': 'Exportar e Importar',
@@ -1936,7 +1951,8 @@ const translations = {
     'progress.weight_progress_exercises': 'Progreso de Peso por Ejercicio',
     'progress.weight_progress.description':
       'Rastreza tu progreso de peso en los ejercicios. Muestra el volumen (repeticiones × peso) a lo largo del tiempo para los ejercicios donde has usado peso.',
-    'progress.weight_progress.empty': 'Aún no hay datos de peso. ¡Empieza a añadir peso a tus ejercicios para rastrear el progreso!',
+    'progress.weight_progress.empty':
+      'Aún no hay datos de peso. ¡Empieza a añadir peso a tus ejercicios para rastrear el progreso!',
 
     // Voice Cues
     'voice_cue.rest_complete': 'Descanso completo. ¿Listo para la siguiente serie?',
@@ -2291,6 +2307,9 @@ const translations = {
     'exercises.aria_pagination': 'Paginación de ejercicios',
     'exercises.aria_page_numbers': 'Números de página',
     'exercises.aria_close_filters': 'Cerrar filtros',
+    'exercise_details.remove_favorite': 'Quitar de favoritos',
+    'exercise_details.add_favorite': 'Agregar a favoritos',
+    'exercise_form.edit_title': 'Editar Ejercicio',
 
     // Exportar/Importar
     'export_import.download_btn': '⬇ Descargar Copia de Seguridad',
@@ -2418,8 +2437,10 @@ const translations = {
     'data_sync.success': '¡Datos actualizados exitosamente!',
 
     // Edit Session
-    'edit_session.unsaved_changes_warning': 'Tienes cambios sin guardar. ¿Estás seguro de que quieres salir?',
-    'edit_session.discard_changes_warning': 'Tienes cambios sin guardar. ¿Estás seguro de que quieres descartarlos?',
+    'edit_session.unsaved_changes_warning':
+      'Tienes cambios sin guardar. ¿Estás seguro de que quieres salir?',
+    'edit_session.discard_changes_warning':
+      'Tienes cambios sin guardar. ¿Estás seguro de que quieres descartarlos?',
 
     // Install Prompt
     'install_prompt.message': '¡Instala Dominio de Calistenia para acceso sin conexión!',

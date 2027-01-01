@@ -1,5 +1,11 @@
 // Shared workout and comments database operations
-import { openDatabase, STORES, attachTransactionError, isQuotaExceededError, showQuotaExceededMessage } from './connection.js';
+import {
+  openDatabase,
+  STORES,
+  attachTransactionError,
+  isQuotaExceededError,
+  showQuotaExceededMessage,
+} from './connection.js';
 import { logger } from '../../utils/logger.js';
 
 // Shared workout operations (M-14: IndexedDB instead of localStorage)

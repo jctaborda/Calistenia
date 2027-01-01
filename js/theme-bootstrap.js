@@ -1,6 +1,6 @@
 // Theme bootstrap script - runs before page render to prevent FOUC
 // Moved from inline script in index.html to improve CSP security
-(function() {
+(function () {
   const savedTheme = localStorage.getItem('theme') || 'system';
   const root = document.documentElement;
 

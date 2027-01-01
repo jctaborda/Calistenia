@@ -71,7 +71,7 @@ describe('AI Workout View', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockExerciseId = 1;
-    
+
     // Ensure #app element exists for view rendering
     const appElement = document.getElementById('app');
     if (!appElement) {
@@ -79,7 +79,7 @@ describe('AI Workout View', () => {
       newApp.id = 'app';
       document.body.appendChild(newApp);
     }
-    
+
     // Mock navigator.mediaDevices for camera tests
     if (!navigator.mediaDevices) {
       Object.defineProperty(navigator, 'mediaDevices', {
@@ -113,28 +113,28 @@ describe('AI Workout View', () => {
   describe('Rendering', () => {
     it('should render AI workout view container', async () => {
       await AiWorkoutView.render(mockExerciseId);
-      
+
       const container = document.querySelector('.view-ai-workout');
       expect(container).toBeDefined();
     });
 
     it('should include camera video element', async () => {
       await AiWorkoutView.render(mockExerciseId);
-      
+
       const video = document.getElementById('ai-video');
       expect(video).toBeDefined();
     });
 
     it('should display exercise selector', async () => {
       await AiWorkoutView.render(mockExerciseId);
-      
+
       const select = document.getElementById('exercise-select');
       expect(select).toBeDefined();
     });
 
     it('should include AI feedback overlay container', async () => {
       await AiWorkoutView.render(mockExerciseId);
-      
+
       const overlay = document.getElementById('ai-feedback-overlay');
       expect(overlay).toBeDefined();
     });
@@ -143,7 +143,7 @@ describe('AI Workout View', () => {
   describe('Camera Access', () => {
     it('should request camera access on mount', async () => {
       await AiWorkoutView.render(mockExerciseId);
-      
+
       // Camera access is requested when user clicks start
       // This is tested in the integration tests
       expect(navigator.mediaDevices).toBeDefined();
@@ -156,9 +156,9 @@ describe('AI Workout View', () => {
         writable: true,
         configurable: true,
       });
-      
+
       await AiWorkoutView.render(mockExerciseId);
-      
+
       // Should show error message
       const { show } = await import('../../js/services/toast-service.js');
       expect(show).toHaveBeenCalled();
@@ -168,15 +168,15 @@ describe('AI Workout View', () => {
   describe('Service Integration', () => {
     it('should initialize voice cues service', async () => {
       const { voiceCuesService } = await import('../../js/services/voice-cues-service.js');
-      
+
       await AiWorkoutView.render(mockExerciseId);
-      
+
       expect(voiceCuesService.initialize).toHaveBeenCalled();
     });
 
     it('should get exercises from state', async () => {
       await AiWorkoutView.render(mockExerciseId);
-      
+
       expect(getState).toHaveBeenCalled();
     });
   });

@@ -368,8 +368,8 @@ export async function renderProgressView() {
             <h3>${t('progress.top_prs')}</h3>
             <div class="list-grid">
               ${(prs.slice(0, 10) || [])
-    .map(
-      (pr) => `
+                .map(
+                  (pr) => `
                 <div class="card-row">
                   <div>
                     <strong>${escapeHtml(pr.exerciseName)}</strong>
@@ -380,9 +380,9 @@ export async function renderProgressView() {
                   </div>
                   <button class="btn btn-secondary btn-sm" data-nav="#exercise/${escapeHtml(String(pr.exerciseId))}">${t('common.view')}</button>
                 </div>
-              `,
-    )
-    .join('')}
+              `
+                )
+                .join('')}
             </div>
           </div>
         </div>
@@ -404,10 +404,10 @@ export async function renderProgressView() {
             <h3>${t('progress.muscle_details')}</h3>
             <div class="list-grid">
               ${Object.values(muscleBalance)
-    .filter((m) => m.volume > 0)
-    .sort((a, b) => b.volume - a.volume)
-    .map(
-      (m) => `
+                .filter((m) => m.volume > 0)
+                .sort((a, b) => b.volume - a.volume)
+                .map(
+                  (m) => `
                   <div class="card-row">
                     <div class="flex-between">
                       <strong>${escapeHtml(m.name)}</strong>
@@ -417,9 +417,9 @@ export async function renderProgressView() {
                       <div class="progress-bar-fill" style="--pct: ${m.percentage}%"></div>
                     </div>
                   </div>
-                `,
-    )
-    .join('')}
+                `
+                )
+                .join('')}
             </div>
           </div>
         </div>
@@ -457,8 +457,8 @@ export async function renderProgressView() {
               <h3>${t('progress.upcoming_workouts')}</h3>
               <div class="list-grid">
                 ${(routineSchedulingService.getUpcomingSchedules(10) || [])
-    .map(
-      (schedule) => `
+                  .map(
+                    (schedule) => `
                   <div class="card-row">
                     <div>
                       <strong>${escapeHtml(schedule.routineName)}</strong>
@@ -472,17 +472,17 @@ export async function renderProgressView() {
                       <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel')}</button>
                     </div>
                   </div>
-                `,
-    )
-    .join('')}
+                `
+                  )
+                  .join('')}
               </div>
             </div>
             <div>
               <h3>${t('progress.recurring_workouts')}</h3>
               <div class="list-grid">
                 ${(routineSchedulingService.getRecurringSchedules() || [])
-    .map(
-      (schedule) => `
+                  .map(
+                    (schedule) => `
                   <div class="card-row">
                     <div>
                       <strong>${escapeHtml(schedule.routineName)}</strong>
@@ -492,9 +492,9 @@ export async function renderProgressView() {
                     </div>
                       <button class="btn btn-secondary btn-sm" data-cancel-schedule="${escapeHtml(String(schedule.id))}">${t('common.cancel')}</button>
                   </div>
-                `,
-    )
-    .join('')}
+                `
+                  )
+                  .join('')}
               </div>
             </div>
           </div>
@@ -642,7 +642,7 @@ export async function renderProgressView() {
         { id: routine.id, name: routine.name },
         scheduledDate,
         recurring ? scheduledDate.getDay() : null,
-        recurring,
+        recurring
       );
 
       show(t('progress.scheduled_success'), 'success');
@@ -706,7 +706,7 @@ function renderWeightProgressChart(container, history, exercises) {
       // Get weight data if available
       const sets = exercise.actualRepsWithWeight || [];
       const maxWeightInWorkout = Math.max(
-        ...sets.map((s) => (typeof s === 'object' ? s.weight || 0 : 0)),
+        ...sets.map((s) => (typeof s === 'object' ? s.weight || 0 : 0))
       );
       const totalVolume = sets.reduce((sum, s) => {
         const reps = typeof s === 'object' ? s.reps : s;
@@ -747,14 +747,13 @@ function renderWeightProgressChart(container, history, exercises) {
             ${t('progress.total_volume')}: ${escapeHtml(ex.data.reduce((sum, d) => sum + d.totalVolume, 0))}kg
           </div>
         </div>
-      `,
+      `
       )
       .join('');
   }
 
   if (exercisesWithWeight.length === 0) {
-    container.innerHTML =
-      `<p class="empty-state">${t('progress.weight_progress.empty')}</p>`;
+    container.innerHTML = `<p class="empty-state">${t('progress.weight_progress.empty')}</p>`;
     return;
   }
 

@@ -19,11 +19,7 @@ let isRestarting = false; // W-18 FIX: Track restart-in-flight state
  */
 function getCameraErrorMessage(error) {
   const msg = error.message || '';
-  if (
-    error.name === 'NotAllowedError' ||
-    msg.includes('permission') ||
-    msg.includes('denied')
-  ) {
+  if (error.name === 'NotAllowedError' || msg.includes('permission') || msg.includes('denied')) {
     return t('ai_camera_not_allowed');
   } else if (error.name === 'NotFoundError' || msg.includes('No video devices')) {
     return t('ai_camera_not_found');
@@ -387,7 +383,13 @@ async function startAITracking(exerciseId, aiConfig = null, viewToken = aiViewTo
 
     // Check if auto-advance is enabled and target reps reached
     const targetReps = targetRepsEl ? parseInt(targetRepsEl.textContent, 10) : NaN;
-    if (autoAdvanceEnabled && Number.isFinite(targetReps) && targetReps > 0 && count >= targetReps && !autoAdvanced) {
+    if (
+      autoAdvanceEnabled &&
+      Number.isFinite(targetReps) &&
+      targetReps > 0 &&
+      count >= targetReps &&
+      !autoAdvanced
+    ) {
       autoAdvanced = true;
       show(t('toast.ai_reps_completed', { count: targetReps }));
 

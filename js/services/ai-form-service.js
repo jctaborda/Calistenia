@@ -192,7 +192,7 @@ export class AIFormService {
           clearTimeout(timeout);
           resolve();
         },
-        { once: true },
+        { once: true }
       );
       this.video.addEventListener(
         'error',
@@ -202,7 +202,7 @@ export class AIFormService {
           this.video.remove();
           reject(new Error('Video element failed to load'));
         },
-        { once: true },
+        { once: true }
       );
     });
 

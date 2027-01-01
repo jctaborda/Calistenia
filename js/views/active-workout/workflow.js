@@ -198,7 +198,7 @@ export async function handleNextSetClick() {
                   // Remove setStartedAt - it will be set when user clicks Next Set
                 },
               },
-              { silent: true },
+              { silent: true }
             );
           }
         });
@@ -229,7 +229,7 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
     currentExerciseIndex,
     currentSetIndex,
     workoutWorkflowService.getExerciseData(currentExerciseIndex, routine),
-    routine,
+    routine
   );
 
   const { activeWorkout } = getState();
@@ -241,7 +241,7 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
   if (result.action === 'complete_workout') {
     updateState(
       { activeWorkout: { ...activeWorkout, setHistory: updatedHistory } },
-      { silent: true },
+      { silent: true }
     );
     currentRestStartTime = null;
     isShowingRestTimer = false;
@@ -250,18 +250,18 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
   } else if (result.action === 'next_exercise') {
     updateState(
       { activeWorkout: { ...result.newState, setHistory: updatedHistory } },
-      { silent: true },
+      { silent: true }
     );
     currentRestStartTime = null;
     isShowingRestTimer = false;
 
     const nextExerciseData = workoutWorkflowService.getExerciseData(
       result.newState.currentExerciseIndex,
-      routine,
+      routine
     );
     if (nextExerciseData) {
       const nextExercise = exercises.find(
-        (e) => String(e.id) === String(nextExerciseData.exerciseId),
+        (e) => String(e.id) === String(nextExerciseData.exerciseId)
       );
       if (nextExercise && voiceCuesService.isEnabled()) {
         voiceCuesService.announceNextExercise(nextExercise.name);
@@ -273,7 +273,7 @@ function advanceWorkout(currentExerciseIndex, currentSetIndex, routine) {
   } else {
     updateState(
       { activeWorkout: { ...result.newState, setHistory: updatedHistory } },
-      { silent: true },
+      { silent: true }
     );
     currentRestStartTime = null;
     isShowingRestTimer = false;

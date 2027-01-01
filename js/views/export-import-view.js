@@ -32,10 +32,11 @@ function isStillOnExportImportRoute() {
 export async function renderExportImportView() {
   const main = document.getElementById('app');
   const state = getState();
-  
+
   // R-19 FIX: Capture render token to detect route changes
-  const renderToken = ++window._exportImportViewRenderToken || (window._exportImportViewRenderToken = 1);
-  
+  const renderToken =
+    ++window._exportImportViewRenderToken || (window._exportImportViewRenderToken = 1);
+
   // R-19 FIX: Include skill modules in data presence check
   const hasWorkouts = (state.history?.length || 0) > 0;
   const hasPrograms =
@@ -53,19 +54,19 @@ export async function renderExportImportView() {
           <p class="description">${t('export_import.export_desc')}</p>
           
           ${
-  hasWorkouts || hasPrograms
-    ? `
+            hasWorkouts || hasPrograms
+              ? `
             <button id="btn-download-export" class="btn btn-primary btn-large">
               ${t('export_import.download_btn')}
             </button>
             `
-    : `
+              : `
             <div class="empty-state">
               <p class="empty-icon">📦</p>
               <p>${t('export_import.no_data')}</p>
             </div>
             `
-}
+          }
           
           <div id="export-info" class="info-box hidden">
             <p><strong>${t('export_import.backup_created')}</strong> <span id="export-timestamp"></span></p>
@@ -91,8 +92,8 @@ export async function renderExportImportView() {
         </section>
 
         ${
-  hasWorkouts || hasPrograms
-    ? `
+          hasWorkouts || hasPrograms
+            ? `
         <section class="card danger-section">
           <h3>${t('export_import.clear_user_data')}</h3>
           <p class="description">${t('export_import.clear_desc')}</p>
@@ -104,8 +105,8 @@ export async function renderExportImportView() {
           <div id="clear-status" class="status-box hidden" role="alert" aria-live="polite" aria-atomic="true"></div>
         </section>
         `
-    : ''
-}
+            : ''
+        }
       </div>
     </div>
   `;
@@ -131,12 +132,12 @@ function setupEventListeners() {
     const handler = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      
+
       // R-19 FIX: Check route token before async operations
       if (renderToken !== window._exportImportViewRenderToken) {
         return; // User navigated away, discard stale operation
       }
-      
+
       await handleImportFile(e);
     };
     importInput.addEventListener('change', handler);
@@ -188,7 +189,7 @@ async function handleDownloadExport() {
     // Show success info using routineCount (fixed field name)
     exportInfo.classList.remove('hidden');
     document.getElementById('export-timestamp').textContent = new Date(
-      metadata.exportedAt,
+      metadata.exportedAt
     ).toLocaleString();
     document.getElementById('export-counts').textContent = t('export_import.export_counts', {
       workouts: metadata.workoutCount,
@@ -203,7 +204,7 @@ async function handleDownloadExport() {
       setTimeout(() => {
         downloadBtn.disabled = false;
         downloadBtn.innerHTML = t('export_import.download_another');
-      }, 2000),
+      }, 2000)
     );
   } catch (error) {
     show(`${t('export_import.error_label')}${error.message}`, 'error');
@@ -224,7 +225,7 @@ async function handleImportFile(event) {
     importBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.importing')}`;
 
     const service = await getExportImportService();
-    
+
     // R-18 FIX: Pass importUserData callback to importFromFile
     const result = await service.importFromFile(file, service.importUserData.bind(service));
 
@@ -241,10 +242,10 @@ async function handleImportFile(event) {
           ${stats.skillModules.imported > 0 ? `<li>${t('export_import.stats_modules', { imported: stats.skillModules.imported, skipped: stats.skillModules.skipped })}</li>` : ''}
         </ul>
         ${
-  result.stats.errors.length > 0
-    ? `<p class="error"><strong>${t('export_import.errors')}</strong><br/>${result.stats.errors.map(err => escapeHtml(err)).join('<br/>')}</p>`
-    : ''
-}
+          result.stats.errors.length > 0
+            ? `<p class="error"><strong>${t('export_import.errors')}</strong><br/>${result.stats.errors.map((err) => escapeHtml(err)).join('<br/>')}</p>`
+            : ''
+        }
       `;
 
       // M-16 FIX: Track timeout ID so it's cancelled if the user navigates away
@@ -252,14 +253,15 @@ async function handleImportFile(event) {
         setTimeout(async () => {
           if (!isStillOnExportImportRoute()) return;
           // Reload schedules to ensure service state is in sync after import
-          const { routineSchedulingService } = await import('../services/routine-scheduling-service.js');
+          const { routineSchedulingService } =
+            await import('../services/routine-scheduling-service.js');
           await routineSchedulingService.reloadSchedules();
           // Refresh state from IndexedDB after import
           await loadDataToState();
           if (isStillOnExportImportRoute()) {
             window.location.hash = '#home';
           }
-        }, 3000),
+        }, 3000)
       );
     } else {
       // Handle validation errors with detailed messages
@@ -329,7 +331,7 @@ async function handleClearData() {
         if (isStillOnExportImportRoute()) {
           window.location.hash = '#home';
         }
-      }, 2000),
+      }, 2000)
     );
   } catch (error) {
     clearStatus.classList.remove('hidden');

@@ -5,6 +5,7 @@ import { getState, updateState } from '../services/state.js';
 import { fetchSkillModules } from '../services/api.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { isModuleCompleted } from '../utils/helpers.js';
+import { logger } from '../utils/logger.js';
 
 export async function renderSkillModulesView() {
   const main = document.getElementById('app');
@@ -16,7 +17,9 @@ export async function renderSkillModulesView() {
     if (!Array.isArray(modulesData)) {
       throw new Error('Expected array of modules');
     }
-  } catch {
+  } catch (error) {
+    // R-17 FIX: Add error logging instead of silent catch
+    logger.error('Error loading skill modules:', error);
     main.innerHTML =
       renderHeader() +
       `
@@ -44,11 +47,17 @@ export async function renderSkillModulesView() {
       
       <ul class="modules-list">
         ${modulesData
-    .map((module) => {
-      const progress = isModuleCompleted(module.exercises, history) ? 100 : 0;
-      const isCompleted = progress === 100;
+          .map((module) => {
+            // R-17 FIX: Calculate actual percentage instead of binary 0/100
+            const exercises = module.exercises || [];
+            const completedCount = exercises.filter((exId) =>
+              isExerciseCompleted(exId, history)
+            ).length;
+            const progress =
+              exercises.length > 0 ? Math.round((completedCount / exercises.length) * 100) : 0;
+            const isCompleted = progress === 100;
 
-      return `
+            return `
             <li class="module-item">
               <div class="workout-card module-card">
                 <h3 class="module-title">${escapeHtml(module.name)}</h3>
@@ -66,8 +75,8 @@ export async function renderSkillModulesView() {
               </div>
             </li>
           `;
-    })
-    .join('')}
+          })
+          .join('')}
       </ul>
     </div>
   `;
@@ -111,14 +120,7 @@ export async function renderSkillModulesView() {
     if (main._handleSkillModulesKeydown) {
       document.removeEventListener('keydown', main._handleSkillModulesKeydown);
     }
-    const createBtn = main.querySelector('#create-module-btn');
-    if (createBtn && createBtn._inlineClickListener) {
-      createBtn.removeEventListener('click', createBtn._inlineClickListener);
-    }
-    const treeBtn = main.querySelector('#skills-tree-btn');
-    if (treeBtn && treeBtn._inlineClickListener) {
-      treeBtn.removeEventListener('click', treeBtn._inlineClickListener);
-    }
+    // R-17 FIX: Remove dead _inlineClickListener code
     delete main.dataset.skillModulesViewListener;
     delete main._handleSkillModulesClick;
     delete main._handleSkillModulesKeydown;
@@ -129,6 +131,15 @@ export async function renderSkillModulesView() {
 
   // Keyboard shortcut for new module (Ctrl+N)
   const handleSkillModulesKeydown = (e) => {
+    // R-17 FIX: Ignore shortcuts when typing in inputs or contenteditable
+    if (
+      e.target.tagName === 'INPUT' ||
+      e.target.tagName === 'TEXTAREA' ||
+      e.target.isContentEditable
+    ) {
+      return;
+    }
+
     if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
       e.preventDefault();
       const createModuleBtn = main.querySelector('#create-module-btn');

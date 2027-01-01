@@ -15,7 +15,7 @@ describe('Data Cache Optimizations', () => {
   beforeEach(() => {
     // Reset modules to clear cache state
     vi.resetModules();
-    
+
     // Mock localStorage
     const localStorageMock = {
       store: {},
@@ -67,7 +67,7 @@ describe('Data Cache Optimizations', () => {
       const fetchCall = global.fetch.mock.calls[0][0];
       expect(fetchCall).toContain('data-version.json');
       expect(fetchCall).not.toContain('data.json');
-      
+
       // Version should match, so not stale
       expect(stale).toBe(false);
     });
@@ -124,9 +124,7 @@ describe('Data Cache Optimizations', () => {
       const newVersion = '2026-07-23T10:00:00.000Z';
 
       // Mock existing cached data
-      vi.spyOn(database, 'exercisesLoad').mockResolvedValue([
-        { id: 1, name: 'Push-Up' },
-      ]);
+      vi.spyOn(database, 'exercisesLoad').mockResolvedValue([{ id: 1, name: 'Push-Up' }]);
       vi.spyOn(database, 'routinesLoad').mockResolvedValue([]);
       vi.spyOn(database, 'categoriesLoad').mockResolvedValue([]);
       vi.spyOn(database, 'equipmentLoad').mockResolvedValue([]);
@@ -147,7 +145,10 @@ describe('Data Cache Optimizations', () => {
       global.fetch.mockResolvedValue({
         ok: true,
         json: async () => ({
-          exercises: [{ id: 1, name: 'Push-Up' }, { id: 2, name: 'Pull-Up' }],
+          exercises: [
+            { id: 1, name: 'Push-Up' },
+            { id: 2, name: 'Pull-Up' },
+          ],
           routines: [],
           categories: [],
           equipment: [],
@@ -161,7 +162,7 @@ describe('Data Cache Optimizations', () => {
       await initializeDataCache();
 
       // Wait for background fetch to complete
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Verify that store functions were called with new data
       expect(database.storeExercises).toHaveBeenCalled();
@@ -172,9 +173,7 @@ describe('Data Cache Optimizations', () => {
       const version = '2026-07-22T22:31:56.540Z';
 
       // Mock existing cached data
-      vi.spyOn(database, 'exercisesLoad').mockResolvedValue([
-        { id: 1, name: 'Push-Up' },
-      ]);
+      vi.spyOn(database, 'exercisesLoad').mockResolvedValue([{ id: 1, name: 'Push-Up' }]);
       vi.spyOn(database, 'routinesLoad').mockResolvedValue([]);
       vi.spyOn(database, 'categoriesLoad').mockResolvedValue([]);
       vi.spyOn(database, 'equipmentLoad').mockResolvedValue([]);
@@ -203,7 +202,7 @@ describe('Data Cache Optimizations', () => {
       await initializeDataCache();
 
       // Wait for background fetch
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Verify store functions were NOT called (version unchanged)
       expect(database.storeExercises).not.toHaveBeenCalled();
@@ -219,7 +218,9 @@ describe('Data Cache Optimizations', () => {
       vi.spyOn(database, 'storeMuscles').mockResolvedValue(undefined);
       vi.spyOn(database, 'storeDifficulties').mockResolvedValue(undefined);
       vi.spyOn(database, 'storeRoutines').mockResolvedValue(undefined);
-      const storeDataVersionSpy = vi.spyOn(database, 'storeDataVersion').mockResolvedValue(undefined);
+      const storeDataVersionSpy = vi
+        .spyOn(database, 'storeDataVersion')
+        .mockResolvedValue(undefined);
 
       await clearDataCache();
 
@@ -278,11 +279,7 @@ describe('Data Cache Optimizations', () => {
       vi.spyOn(database, 'storeDataVersion').mockResolvedValue(undefined);
 
       // Trigger multiple concurrent initializations
-      const promises = [
-        initializeDataCache(),
-        initializeDataCache(),
-        initializeDataCache(),
-      ];
+      const promises = [initializeDataCache(), initializeDataCache(), initializeDataCache()];
 
       await Promise.all(promises);
 

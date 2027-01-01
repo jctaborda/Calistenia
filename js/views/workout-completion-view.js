@@ -74,8 +74,8 @@ export async function renderWorkoutCompletionView() {
   <h2>${escapeHtml(routine.name)}</h2>
   
   ${
-  workoutStats.totalDuration
-    ? `
+    workoutStats.totalDuration
+      ? `
   <div class="workout-stats">
     <h3>${t('completion.stats_title')}</h3>
     <p><strong>${t('completion.total_duration')}</strong> ${formatDuration(workoutStats.totalDuration)}</p>
@@ -83,14 +83,14 @@ export async function renderWorkoutCompletionView() {
     <p><strong>${t('completion.avg_rest')}</strong> ${formatDuration(workoutStats.avgRestTime)}</p>
   </div>
   `
-    : ''
-}
+      : ''
+  }
   
   <p>${t('completion.log_reps_prompt')}</p>
   
   ${
-  newlyUnlockedAchievements.length > 0
-    ? `
+    newlyUnlockedAchievements.length > 0
+      ? `
   <div class="achievements-unlocked">
   <h3>${t('completion.achievements_unlocked')}</h3>
   ${newlyUnlockedAchievements
@@ -103,13 +103,13 @@ export async function renderWorkoutCompletionView() {
   <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
-  `,
+  `
     )
     .join('')}
   </div>
   `
-    : ''
-}
+      : ''
+  }
   
   <form id="workout-completion-form">
   ${routineExercises
@@ -151,7 +151,7 @@ export async function renderWorkoutCompletionView() {
   ${weightUnit}
   </label>
   </div>
-  `,
+  `
   ).join('')}
   </div>
   `;
@@ -193,16 +193,18 @@ export async function renderWorkoutCompletionView() {
           const exercise = exercises.find((e) => String(e.id) === String(exerciseData.exerciseId));
           // M-13 FIX: Use the same validated/clamped sets value as in the render
           const rawSets = Number(exerciseData.sets);
-          const sets = Number.isFinite(rawSets) ? Math.max(1, Math.min(50, Math.floor(rawSets))) : 1;
+          const sets = Number.isFinite(rawSets)
+            ? Math.max(1, Math.min(50, Math.floor(rawSets)))
+            : 1;
           const setArray = Array.from({ length: sets }, (_, setIndex) => {
             const input = form.querySelector(
-              `input[name="exercise-${exerciseIndex}-set-${setIndex}"]`,
+              `input[name="exercise-${exerciseIndex}-set-${setIndex}"]`
             );
             const reps = parseInt(input.value) || 0;
 
             // Collect weight data
             const weightInput = form.querySelector(
-              `input[name="exercise-${exerciseIndex}-set-${setIndex}-weight"]`,
+              `input[name="exercise-${exerciseIndex}-set-${setIndex}-weight"]`
             );
             const weightDisplay = weightInput
               ? parseFloat(weightInput.value) || 0
@@ -263,8 +265,11 @@ export async function renderWorkoutCompletionView() {
           // Show toast notifications
           newlyUnlocked.forEach((ach) => {
             show(
-              t('completion.achievement_unlocked', { name: ach.name, description: ach.description }),
-              'success',
+              t('completion.achievement_unlocked', {
+                name: ach.name,
+                description: ach.description,
+              }),
+              'success'
             );
           });
         }

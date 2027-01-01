@@ -1,5 +1,12 @@
 // Workout database operations
-import { openDatabase, STORES, attachTransactionError, isQuotaExceededError, showQuotaExceededMessage, loadAll } from './connection.js';
+import {
+  openDatabase,
+  STORES,
+  attachTransactionError,
+  isQuotaExceededError,
+  showQuotaExceededMessage,
+  loadAll,
+} from './connection.js';
 import { logger } from '../../utils/logger.js';
 
 export async function loadWorkouts() {

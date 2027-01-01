@@ -116,7 +116,7 @@ export class RoutineSchedulingService {
 
     const sent = notificationService.sendScheduledWorkoutReminder(
       { id: schedule.routineId, name: schedule.routineName },
-      schedule.scheduledDate,
+      schedule.scheduledDate
     );
 
     // M-39: only consume the reminder when it was actually displayed
@@ -133,9 +133,7 @@ export class RoutineSchedulingService {
    * @param {number} scheduleId - ID of schedule to cancel
    */
   cancelSchedule(scheduleId) {
-    const index = this.scheduledWorkouts.findIndex(
-      (s) => String(s.id) === String(scheduleId),
-    );
+    const index = this.scheduledWorkouts.findIndex((s) => String(s.id) === String(scheduleId));
     if (index !== -1) {
       const schedule = this.scheduledWorkouts[index];
       this.scheduledWorkouts.splice(index, 1);
@@ -145,9 +143,7 @@ export class RoutineSchedulingService {
       if (!schedule.recurring && schedule.scheduledDate) {
         import('./notification-service.js')
           .then(({ notificationService }) => {
-            notificationService.cancelScheduledNotification(
-              `routine-reminder-${schedule.id}`,
-            );
+            notificationService.cancelScheduledNotification(`routine-reminder-${schedule.id}`);
           })
           .catch(() => {});
       }
@@ -162,9 +158,7 @@ export class RoutineSchedulingService {
    * @param {number} scheduleId - ID of schedule to complete
    */
   completeSchedule(scheduleId) {
-    const schedule = this.scheduledWorkouts.find(
-      (s) => String(s.id) === String(scheduleId),
-    );
+    const schedule = this.scheduledWorkouts.find((s) => String(s.id) === String(scheduleId));
     if (schedule) {
       schedule.completed = true;
       schedule.completedAt = new Date().toISOString();
@@ -187,9 +181,7 @@ export class RoutineSchedulingService {
    * @param {number} scheduleId - ID of schedule to remove
    */
   removeSchedule(scheduleId) {
-    const index = this.scheduledWorkouts.findIndex(
-      (s) => String(s.id) === String(scheduleId),
-    );
+    const index = this.scheduledWorkouts.findIndex((s) => String(s.id) === String(scheduleId));
     if (index !== -1) {
       const schedule = this.scheduledWorkouts[index];
       this.scheduledWorkouts.splice(index, 1);
@@ -291,7 +283,7 @@ export class RoutineSchedulingService {
         // M12 FIX: Validate structure before assigning
         if (Array.isArray(parsed)) {
           this.scheduledWorkouts = parsed.filter(
-            (s) => s && typeof s === 'object' && s.id !== undefined,
+            (s) => s && typeof s === 'object' && s.id !== undefined
           );
         } else {
           logger.warn('[RoutineScheduling] Invalid scheduledWorkouts structure, resetting');
@@ -486,10 +478,10 @@ export class RoutineSchedulingService {
     const completionRate =
       totalScheduled.length > 0
         ? Math.round(
-          (completed.filter((c) => new Date(c.scheduledDate) < now).length /
+            (completed.filter((c) => new Date(c.scheduledDate) < now).length /
               totalScheduled.length) *
-              100,
-        )
+              100
+          )
         : 0;
 
     return {

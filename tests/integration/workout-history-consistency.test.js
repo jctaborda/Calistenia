@@ -1,9 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import {
-  exportUserData,
-  importUserData,
-  clearUserData,
-} from '../../js/services/export-import.js';
+import { exportUserData, importUserData, clearUserData } from '../../js/services/export-import.js';
 import { initializeState, getState, updateState } from '../../js/services/state.js';
 
 // Mock the database functions
@@ -28,16 +24,18 @@ vi.mock('../../js/services/database.js', () => ({
   modulesLoad: vi.fn(() => Promise.resolve({ modules: [], es: {} })),
   storeModules: vi.fn(() => Promise.resolve({ success: true })),
   getDatabaseSize: vi.fn(() => Promise.resolve({ stores: { workouts: { size: 0 } } })),
-  openDatabase: vi.fn(() => Promise.resolve({
-    objectStoreNames: {
-      contains: vi.fn(() => true),
-    },
-    transaction: vi.fn(() => ({
-      objectStore: vi.fn(() => ({
-        clear: vi.fn(() => Promise.resolve()),
+  openDatabase: vi.fn(() =>
+    Promise.resolve({
+      objectStoreNames: {
+        contains: vi.fn(() => true),
+      },
+      transaction: vi.fn(() => ({
+        objectStore: vi.fn(() => ({
+          clear: vi.fn(() => Promise.resolve()),
+        })),
       })),
-    })),
-  })),
+    })
+  ),
   storeExercises: vi.fn(),
   exercisesLoad: vi.fn(() => Promise.resolve([])),
   deleteModule: vi.fn(),
@@ -91,7 +89,7 @@ describe('C-02: Workout History Consistency (Complete → Reload → Export → 
     mockLoadWorkoutsResult = [];
     mockStoreWorkoutsCalls = [];
     mockDeleteWorkoutCalls = [];
-    
+
     // Reset state
     initializeState();
   });
@@ -108,7 +106,7 @@ describe('C-02: Workout History Consistency (Complete → Reload → Export → 
 
     // Write to both state.history and IDB (as completion view does)
     updateState({ history: [workoutLog] });
-    
+
     const { storeWorkout } = await import('../../js/services/database.js');
     await storeWorkout(workoutLog);
 
@@ -157,8 +155,8 @@ describe('C-02: Workout History Consistency (Complete → Reload → Export → 
     // Verify workouts were stored in IDB
     // Note: With IDB-only migration, there may be an additional call from initializeState()
     // that migrates localStorage data to IDB. We need to find the import call.
-    const importCall = mockStoreWorkoutsCalls.find(call => 
-      call.some(w => w.id === 'workout-1')
+    const importCall = mockStoreWorkoutsCalls.find((call) =>
+      call.some((w) => w.id === 'workout-1')
     );
     expect(importCall).toBeDefined();
     expect(importCall).toHaveLength(1);
@@ -237,7 +235,8 @@ describe('C-02: Workout History Consistency (Complete → Reload → Export → 
     expect(state.activeWorkout).toBeNull();
 
     // Verify routine scheduling was cleared
-    const { routineSchedulingService } = await import('../../js/services/routine-scheduling-service.js');
+    const { routineSchedulingService } =
+      await import('../../js/services/routine-scheduling-service.js');
     expect(routineSchedulingService.stopReminderCheck).toHaveBeenCalled();
   });
 
@@ -267,7 +266,7 @@ describe('C-02: Workout History Consistency (Complete → Reload → Export → 
     const exported = JSON.parse(exportJson);
 
     expect(exported.workouts).toHaveLength(2);
-    expect(exported.workouts.map(w => w.id)).toEqual(['workout-1', 'workout-2']);
+    expect(exported.workouts.map((w) => w.id)).toEqual(['workout-1', 'workout-2']);
 
     // Clear
     await clearUserData();
@@ -284,12 +283,12 @@ describe('C-02: Workout History Consistency (Complete → Reload → Export → 
     expect(mockStoreWorkoutsCalls).toHaveLength(1);
     const storedWorkouts = mockStoreWorkoutsCalls[0];
     expect(storedWorkouts).toHaveLength(2);
-    expect(storedWorkouts.map(w => w.id)).toEqual(['workout-1', 'workout-2']);
+    expect(storedWorkouts.map((w) => w.id)).toEqual(['workout-1', 'workout-2']);
 
     // Verify state.history has both workouts
     const state = getState();
     expect(state.history).toHaveLength(2);
-    expect(state.history.map(w => w.id)).toEqual(['workout-1', 'workout-2']);
+    expect(state.history.map((w) => w.id)).toEqual(['workout-1', 'workout-2']);
   });
 
   it('should handle import with existing workouts in state.history', async () => {
@@ -336,6 +335,6 @@ describe('C-02: Workout History Consistency (Complete → Reload → Export → 
     // Verify state.history has both workouts
     const state = getState();
     expect(state.history).toHaveLength(2);
-    expect(state.history.map(w => w.id).sort()).toEqual(['workout-1', 'workout-2']);
+    expect(state.history.map((w) => w.id).sort()).toEqual(['workout-1', 'workout-2']);
   });
 });

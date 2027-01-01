@@ -65,9 +65,9 @@ describe('ValidationService', () => {
 
   it('isValidMediaUrl rejects unsafe or unsupported URLs', () => {
     expect(ValidationService.isValidMediaUrl('javascript:alert(1)').valid).toBe(false);
-    expect(ValidationService.isValidMediaUrl('data:text/html,<script>alert(1)</script>').valid).toBe(
-      false
-    );
+    expect(
+      ValidationService.isValidMediaUrl('data:text/html,<script>alert(1)</script>').valid
+    ).toBe(false);
     expect(ValidationService.isValidMediaUrl('//evil.example/x.png').valid).toBe(false);
     expect(ValidationService.isValidMediaUrl('assets\\foo.png').valid).toBe(false);
     expect(ValidationService.isValidMediaUrl('assets/<img>.png').valid).toBe(false);

@@ -1,5 +1,12 @@
 // Clear user data operations
-import { loadWorkouts, deleteWorkout, routinesLoad, storeRoutines, modulesLoad, storeModules } from '../database.js';
+import {
+  loadWorkouts,
+  deleteWorkout,
+  routinesLoad,
+  storeRoutines,
+  modulesLoad,
+  storeModules,
+} from '../database.js';
 import { getState, updateState } from '../state.js';
 import { logger } from '../../utils/logger.js';
 import { normalizeModulesForTransfer } from './utils.js';
@@ -25,7 +32,8 @@ export async function clearUserData() {
 
     const modules = normalizeModulesForTransfer(await modulesLoad());
     const isCustomModule = (m) =>
-      m && (m.isCustom === true || (typeof m.id === 'string' && String(m.id).startsWith('module-')));
+      m &&
+      (m.isCustom === true || (typeof m.id === 'string' && String(m.id).startsWith('module-')));
     const remainingEn = modules.en.filter((m) => !isCustomModule(m));
     const remainingEs = modules.es.filter((m) => !isCustomModule(m));
     const removedModuleCount =

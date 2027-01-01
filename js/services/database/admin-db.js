@@ -68,13 +68,13 @@ export async function getDatabaseSize() {
     totalItems: Object.values(counts).reduce((sum, c) => sum + c, 0),
     storageEstimate: storageEstimate
       ? {
-        quota: storageEstimate.quota,
-        usage: storageEstimate.usage,
-        usagePercent:
+          quota: storageEstimate.quota,
+          usage: storageEstimate.usage,
+          usagePercent:
             storageEstimate.quota > 0
               ? Math.round((storageEstimate.usage / storageEstimate.quota) * 100)
               : 0,
-      }
+        }
       : null,
   };
 }

@@ -118,11 +118,7 @@ export class ValidationService {
     // M-13: Reject protocol-relative URLs, backslashes, angle brackets and control
     // characters. Query strings, fragments and encoded/literal spaces are
     // valid and handled by URL parsing below.
-    if (
-      raw.startsWith('//') ||
-      /[<>\\]/.test(raw) ||
-      /[\u0000-\u001f\u007f]/.test(raw)
-    ) {
+    if (raw.startsWith('//') || /[<>\\]/.test(raw) || /[\u0000-\u001f\u007f]/.test(raw)) {
       return { valid: false, error: t('validation.url_invalid') };
     }
 
@@ -134,10 +130,7 @@ export class ValidationService {
       const parsed = new URL(raw, base);
 
       // M-13: Accept http, https, and data URLs (for base64 encoded images)
-      if (
-        parsed.protocol === 'http:' ||
-        parsed.protocol === 'https:'
-      ) {
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
         return { valid: true, error: null };
       }
 
@@ -356,8 +349,7 @@ export class ValidationService {
    * @param {string} message - Error message to display
    */
   static showError(fieldName, message, container = document) {
-    const root =
-      container && typeof container.querySelector === 'function' ? container : document;
+    const root = container && typeof container.querySelector === 'function' ? container : document;
     const input = root.querySelector(`[name="${fieldName}"]`);
     if (!input) {
       // Fallback: show in the message area scoped to this container/view
@@ -429,7 +421,7 @@ function showMessage(text, type, container = document) {
     // Prefer an open modal, otherwise the most recently rendered view/form
     // (the first #message in the DOM often belongs to a hidden previous view).
     const activeModal = messageEls.find((el) =>
-      el.closest('.modal:not(.hidden), [role="dialog"]:not(.hidden)'),
+      el.closest('.modal:not(.hidden), [role="dialog"]:not(.hidden)')
     );
     const msgEl = activeModal || messageEls[messageEls.length - 1];
 

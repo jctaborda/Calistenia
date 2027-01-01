@@ -166,7 +166,7 @@ export function openDatabase() {
       openDbPromise = null;
       showDatabaseNotice(
         'database.update_blocked',
-        'Database update is blocked by another tab. Close other app tabs and try again.',
+        'Database update is blocked by another tab. Close other app tabs and try again.'
       );
       reject(new Error('Database upgrade blocked by another open connection'));
     };
@@ -194,7 +194,7 @@ export function openDatabase() {
           openDbPromise = null;
           showDatabaseNotice(
             'database.version_changed',
-            'The app database was updated in another tab. Reload to continue.',
+            'The app database was updated in another tab. Reload to continue.'
           );
         };
         db.onclose = () => {

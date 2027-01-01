@@ -7,10 +7,7 @@ describe('Update banner service worker flow', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     document.body.innerHTML = '';
-    originalServiceWorkerDescriptor = Object.getOwnPropertyDescriptor(
-      navigator,
-      'serviceWorker'
-    );
+    originalServiceWorkerDescriptor = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
   });
 
   afterEach(() => {

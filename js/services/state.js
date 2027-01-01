@@ -339,11 +339,7 @@ export async function initializeState() {
           return defaults;
         }
 
-        if (
-          typeof defaults !== 'object' ||
-          defaults === null ||
-          Array.isArray(defaults)
-        ) {
+        if (typeof defaults !== 'object' || defaults === null || Array.isArray(defaults)) {
           // D-8 FIX: For array defaults, require existing to be an array
           if (Array.isArray(defaults)) {
             return Array.isArray(existing) ? existing : defaults;
@@ -436,7 +432,9 @@ export async function initializeState() {
       const stateHistory = Array.isArray(state.history) ? state.history : [];
       if (stateHistory.length > 0) {
         // Migrate localStorage workouts to IDB (one-time migration)
-        logger.info(`[State] Migrating ${stateHistory.length} workouts from localStorage to IndexedDB`);
+        logger.info(
+          `[State] Migrating ${stateHistory.length} workouts from localStorage to IndexedDB`
+        );
         await storeWorkouts(stateHistory);
         state = deepFreeze({ ...state, history: stateHistory });
         schedulePersist();

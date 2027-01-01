@@ -169,7 +169,7 @@ function validateSchema(data, schema, path = 'root') {
   // Allowed values check
   if (schema.allowedValues && !schema.allowedValues.includes(data)) {
     errors.push(
-      `${path}: Value '${data}' not in allowed list: [${schema.allowedValues.join(', ')}]`,
+      `${path}: Value '${data}' not in allowed list: [${schema.allowedValues.join(', ')}]`
     );
     return { success: false, errors };
   }
@@ -181,7 +181,11 @@ function validateSchema(data, schema, path = 'root') {
   }
 
   // Max length check for strings
-  if (schema.type === 'string' && schema.maxLength !== undefined && data.length > schema.maxLength) {
+  if (
+    schema.type === 'string' &&
+    schema.maxLength !== undefined &&
+    data.length > schema.maxLength
+  ) {
     errors.push(`${path}: String length ${data.length} exceeds maximum ${schema.maxLength}`);
     return { success: false, errors };
   }
@@ -240,7 +244,7 @@ export function validateImportData(importData) {
     // Check version compatibility
     if (importData.version !== EXPORT_VERSION) {
       validation.errors.push(
-        `Version mismatch: File version '${importData.version}' not compatible with app version '${EXPORT_VERSION}'`,
+        `Version mismatch: File version '${importData.version}' not compatible with app version '${EXPORT_VERSION}'`
       );
       validation.success = false;
     }
@@ -278,7 +282,11 @@ export function validateImportData(importData) {
           const modules = skillModules[locale];
           if (!Array.isArray(modules)) return;
           modules.forEach((mod, index) => {
-            const result = validateSchema(mod, MODULE_ITEM_SCHEMA, `root.skillModules.${locale}[${index}]`);
+            const result = validateSchema(
+              mod,
+              MODULE_ITEM_SCHEMA,
+              `root.skillModules.${locale}[${index}]`
+            );
             if (!result.success) validation.errors.push(...result.errors);
           });
         });
@@ -287,7 +295,10 @@ export function validateImportData(importData) {
     }
 
     // Validate optional zones if present
-    if (importData.scheduledWorkouts !== undefined && !Array.isArray(importData.scheduledWorkouts)) {
+    if (
+      importData.scheduledWorkouts !== undefined &&
+      !Array.isArray(importData.scheduledWorkouts)
+    ) {
       validation.errors.push('scheduledWorkouts must be an array');
       validation.success = false;
     }

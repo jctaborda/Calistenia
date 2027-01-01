@@ -287,7 +287,7 @@ export class AIFeedbackOverlay {
             point.y * this.overlayCanvas.height,
             8, // Increased from 5 to 8 for better visibility
             0,
-            Math.PI * 2,
+            Math.PI * 2
           );
           ctx.fill();
         }
@@ -304,9 +304,9 @@ export class AIFeedbackOverlay {
     const height = this.overlayCanvas.height;
 
     // Use CSS variable for font family instead of hardcoded Arial
-    const fontFamily = getComputedStyle(document.documentElement)
-      .getPropertyValue('--font-sans')
-      .trim() || 'system-ui, sans-serif';
+    const fontFamily =
+      getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() ||
+      'system-ui, sans-serif';
 
     ctx.font = `bold ${this.fontSize}px ${fontFamily}`;
     ctx.textAlign = 'left';
@@ -352,7 +352,8 @@ export class AIFeedbackOverlay {
     if (this.poseData && this.poseData.landmarks && this.poseData.isValid !== undefined) {
       const confidence = this.poseData.visibleCount || 0;
       const totalLandmarks = this.poseData.landmarks.length;
-      const confidencePercent = totalLandmarks > 0 ? Math.round((confidence / totalLandmarks) * 100) : 0;
+      const confidencePercent =
+        totalLandmarks > 0 ? Math.round((confidence / totalLandmarks) * 100) : 0;
 
       ctx.fillStyle = confidencePercent > 70 ? '#00FF00' : '#FFFF00';
       ctx.fillText(`${t('ai_confidence')}: ${confidencePercent}%`, 10, yOffset);

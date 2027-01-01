@@ -219,11 +219,9 @@ export class FilterStateService {
     // Apply difficulty filter
     if (!filters.showAllDifficulties && filters.selectedDifficulties.length > 0) {
       filtered = filtered.filter((ex) => {
-        const exerciseDiffIds = Array.isArray(ex.difficulty)
-          ? ex.difficulty
-          : [ex.difficulty];
+        const exerciseDiffIds = Array.isArray(ex.difficulty) ? ex.difficulty : [ex.difficulty];
         return filters.selectedDifficulties.some((difficultyId) =>
-          exerciseDiffIds.includes(difficultyId),
+          exerciseDiffIds.includes(difficultyId)
         );
       });
     }
@@ -231,11 +229,7 @@ export class FilterStateService {
     // Apply muscle filter
     if (!filters.showAllMuscles && filters.selectedMuscles.length > 0) {
       filtered = filtered.filter((ex) => {
-        const exMuscles = Array.isArray(ex.muscles)
-          ? ex.muscles
-          : ex.muscles
-            ? [ex.muscles]
-            : [];
+        const exMuscles = Array.isArray(ex.muscles) ? ex.muscles : ex.muscles ? [ex.muscles] : [];
         const exSecondaryMuscles = Array.isArray(ex.muscles_secondary)
           ? ex.muscles_secondary
           : ex.muscles_secondary

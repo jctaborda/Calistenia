@@ -429,7 +429,7 @@ export async function handleDeleteRoutines(type, id) {
     const routine = state.routines?.find((p) => String(p.id) === String(id));
     if (routine) {
       const confirmed = await showConfirmationModal(
-        t('routines.delete_confirm', { name: routine.name }),
+        t('routines.delete_confirm', { name: routine.name })
       );
       if (confirmed) {
         try {
@@ -530,10 +530,7 @@ function handleShareWorkout(shareBtn = null) {
   let lastWorkout = history.length > 0 ? history[history.length - 1] : null;
 
   if (shareBtn) {
-    const idx = Number.parseInt(
-      shareBtn.dataset.workoutIndex ?? shareBtn.dataset.index ?? '',
-      10,
-    );
+    const idx = Number.parseInt(shareBtn.dataset.workoutIndex ?? shareBtn.dataset.index ?? '', 10);
     if (Number.isFinite(idx) && history[idx]) {
       lastWorkout = history[idx];
     } else if (shareBtn.dataset.workoutId) {

@@ -66,7 +66,10 @@ function normalizeSets(exerciseEntry) {
   if (!exerciseEntry || typeof exerciseEntry !== 'object') return [];
 
   // Support actualRepsWithWeight format
-  if (Array.isArray(exerciseEntry.actualRepsWithWeight) && exerciseEntry.actualRepsWithWeight.length > 0) {
+  if (
+    Array.isArray(exerciseEntry.actualRepsWithWeight) &&
+    exerciseEntry.actualRepsWithWeight.length > 0
+  ) {
     return exerciseEntry.actualRepsWithWeight.map((set) => {
       if (set && typeof set === 'object') {
         return {

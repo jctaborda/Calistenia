@@ -106,7 +106,7 @@ export async function initExerciseForm(editId, setStateFn) {
             `<label class="checkbox-item">
           <input type="checkbox" name="equipment" value="${escapeHtml(String(eq.id))}">
           ${escapeHtml(eq.name)}
-        </label>`,
+        </label>`
         )
         .join('');
     }
@@ -121,7 +121,7 @@ export async function initExerciseForm(editId, setStateFn) {
             `<label class="checkbox-item">
           <input type="checkbox" name="categories" value="${escapeHtml(String(cat.id))}">
           ${escapeHtml(cat.name)}
-        </label>`,
+        </label>`
         )
         .join('');
     }
@@ -136,7 +136,7 @@ export async function initExerciseForm(editId, setStateFn) {
             `<label class="checkbox-item">
           <input type="checkbox" name="muscles" value="${escapeHtml(String(mus.id))}">
           ${escapeHtml(mus.name_en || mus.name)}
-        </label>`,
+        </label>`
         )
         .join('');
     }
@@ -149,7 +149,7 @@ export async function initExerciseForm(editId, setStateFn) {
             `<label class="checkbox-item">
           <input type="checkbox" name="muscles_secondary" value="${escapeHtml(String(mus.id))}">
           ${escapeHtml(mus.name_en || mus.name)}
-        </label>`,
+        </label>`
         )
         .join('');
     }
@@ -159,7 +159,7 @@ export async function initExerciseForm(editId, setStateFn) {
     const difficultyOptions = difficulties
       .map(
         (d) =>
-          `<option value="${escapeHtml(String(d.id))}">${escapeHtml(d.label || d.name)}</option>`,
+          `<option value="${escapeHtml(String(d.id))}">${escapeHtml(d.label || d.name)}</option>`
       )
       .join('');
 
@@ -174,7 +174,7 @@ export async function initExerciseForm(editId, setStateFn) {
     try {
       // Step 1: Check in-memory references (try both string and numeric comparison)
       let exercise = references.exercises.find(
-        (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId),
+        (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId)
       );
 
       if (!exercise) {
@@ -188,7 +188,7 @@ export async function initExerciseForm(editId, setStateFn) {
         const { exercisesLoad } = await import('../services/database.js');
         const allExercises = await exercisesLoad();
         exercise = allExercises.find(
-          (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId),
+          (ex) => String(ex.id) === String(exerciseId) || Number(ex.id) === Number(exerciseId)
         );
         if (exercise) {
           references.exercises = allExercises;
@@ -199,7 +199,7 @@ export async function initExerciseForm(editId, setStateFn) {
         logger.error(
           '[ExerciseForm] Could not find exercise with ID:',
           exerciseId,
-          'in cached data or IndexedDB',
+          'in cached data or IndexedDB'
         );
         throw new Error(t('exercise_form.exercise_not_found'));
       }
@@ -219,12 +219,14 @@ export async function initExerciseForm(editId, setStateFn) {
       if (image_url) image_url.value = exercise.image_url || '';
       if (video_url) video_url.value = exercise.video_url || '';
 
-      // Set difficulty select
+      // Set difficulty select - normalize to handle both array and scalar values
       const difficulty = document.getElementById('difficulty');
       if (difficulty) {
-        const firstDifficulty =
-          exercise.difficulty && exercise.difficulty[0] ? exercise.difficulty[0] : '';
-        difficulty.value = firstDifficulty;
+        // Handle both array and scalar difficulty values
+        const difficultyValue = Array.isArray(exercise.difficulty)
+          ? exercise.difficulty[0]
+          : exercise.difficulty;
+        difficulty.value = difficultyValue || '';
       }
 
       // Check checkboxes
@@ -351,7 +353,8 @@ export async function initExerciseForm(editId, setStateFn) {
     const container = document.getElementById(name + '-container');
     if (!container) return [];
     const checkboxes = container.querySelectorAll('input[type="checkbox"]:checked');
-    return Array.from(checkboxes).map((cb) => parseInt(cb.value));
+    // Keep raw string values (no parseInt): custom exercises have string IDs
+    return Array.from(checkboxes).map((cb) => cb.value);
   }
 
   function getDynamicListValues(containerId) {
@@ -413,8 +416,9 @@ export async function initExerciseForm(editId, setStateFn) {
     data.formCues = getDynamicListValues('formCuesContainer');
     data.commonMistakes = getDynamicListValues('commonMistakesContainer');
 
+    // Normalize difficulty to array and keep string values (no parseInt for UUID support)
     const difficultyValue = formData.get('difficulty');
-    data.difficulty = difficultyValue ? [parseInt(difficultyValue)] : [];
+    data.difficulty = difficultyValue ? [difficultyValue] : [];
 
     if (editingExerciseId) {
       // EDIT mode
@@ -422,7 +426,7 @@ export async function initExerciseForm(editId, setStateFn) {
 
       try {
         const index = references.exercises.findIndex(
-          (ex) => String(ex.id) === String(editingExerciseId),
+          (ex) => String(ex.id) === String(editingExerciseId)
         );
         if (index === -1) {
           throw new Error(t('exercise_form.exercise_not_found_id', { id: editingExerciseId }));
@@ -493,7 +497,7 @@ export async function initExerciseForm(editId, setStateFn) {
 
     const exercise = references.exercises.find((ex) => String(ex.id) === String(editingExerciseId));
     const confirmed = await showConfirmation(
-      t('exercise_form.delete_confirm', { name: exercise?.name || '' }),
+      t('exercise_form.delete_confirm', { name: exercise?.name || '' })
     );
 
     if (!confirmed) return;
@@ -501,7 +505,7 @@ export async function initExerciseForm(editId, setStateFn) {
     try {
       // M4 FIX: Create new array instead of mutating in place
       const updatedExercises = references.exercises.filter(
-        (ex) => String(ex.id) !== String(editingExerciseId),
+        (ex) => String(ex.id) !== String(editingExerciseId)
       );
 
       await saveExercisesToStorage(updatedExercises);
@@ -517,10 +521,7 @@ export async function initExerciseForm(editId, setStateFn) {
 
   function cancelEdit() {
     editingExerciseId = null;
-    // H12 FIX: Add null guard before reset
-    const form = document.getElementById('exerciseForm');
-    if (form) {
-      form.reset();
-    }
+    // Navigate back to exercises list instead of leaving edit UI active
+    window.location.hash = '#exercises';
   }
 }

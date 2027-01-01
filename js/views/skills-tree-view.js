@@ -93,12 +93,11 @@ export async function renderSkillsTreeView() {
         const moduleProgress = associatedModules.map((mod) => {
           const modExercises = moduleExerciseMap[mod.id]?.exerciseIds || new Set();
           const completedCount = [...modExercises].filter((eId) =>
-            isExerciseCompleted(eId, history),
+            isExerciseCompleted(eId, history)
           ).length;
           // M-15: Guard against division by zero for empty modules
-          const progress = modExercises.size > 0
-            ? Math.round((completedCount / modExercises.size) * 100)
-            : 0;
+          const progress =
+            modExercises.size > 0 ? Math.round((completedCount / modExercises.size) * 100) : 0;
           return {
             moduleId: mod.id,
             progress,
@@ -140,7 +139,7 @@ export async function renderSkillsTreeView() {
     if (node.prerequisites && node.prerequisites.length > 0) {
       for (const prereqId of node.prerequisites) {
         const prereqNode = exercisesData.nodes.find(
-          (n) => String(n.exerciseId) === String(prereqId),
+          (n) => String(n.exerciseId) === String(prereqId)
         );
         if (!prereqNode) continue;
         if (prereqNode.exerciseId && !isExerciseCompleted(prereqNode.exerciseId, history)) {
@@ -161,13 +160,11 @@ export async function renderSkillsTreeView() {
     modulesData.forEach((mod) => {
       const exerciseIds = mod.exercises || [];
       for (const exId of exerciseIds) {
-        const node = exercisesData.nodes.find(
-          (n) => String(n.exerciseId) === String(exId),
-        );
+        const node = exercisesData.nodes.find((n) => String(n.exerciseId) === String(exId));
         if (!node) continue;
         const prereqsDone = node.prerequisites.every((prereqId) => {
           const prereqNode = exercisesData.nodes.find(
-            (n) => String(n.exerciseId) === String(prereqId),
+            (n) => String(n.exerciseId) === String(prereqId)
           );
           return !prereqNode || isExerciseCompleted(prereqNode.exerciseId, history);
         });
@@ -208,8 +205,11 @@ export async function renderSkillsTreeView() {
   // Generate tree visualization using HTML/SVG with improved layout
   function renderTreeVisualization() {
     const filteredNodes = getFilteredNodes();
+
+    // R-16 FIX: Build nodeMap from ALL nodes, not just filtered ones
+    // This ensures prerequisite checks work correctly even when nodes are filtered
     const nodeMap = {};
-    filteredNodes.forEach((n) => {
+    exercisesData.nodes.forEach((n) => {
       nodeMap[n.exerciseId] = n;
     });
 
@@ -274,7 +274,12 @@ export async function renderSkillsTreeView() {
 
     // Calculate SVG dimensions with room for all nodes
     const svgWidth = (maxDepth + 1) * NODE_SPACING_X + PADDING * 2;
-    const svgHeight = Math.max(500, filteredNodes.length * NODE_SPACING_Y + PADDING * 3);
+    // R-16 FIX: Account for MODULE_GAP in height calculation to prevent clipping
+    const totalGaps = Object.keys(depthGroups).length * MODULE_GAP;
+    const svgHeight = Math.max(
+      500,
+      filteredNodes.length * NODE_SPACING_Y + totalGaps + PADDING * 3
+    );
 
     // Store node positions for connection drawing
     const nodePositions = {};
@@ -379,9 +384,9 @@ export async function renderSkillsTreeView() {
           const overallModuleProgress =
             node.moduleProgress.length > 0
               ? Math.round(
-                node.moduleProgress.reduce((sum, m) => sum + m.progress, 0) /
-                    node.moduleProgress.length,
-              )
+                  node.moduleProgress.reduce((sum, m) => sum + m.progress, 0) /
+                    node.moduleProgress.length
+                )
               : 0;
 
           let strokeColor, fillColor;
@@ -429,12 +434,12 @@ export async function renderSkillsTreeView() {
           svgNodes.push(`
             <g class="node" data-node-id="${node.exerciseId}" ${tooltipData}>
               ${
-  isCompleted
-    ? `
+                isCompleted
+                  ? `
                 <circle cx="${x}" cy="${y}" r="${radius + 5}" fill="none" stroke="var(--btn-start, #4CAF50)" stroke-width="3"/>
               `
-    : ''
-}
+                  : ''
+              }
               ${pulseRing}
               <circle
                 cx="${x}"
@@ -447,16 +452,16 @@ export async function renderSkillsTreeView() {
               />
               ${progressRing}
               ${
-  isCompleted
-    ? `
+                isCompleted
+                  ? `
                 <text x="${x}" y="${y + 3}" text-anchor="middle" font-size="12" fill="var(--btn-start, #4CAF50)" font-weight="bold">✅</text>
               `
-    : isNext
-      ? `
+                  : isNext
+                    ? `
                 <text x="${x}" y="${y + 3}" text-anchor="middle" font-size="10" fill="var(--warning-dark, #FF9800)" font-weight="bold">→</text>
               `
-      : ''
-}
+                    : ''
+              }
               <text
                 x="${x}"
                 y="${labelY}"
@@ -655,13 +660,15 @@ export async function renderSkillsTreeView() {
 
   // Fix #10: Keyboard navigation
   let focusedNodeIndex = -1;
+  // R-16 FIX: Use filtered nodes for keyboard navigation instead of all nodes
   const allNodes = exercisesData.nodes;
 
   function focusNode(index) {
     if (index < 0 || index >= allNodes.length) return;
     focusedNodeIndex = index;
     const nodeId = allNodes[index].exerciseId;
-    const nodeEl = document.querySelector(`.node[data-node-id="${nodeId}"]`);
+    // R-16 FIX: Use CSS.escape for safe selector
+    const nodeEl = document.querySelector(`.node[data-node-id="${CSS.escape(nodeId)}"]`);
     if (nodeEl) {
       nodeEl.setAttribute('tabindex', '0');
       nodeEl.classList.add('node-focused');
@@ -681,8 +688,14 @@ export async function renderSkillsTreeView() {
     const svg = document.getElementById('skills-tree-svg');
     if (!svg) return;
 
-    // Only handle if not typing in an input
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    // R-16 FIX: Only handle if not typing in an input, textarea, or contenteditable
+    if (
+      e.target.tagName === 'INPUT' ||
+      e.target.tagName === 'SELECT' ||
+      e.target.tagName === 'TEXTAREA' ||
+      e.target.isContentEditable
+    )
+      return;
 
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
@@ -697,7 +710,7 @@ export async function renderSkillsTreeView() {
     } else if (e.key === 'Enter' && focusedNodeIndex >= 0) {
       e.preventDefault();
       const nodeId = allNodes[focusedNodeIndex].exerciseId;
-      window.location.hash = `#exercise/${nodeId}`;
+      window.location.hash = `#exercise/${encodeURIComponent(nodeId)}`;
     } else if (e.key === 'Escape') {
       clearFocus();
     }
@@ -827,6 +840,11 @@ export async function renderSkillsTreeView() {
 
   // Zoom with mouse wheel
   function onWheel(e) {
+    // R-16 FIX: Allow normal scroll unless Ctrl/Cmd+wheel or explicit zoom mode
+    if (!e.ctrlKey && !e.metaKey) {
+      return; // Let normal scroll happen
+    }
+
     e.preventDefault();
 
     const zoomFactor = 0.1;

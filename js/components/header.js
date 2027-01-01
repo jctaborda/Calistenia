@@ -15,9 +15,7 @@ export function renderHeader() {
   const currentHash = window.location.hash || '#home';
 
   // Dynamic theme toggle label based on current state
-  const themeLabel = isDarkMode
-    ? t('header.dark_mode_on')
-    : t('header.dark_mode_off');
+  const themeLabel = isDarkMode ? t('header.dark_mode_on') : t('header.dark_mode_off');
 
   return `
     <header id="app-header">

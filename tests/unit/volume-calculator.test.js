@@ -78,9 +78,7 @@ describe('volume-calculator', () => {
       const workout = {
         exercises: [
           {
-            actualRepsWithWeight: [
-              { reps: 10, weight: 50 },
-            ],
+            actualRepsWithWeight: [{ reps: 10, weight: 50 }],
           },
           {
             actualReps: [20, 15],
@@ -103,9 +101,7 @@ describe('volume-calculator', () => {
       const workout = {
         exercises: [
           {
-            actualRepsWithWeight: [
-              { reps: 10, weight: 50 },
-            ],
+            actualRepsWithWeight: [{ reps: 10, weight: 50 }],
           },
         ],
       };
@@ -185,20 +181,13 @@ describe('volume-calculator', () => {
     it('should aggregate metrics across multiple workouts', () => {
       const workouts = [
         {
-          exercises: [
-            { actualRepsWithWeight: [{ reps: 10, weight: 50 }] },
-          ],
+          exercises: [{ actualRepsWithWeight: [{ reps: 10, weight: 50 }] }],
         },
         {
-          exercises: [
-            { actualReps: [15, 12] },
-          ],
+          exercises: [{ actualReps: [15, 12] }],
         },
         {
-          exercises: [
-            { actualRepsWithWeight: [{ reps: 8, weight: 60 }] },
-            { actualReps: [20] },
-          ],
+          exercises: [{ actualRepsWithWeight: [{ reps: 8, weight: 60 }] }, { actualReps: [20] }],
         },
       ];
 

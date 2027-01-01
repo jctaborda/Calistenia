@@ -179,10 +179,7 @@ describe('Workout Stats Utility', () => {
     });
 
     it('should calculate total reps from exercises', () => {
-      const exercises = [
-        { actualReps: [10, 8, 12] },
-        { actualReps: [15, 10] },
-      ];
+      const exercises = [{ actualReps: [10, 8, 12] }, { actualReps: [15, 10] }];
 
       const total = getTotalRepsFromExercises(exercises);
       expect(total).toBe(55); // 10 + 8 + 12 + 15 + 10

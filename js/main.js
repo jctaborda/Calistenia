@@ -60,11 +60,13 @@ async function initializeApp() {
     const initialState = getState();
     if (initialState.settings?.appearance?.fontSize) {
       // Dynamic import to avoid static dependency on settings-view
-      import('./views/settings-view.js').then((module) => {
-        module.applyFontSize(initialState.settings.appearance.fontSize);
-      }).catch((err) => {
-        logger.warn('Failed to load settings view for font size:', err);
-      });
+      import('./views/settings-view.js')
+        .then((module) => {
+          module.applyFontSize(initialState.settings.appearance.fontSize);
+        })
+        .catch((err) => {
+          logger.warn('Failed to load settings view for font size:', err);
+        });
     }
   } catch (err) {
     logger.warn('Failed to apply initial appearance settings:', err);
@@ -105,9 +107,12 @@ async function initializeApp() {
 
   // Initialize voice cues service - defer to idle time to improve startup performance
   if ('requestIdleCallback' in window) {
-    requestIdleCallback(() => {
-      voiceCuesService.initialize();
-    }, { timeout: 2000 });
+    requestIdleCallback(
+      () => {
+        voiceCuesService.initialize();
+      },
+      { timeout: 2000 }
+    );
   } else {
     setTimeout(() => {
       voiceCuesService.initialize();
@@ -116,9 +121,12 @@ async function initializeApp() {
 
   // Start periodic checks for scheduled workout reminders - defer to idle time
   if ('requestIdleCallback' in window) {
-    requestIdleCallback(() => {
-      routineSchedulingService.startReminderCheck();
-    }, { timeout: 3000 });
+    requestIdleCallback(
+      () => {
+        routineSchedulingService.startReminderCheck();
+      },
+      { timeout: 3000 }
+    );
   } else {
     setTimeout(() => {
       routineSchedulingService.startReminderCheck();
@@ -129,9 +137,12 @@ async function initializeApp() {
   // library works offline. Deferred to idle time; the service gates on
   // connection quality and the active service-worker version.
   if ('requestIdleCallback' in window) {
-    requestIdleCallback(() => {
-      scheduleMediaPrecache();
-    }, { timeout: 5000 });
+    requestIdleCallback(
+      () => {
+        scheduleMediaPrecache();
+      },
+      { timeout: 5000 }
+    );
   } else {
     setTimeout(() => {
       scheduleMediaPrecache();
@@ -209,7 +220,7 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
             import('./views/error-view.js')
               .then((module) => {
                 main.innerHTML = module.renderErrorView(
-                  errorMessage || t('error.load_failed', { item: key }),
+                  errorMessage || t('error.load_failed', { item: key })
                 );
               })
               .catch(() => {

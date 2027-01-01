@@ -1,9 +1,6 @@
 // Tests for ID Generator Utility
 import { describe, it, expect } from 'vitest';
-import {
-  generateId,
-  generateModuleId,
-} from '../../js/utils/id-utils.js';
+import { generateId, generateModuleId } from '../../js/utils/id-utils.js';
 
 describe('ID Generator Utility', () => {
   describe('generateId', () => {

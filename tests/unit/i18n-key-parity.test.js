@@ -159,17 +159,17 @@ describe('i18n Key Parity', () => {
       const enKeys = [];
       const keyPattern = /'([^']+)':/g;
       let match;
-      
+
       while ((match = keyPattern.exec(enSection)) !== null) {
         enKeys.push(match[1]);
       }
-      
+
       const duplicates = enKeys.filter((item, index) => enKeys.indexOf(item) !== index);
-      
+
       if (duplicates.length > 0) {
         console.warn('⚠️ Duplicate English keys found:', [...new Set(duplicates)]);
       }
-      
+
       expect(duplicates).toHaveLength(0);
     });
 
@@ -178,19 +178,18 @@ describe('i18n Key Parity', () => {
       const esKeys = [];
       const keyPattern = /'([^']+)':/g;
       let match;
-      
+
       while ((match = keyPattern.exec(esSection)) !== null) {
         esKeys.push(match[1]);
       }
-      
+
       const duplicates = esKeys.filter((item, index) => esKeys.indexOf(item) !== index);
-      
+
       if (duplicates.length > 0) {
         console.warn('⚠️ Duplicate Spanish keys found:', [...new Set(duplicates)]);
       }
-      
+
       expect(duplicates).toHaveLength(0);
     });
   });
-
 });

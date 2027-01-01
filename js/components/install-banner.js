@@ -58,10 +58,13 @@ function isBannerDismissedForVersion() {
 function markBannerDismissed() {
   // R-20 FIX: Guard localStorage access with try-catch for restricted storage environments
   try {
-    localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, JSON.stringify({
-      version: INSTALL_BANNER_VERSION,
-      timestamp: Date.now(),
-    }));
+    localStorage.setItem(
+      INSTALL_BANNER_DISMISSED_KEY,
+      JSON.stringify({
+        version: INSTALL_BANNER_VERSION,
+        timestamp: Date.now(),
+      })
+    );
   } catch (e) {
     // If localStorage is unavailable, silently fail (banner will show again)
     console.warn('Could not save install banner dismissal:', e);

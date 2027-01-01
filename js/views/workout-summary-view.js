@@ -20,7 +20,7 @@ export function renderWorkoutSummaryView() {
 
   // R-13 FIX: Use separateMetrics to properly distinguish weighted vs bodyweight volume
   // This prevents mixing kg·reps with bodyweight reps in a single total
-  const volumeMetrics = lastWorkout 
+  const volumeMetrics = lastWorkout
     ? calculateTotalVolume(lastWorkout, { separateMetrics: true, includeBodyweight: false })
     : { weightedVolume: 0, bodyweightVolume: 0, totalVolume: 0 };
 
@@ -36,8 +36,8 @@ export function renderWorkoutSummaryView() {
   ${lastWorkout ? `\n  <h2>${escapeHtml(lastWorkout.routine?.name || t('summary.custom_workout'))}</h2>\n  <p>${t('summary.completed_exercises', { count: lastWorkout.exercises?.length || 0 })}</p>\n  ${volumeMetrics.weightedVolume > 0 ? `<p class="volume-stats"><strong>${t('summary.total_volume')}</strong> ${volumeMetrics.weightedVolume} ${getWeightUnit()}</p>` : ''}\n  ` : ''}
   
   ${
-  unlockedAchievements.length > 0
-    ? `
+    unlockedAchievements.length > 0
+      ? `
   <div class="achievements-section">
   <h3>${t('summary.recent_achievements')}</h3>
   ${unlockedAchievements
@@ -52,13 +52,13 @@ export function renderWorkoutSummaryView() {
   <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
-  `,
+  `
     )
     .join('')}
   </div>
   `
-    : ''
-}
+      : ''
+  }
   
   <h3 class="feedback-heading">${t('summary.feedback_heading')}</h3>
   <p class="feedback-instruction">${t('summary.feedback_instruction')}</p>
@@ -123,8 +123,8 @@ function showAdaptiveSuggestion(rating) {
   let message;
 
   switch (rating) {
-  case 'too_easy':
-    message = `
+    case 'too_easy':
+      message = `
   <div class="suggestion-card">
   <h4>${t('summary.suggestion_easy_title')}</h4>
   <p>${t('summary.suggestion_easy_intro')}</p>
@@ -136,19 +136,19 @@ function showAdaptiveSuggestion(rating) {
   </ul>
   </div>
   `;
-    break;
+      break;
 
-  case 'just_right':
-    message = `
+    case 'just_right':
+      message = `
   <div class="suggestion-card">
   <h4>${t('summary.suggestion_right_title')}</h4>
   <p>${t('summary.suggestion_right_desc')}</p>
   </div>
   `;
-    break;
+      break;
 
-  case 'too_hard':
-    message = `
+    case 'too_hard':
+      message = `
   <div class="suggestion-card">
   <h4>${t('summary.suggestion_hard_title')}</h4>
   <p>${t('summary.suggestion_hard_intro')}</p>
@@ -160,7 +160,7 @@ function showAdaptiveSuggestion(rating) {
   </ul>
   </div>
   `;
-    break;
+      break;
   }
 
   suggestionEl.innerHTML = message;

@@ -133,7 +133,7 @@ function isExerciseCompletedInWorkout(workout, exerciseId) {
   if (Array.isArray(workout.completedExercises)) {
     if (
       workout.completedExercises.some((entry) => {
-        const id = entry && typeof entry === 'object' ? entry.exerciseId ?? entry.id : entry;
+        const id = entry && typeof entry === 'object' ? (entry.exerciseId ?? entry.id) : entry;
         return String(id) === normalizedId;
       })
     ) {

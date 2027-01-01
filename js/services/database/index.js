@@ -27,42 +27,19 @@ export {
 } from './exercises-db.js';
 
 // Routine operations
-export {
-  storeRoutines,
-  updateRoutines,
-  deleteRoutine,
-  routinesLoad,
-} from './routines-db.js';
+export { storeRoutines, updateRoutines, deleteRoutine, routinesLoad } from './routines-db.js';
 
 // Workout operations
-export {
-  loadWorkouts,
-  storeWorkout,
-  storeWorkouts,
-  deleteWorkout,
-} from './workouts-db.js';
+export { loadWorkouts, storeWorkout, storeWorkouts, deleteWorkout } from './workouts-db.js';
 
 // Module operations
-export {
-  storeModules,
-  modulesLoad,
-  deleteModule,
-} from './modules-db.js';
+export { storeModules, modulesLoad, deleteModule } from './modules-db.js';
 
 // Config operations (AI configs, data version)
-export {
-  storeDataVersion,
-  loadDataVersion,
-  storeAIConfigs,
-  aiConfigsLoad,
-} from './config-db.js';
+export { storeDataVersion, loadDataVersion, storeAIConfigs, aiConfigsLoad } from './config-db.js';
 
 // Shared workout and comments operations
-export {
-  loadSharedWorkout,
-  storeSharedComments,
-  loadSharedComments,
-} from './shared-db.js';
+export { loadSharedWorkout, storeSharedComments, loadSharedComments } from './shared-db.js';
 
 // Deleted items operations (undo functionality)
 export {
@@ -85,7 +62,4 @@ export {
 } from './reference-data-db.js';
 
 // Admin operations (size, clear)
-export {
-  clearDatabase,
-  getDatabaseSize,
-} from './admin-db.js';
+export { clearDatabase, getDatabaseSize } from './admin-db.js';

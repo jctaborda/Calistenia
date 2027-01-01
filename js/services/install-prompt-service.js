@@ -186,13 +186,14 @@ class InstallPromptService {
    */
   promptUser() {
     // H16 FIX: Use localized message from i18n
-    const message = t('install_prompt.message') || 'Install Calisthenics Mastery for offline access!';
+    const message =
+      t('install_prompt.message') || 'Install Calisthenics Mastery for offline access!';
 
     // Dispatch event that views can listen to
     document.dispatchEvent(
       new CustomEvent('pwaInstallPrompt', {
         detail: { message },
-      }),
+      })
     );
   }
 
@@ -249,7 +250,7 @@ class InstallPromptService {
     document.dispatchEvent(
       new CustomEvent('pwaInstallTrack', {
         detail: installData,
-      }),
+      })
     );
   }
 

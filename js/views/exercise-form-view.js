@@ -60,9 +60,8 @@ export async function renderExerciseForm(editId) {
 }
 
 function getFormHTML(isEditing, editId) {
-  const title = isEditing
-    ? t('common.edit') + ' ' + t('exercises.add').toLowerCase()
-    : t('exercises.add');
+  // Use dedicated edit title key to avoid "Edit add exercise" bug
+  const title = isEditing ? t('exercise_form.edit_title') : t('exercises.add');
   const submitLabel = isEditing ? t('common.save') : t('exercises.add');
 
   return `
@@ -92,7 +91,9 @@ function getFormHTML(isEditing, editId) {
 
         <div class="form-group">
           <label for="equipment">${t('exercise.details.equipment')}</label>
-          <div class="checkbox-group" id="equipment-container"></div>
+          <div class="checkbox-group" id="equipment-container" role="group" aria-labelledby="equipment-label">
+            <span id="equipment-label" class="sr-only">${t('exercise.details.equipment')}</span>
+          </div>
         </div>
 
         <div class="form-group">
@@ -114,17 +115,23 @@ function getFormHTML(isEditing, editId) {
 
         <div class="form-group">
           <label for="categories">${t('exercise.details.category')}</label>
-          <div class="checkbox-group" id="categories-container"></div>
+          <div class="checkbox-group" id="categories-container" role="group" aria-labelledby="categories-label">
+            <span id="categories-label" class="sr-only">${t('exercise.details.category')}</span>
+          </div>
         </div>
 
         <div class="form-group">
           <label for="muscles">${t('exercise.details.muscles')}</label>
-          <div class="checkbox-group" id="muscles-container"></div>
+          <div class="checkbox-group" id="muscles-container" role="group" aria-labelledby="muscles-label">
+            <span id="muscles-label" class="sr-only">${t('exercise.details.muscles')}</span>
+          </div>
         </div>
 
         <div class="form-group">
           <label for="muscles_secondary">${t('exercise.details.secondary_muscles')}</label>
-          <div class="checkbox-group" id="muscles_secondary-container"></div>
+          <div class="checkbox-group" id="muscles_secondary-container" role="group" aria-labelledby="muscles_secondary-label">
+            <span id="muscles_secondary-label" class="sr-only">${t('exercise.details.secondary_muscles')}</span>
+          </div>
         </div>
 
         <!-- Prerequisites: Select exercises that must be mastered before this one -->

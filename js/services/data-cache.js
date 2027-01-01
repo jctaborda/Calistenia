@@ -41,7 +41,7 @@ async function fetchLocaleDataDeduped() {
 
   // Create new fetch promise
   const promise = fetchLocaleData()
-    .then(data => {
+    .then((data) => {
       logger.log(`[DataCache] Fetched data for locale: ${locale}`);
       return data;
     })
@@ -307,10 +307,10 @@ function runCacheMutation(task) {
 function isUsableLocaleData(data) {
   return Boolean(
     data &&
-      typeof data === 'object' &&
-      Array.isArray(data.exercises) &&
-      Array.isArray(data.routines) &&
-      Array.isArray(data.categories),
+    typeof data === 'object' &&
+    Array.isArray(data.exercises) &&
+    Array.isArray(data.routines) &&
+    Array.isArray(data.categories)
   );
 }
 

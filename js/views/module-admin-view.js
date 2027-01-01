@@ -56,6 +56,12 @@ export async function renderModuleAdminView(editId = null) {
   // Generate category options from state
   // M-16: Use cat.id for consistency with builder-view.js (which stores cat.id)
   // Also handle legacy modules that may have category names instead of IDs
+  // R-15 FIX: Add legacy category option to preserve existing category values
+  const legacyCategoryOption =
+    formData.category &&
+    !categories.some((cat) => cat.id === formData.category || cat.name === formData.category)
+      ? `<option value="${escapeHtml(formData.category)}" selected>${escapeHtml(formData.category)}</option>`
+      : '';
   const categoryOptions = categories
     .map((cat) => {
       const isSelected = formData.category === cat.id || formData.category === cat.name;
@@ -70,10 +76,10 @@ export async function renderModuleAdminView(editId = null) {
   const selectedExercisesHTML =
     selectedExerciseIds.length > 0
       ? selectedExerciseIds
-        .map((exId) => {
-          const exercise = exercises.find((e) => String(e.id) === String(exId));
-          return `
-          <div class="card margin-bottom-1 selected-exercise-item" data-ex-id="${exId}" draggable="true">
+          .map((exId) => {
+            const exercise = exercises.find((e) => String(e.id) === String(exId));
+            return `
+          <div class="card margin-bottom-1 selected-exercise-item" data-ex-id="${escapeHtml(String(exId))}" draggable="true">
             <div class="flex-between">
               <div class="drag-handle">
                 <span>⋮⋮</span>
@@ -82,14 +88,14 @@ export async function renderModuleAdminView(editId = null) {
                   ${exercise ? getDifficultyLabel(exercise.difficulty) : t('module_admin.unknown_difficulty')}
                 </span>
               </div>
-              <button type="button" class="btn btn-danger btn-sm remove-exercise-btn" data-ex-id="${exId}">
+              <button type="button" class="btn btn-danger btn-sm remove-exercise-btn" data-ex-id="${escapeHtml(String(exId))}">
                 ${t('common.remove')}
               </button>
             </div>
           </div>
         `;
-        })
-        .join('')
+          })
+          .join('')
       : '<p class="text-center-muted p-2rem">' + t('module_admin.no_exercises_desc') + '</p>';
 
   main.innerHTML =
@@ -158,6 +164,7 @@ export async function renderModuleAdminView(editId = null) {
                 class="filter-input"
               >
                 <option value="">${t('module_admin.select_category')}</option>
+                ${legacyCategoryOption}
                 ${categoryOptions}
               </select>
             </div>
@@ -191,30 +198,32 @@ export async function renderModuleAdminView(editId = null) {
           
           <div id="available-exercises-list" class="scrollable-mt">
             ${exercises
-    .map((exercise) => {
-      const isSelected = selectedExerciseIds.some((id) => String(id) === String(exercise.id));
-      const itemClass = isSelected
-        ? 'card margin-bottom-1 exercise-item selected hidden'
-        : 'card margin-bottom-1 exercise-item';
-      return `
-                         <div class="${itemClass}" \
-                              data-ex-id="${exercise.id}">
-                           <label class="flex-between cursor-pointer">
-                <div>
-                  <strong>${escapeHtml(exercise.name)}</strong>
-                  <div class="text-sm text-gray-600">
-                    ${exercise.description ? escapeHtml(exercise.description.substring(0, 100)) + (exercise.description.length > 100 ? '...' : '') : t('common.none')}
+              .map((exercise) => {
+                const isSelected = selectedExerciseIds.some(
+                  (id) => String(id) === String(exercise.id)
+                );
+                const itemClass = isSelected
+                  ? 'card margin-bottom-1 exercise-item selected hidden'
+                  : 'card margin-bottom-1 exercise-item';
+                return `
+                              <div class="${itemClass}" 
+                                   data-ex-id="${escapeHtml(String(exercise.id))}">
+                                <label class="flex-between cursor-pointer">
+                      <div>
+                        <strong>${escapeHtml(exercise.name)}</strong>
+                        <div class="text-sm text-gray-600">
+                          ${exercise.description ? escapeHtml(exercise.description.substring(0, 100)) + (exercise.description.length > 100 ? '...' : '') : t('common.none')}
+                        </div>
+                      </div>
+                      <input type="checkbox" 
+                             data-ex-id="${escapeHtml(String(exercise.id))}" 
+                             ${isSelected ? 'checked disabled' : ''}
+                             class="ml-1rem">
+                    </label>
                   </div>
-                </div>
-                <input type="checkbox" 
-                       data-ex-id="${exercise.id}" 
-                       ${isSelected ? 'checked disabled' : ''}
-                       class="ml-1rem">
-              </label>
-            </div>
-          `;
-    })
-    .join('')}
+                `;
+              })
+              .join('')}
           </div>
         </div>
         
@@ -224,14 +233,14 @@ export async function renderModuleAdminView(editId = null) {
             ${editId ? t('module_admin.save') : t('module_admin.title_create')}
           </button>
           ${
-  editId
-    ? `
+            editId
+              ? `
             <button type="button" class="btn btn-danger" data-confirm-delete data-edit-id="${editId}">
               ${t('module_admin.delete_module')}
             </button>
           `
-    : ''
-}
+              : ''
+          }
           <button type="button" class="btn btn-secondary" data-nav="#skill-modules">
             ${t('common.cancel')}
           </button>
@@ -272,7 +281,7 @@ export async function renderModuleAdminView(editId = null) {
         show(t('module_admin.not_found'), 'error');
         return;
       }
-      
+
       // Build updated module with all original fields preserved
       const moduleData = {
         ...currentModule, // Preserve prerequisites and other unedited fields
@@ -378,33 +387,41 @@ export async function renderModuleAdminView(editId = null) {
     if (e.target.matches('[data-confirm-delete]')) {
       const editIdBtn = e.target.dataset.editId;
       const deleteBtn = e.target;
-      showConfirmation(t('module_admin.delete_confirm')).then((confirmed) => {
-        if (confirmed) {
-          deleteBtn.disabled = true;
-          deleteBtn.textContent = t('common.loading');
-          document.body.insertAdjacentHTML('beforeend', renderSpinner());
+      showConfirmation(t('module_admin.delete_confirm'))
+        .then((confirmed) => {
+          // R-15 FIX: Check abort signal before DOM operations
+          if (moduleAdminSignal.aborted) return;
 
-          (async () => {
-            try {
-              // Capture the full module before deleting so undo can restore it.
-              const moduleToDelete = editingModule || (await ModuleStore.getById(editIdBtn));
-              await ModuleStore.delete(editIdBtn);
-              if (moduleToDelete) {
-                await saveForUndo('module', moduleToDelete, editIdBtn);
+          if (confirmed) {
+            deleteBtn.disabled = true;
+            deleteBtn.textContent = t('common.loading');
+            document.body.insertAdjacentHTML('beforeend', renderSpinner());
+
+            (async () => {
+              try {
+                // Capture the full module before deleting so undo can restore it.
+                const moduleToDelete = editingModule || (await ModuleStore.getById(editIdBtn));
+                await ModuleStore.delete(editIdBtn);
+                if (moduleToDelete) {
+                  await saveForUndo('module', moduleToDelete, editIdBtn);
+                }
+                show(t('module_admin.deleted'), 'success');
+                window.location.hash = '#skill-modules';
+              } catch (error) {
+                logger.error('Error deleting module:', error);
+                show(t('module_admin.delete_error') + error.message, 'error');
+                deleteBtn.disabled = false;
+                deleteBtn.textContent = t('module_admin.delete_module');
+              } finally {
+                hideSpinner();
               }
-              show(t('module_admin.deleted'), 'success');
-              window.location.hash = '#skill-modules';
-            } catch (error) {
-              logger.error('Error deleting module:', error);
-              show(t('module_admin.delete_error') + error.message, 'error');
-              deleteBtn.disabled = false;
-              deleteBtn.textContent = t('module_admin.delete_module');
-            } finally {
-              hideSpinner();
-            }
-          })();
-        }
-      });
+            })();
+          }
+        })
+        .catch((error) => {
+          // R-15 FIX: Add rejection handler for confirmation modal
+          logger.error('Error in delete confirmation:', error);
+        });
     }
   };
 
@@ -530,9 +547,12 @@ export async function renderModuleAdminView(editId = null) {
     const selectedList = main.querySelector('#selected-exercises-list');
     const clearButton = main.querySelector('[data-reset-exercises]');
 
+    // R-15 FIX: Check abort signal before DOM operations to prevent race conditions
+    if (moduleAdminSignal.aborted) return;
+
     // Always ensure the list container exists
     if (!selectedList) {
-      const header = main.querySelector('.card > div[style*="justify-content: space-between"]');
+      const header = main.querySelector('.card .flex-between.mb-1rem');
       if (header) {
         const newList = document.createElement('div');
         newList.id = 'selected-exercises-list';
@@ -545,15 +565,22 @@ export async function renderModuleAdminView(editId = null) {
       if (selectedList) selectedList.classList.add('hidden');
       if (clearButton) clearButton.disabled = true;
 
-      // Show all available exercises
+      // Show all available exercises and reset checkbox states
       const availableItems = main.querySelectorAll('.exercise-item');
       availableItems.forEach((item) => {
         item.classList.remove('hidden');
+
+        // Reset checkbox state when no exercises are selected
+        const checkbox = item.querySelector('input[type="checkbox"]');
+        if (checkbox) {
+          checkbox.checked = false;
+          checkbox.disabled = false;
+        }
       });
 
       // Update header count
-      // M-02: Target the exercises heading specifically, not the first h3
-      const exercisesHeader = main.querySelector('.card:nth-of-type(2) h3');
+      // R-15 FIX: Use stable selector instead of brittle :nth-of-type
+      const exercisesHeader = main.querySelector('#module-form .card:nth-of-type(2) h3');
       if (exercisesHeader) {
         exercisesHeader.textContent =
           t('module_admin.exercises') +
@@ -591,20 +618,29 @@ export async function renderModuleAdminView(editId = null) {
       })
       .join('');
 
-    // Update available exercises visibility
+    // Update available exercises visibility and checkbox state
     const availableItems = main.querySelectorAll('.exercise-item');
     availableItems.forEach((item) => {
       const exId = item.dataset.exId;
-      if (selectedExerciseIds.some((id) => String(id) === String(exId))) {
+      const isSelected = selectedExerciseIds.some((id) => String(id) === String(exId));
+
+      if (isSelected) {
         item.classList.add('hidden');
       } else {
         item.classList.remove('hidden');
       }
+
+      // Update checkbox state to match selection
+      const checkbox = item.querySelector('input[type="checkbox"]');
+      if (checkbox) {
+        checkbox.checked = isSelected;
+        checkbox.disabled = isSelected;
+      }
     });
 
     // Update header count
-    // M-02: Target the exercises heading specifically, not the first h3
-    const exercisesHeader = main.querySelector('.card:nth-of-type(2) h3');
+    // R-15 FIX: Use stable selector instead of brittle :nth-of-type
+    const exercisesHeader = main.querySelector('#module-form .card:nth-of-type(2) h3');
     if (exercisesHeader) {
       exercisesHeader.textContent =
         t('module_admin.exercises') +

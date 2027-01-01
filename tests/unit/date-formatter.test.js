@@ -57,7 +57,7 @@ describe('Date Formatter Utility', () => {
     it('should handle different locales', () => {
       const enResult = formatDate('2024-01-15T10:30:00Z', { locale: 'en-US' });
       const esResult = formatDate('2024-01-15T10:30:00Z', { locale: 'es-ES' });
-      
+
       expect(typeof enResult).toBe('string');
       expect(typeof esResult).toBe('string');
     });
@@ -95,7 +95,7 @@ describe('Date Formatter Utility', () => {
     it('should handle different locales', () => {
       const enResult = formatWorkoutDate('2024-01-15T10:30:00Z', true, 'en-US');
       const esResult = formatWorkoutDate('2024-01-15T10:30:00Z', true, 'es-ES');
-      
+
       expect(typeof enResult).toBe('string');
       expect(typeof esResult).toBe('string');
     });
@@ -108,7 +108,7 @@ describe('Date Formatter Utility', () => {
       // would result in '2024-01-14' in local time
       const dateOnly = '2024-01-15';
       const result = formatDate(dateOnly);
-      
+
       // Should not be '-' and should be a valid date string
       expect(result).not.toBe('-');
       expect(typeof result).toBe('string');
@@ -116,8 +116,8 @@ describe('Date Formatter Utility', () => {
 
     it('should handle date boundaries correctly', () => {
       const dates = ['2024-01-01', '2024-12-31', '2024-02-29']; // Leap year
-      
-      dates.forEach(dateStr => {
+
+      dates.forEach((dateStr) => {
         const result = formatDate(dateStr);
         expect(result).not.toBe('-');
       });

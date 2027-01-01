@@ -1,5 +1,11 @@
 // Skill modules database operations
-import { openDatabase, STORES, attachTransactionError, normalizeModulesPayload, normalizeModulesRecords } from './connection.js';
+import {
+  openDatabase,
+  STORES,
+  attachTransactionError,
+  normalizeModulesPayload,
+  normalizeModulesRecords,
+} from './connection.js';
 import { logger } from '../../utils/logger.js';
 
 export async function storeModules(modulesData) {

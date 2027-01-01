@@ -344,7 +344,7 @@ function handleSettingToggle(e, main) {
     const settingName = toggle.parentElement.querySelector('span')?.textContent || settingPath;
     show(
       `${settingName}: ${toggle.checked ? t('settings.toggle_on') : t('settings.toggle_off')}`,
-      'success',
+      'success'
     );
   }
 }

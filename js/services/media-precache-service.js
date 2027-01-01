@@ -85,8 +85,7 @@ async function getActiveSwVersion() {
 function isConnectionSuitable() {
   if (typeof navigator.onLine !== 'undefined' && !navigator.onLine) return false;
 
-  const connection =
-    navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
   if (!connection) return true;
   if (connection.saveData) return false;
   return !SLOW_EFFECTIVE_TYPES.has(connection.effectiveType);
@@ -137,7 +136,7 @@ export async function precacheExerciseMedia() {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return true;
-      }),
+      })
     );
     for (const result of results) {
       if (result.status === 'fulfilled') {
@@ -156,7 +155,7 @@ export async function precacheExerciseMedia() {
   }
 
   logger.info(
-    `[MediaPrecache] Cached ${cached}/${urls.length} exercise media files (SW ${swVersion})`,
+    `[MediaPrecache] Cached ${cached}/${urls.length} exercise media files (SW ${swVersion})`
   );
   return { status: 'done', cached, failed, total: urls.length, swVersion };
 }

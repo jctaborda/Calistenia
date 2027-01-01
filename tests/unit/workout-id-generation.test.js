@@ -19,7 +19,7 @@ describe('generateId', () => {
     // Should be either UUID format or timestamp-random format
     const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const timestampPattern = /^\d+-[a-z0-9]+$/;
-    
+
     expect(uuidPattern.test(id) || timestampPattern.test(id)).toBe(true);
   });
 });

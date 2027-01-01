@@ -30,6 +30,8 @@ export async function loadFromCacheOrFetch(dbLoader, cachedData) {
   // M-17: If both IDB and cache are empty, this is a cold start scenario
   // The caller should handle triggering a network fetch
   // Return empty array but log a warning for debugging
-  logger.warn('[cache-utils] Both IndexedDB and in-memory cache are empty. Caller should trigger network fetch.');
+  logger.warn(
+    '[cache-utils] Both IndexedDB and in-memory cache are empty. Caller should trigger network fetch.'
+  );
   return [];
 }

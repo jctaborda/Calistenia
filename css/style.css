@@ -15,7 +15,7 @@
   --gray-700: #495057;
   --gray-800: #343a40;
   --gray-900: #212529;
-  --purple: #9C27B0;
+  --purple: #9c27b0;
 
   /* Spacing */
   --spacing-xs: 0.25rem;
@@ -704,7 +704,10 @@ li {
   background: var(--bg-secondary);
   color: var(--text-primary);
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
   font-weight: 600;
   text-align: center;
 }
@@ -810,7 +813,12 @@ li {
 }
 
 .draggable-item {
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .draggable-item:hover {
@@ -822,7 +830,6 @@ li {
   border: 2px dashed var(--btn-primary);
   opacity: 0.7;
 }
-
 
 .drag-handle {
   cursor: grab;
@@ -853,7 +860,6 @@ li {
 
 .exercise-card,
 .workout-card,
-
 .exercise-card:hover,
 .workout-card:hover {
   transform: translateY(-2px);
@@ -1045,23 +1051,21 @@ li {
   font-variant-numeric: tabular-nums;
 }
 
-
 /* Modal styles */
 .modal-content {
-
-/* Modal wrapper - base positioning */
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: var(--z-modal);
-}
+  /* Modal wrapper - base positioning */
+  .modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: var(--z-modal);
+  }
   background: var(--white);
   padding: 2rem;
   border-radius: 10px;
@@ -1156,7 +1160,6 @@ html.dark nav a.active {
 html.dark .card,
 html.dark .exercise-card,
 html.dark .workout-card,
-
 html.dark .exercise-card.difficulty-beginner {
   border-left-color: var(--diff-beginner-dark);
 }
@@ -1424,7 +1427,6 @@ html.dark .chart-container {
   background: var(--dark-card-bg);
 }
 
-
 /* Exercise Manager Form */
 .exercise-form-container {
   max-width: 900px;
@@ -1450,7 +1452,12 @@ html.dark .chart-container {
   color: var(--text-primary);
   cursor: pointer;
   font-size: 1rem;
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
   border-radius: 4px 4px 0 0;
   font-family: inherit;
   font-weight: 600;
@@ -2073,7 +2080,6 @@ html.dark .loading {
   width: 100%;
 }
 
-
 .exercise-name {
   font-weight: 600;
 }
@@ -2484,7 +2490,6 @@ small {
   background: var(--light-hover);
 }
 
-
 /* Undo toast container */
 .undo-toast {
   position: fixed;
@@ -2720,7 +2725,12 @@ small {
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
   text-align: center;
   cursor: pointer;
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
   border: none;
   width: 100%;
 }
@@ -3010,7 +3020,12 @@ html.dark h2 {
   border-radius: var(--radius-md);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
   border: 2px solid transparent;
   background: var(--gray-100);
   color: var(--gray-700);
@@ -3206,7 +3221,10 @@ html.dark .content-value {
   border-radius: 8px;
   margin-bottom: 0.5rem;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .checkbox-list label:hover {
@@ -3232,7 +3250,10 @@ html.dark .content-value {
   padding: 0.75rem 1rem;
   margin-bottom: 0.5rem;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .bottom-sheet .checkbox-item:hover {
@@ -3545,7 +3566,12 @@ html.dark .content-value {
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
   min-width: 2.5rem;
   text-align: center;
   display: inline-block;
@@ -3649,8 +3675,6 @@ textarea.error:focus {
   margin-left: 0.25rem;
   display: block;
 }
-
-
 
 /* Confirmation Modal */
 .confirm-modal-overlay {
@@ -3954,7 +3978,6 @@ textarea.error:focus {
   background: var(--danger);
 }
 
-
 .ai-permission-prompt {
   display: flex;
   flex-direction: column;
@@ -4003,7 +4026,6 @@ textarea.error:focus {
   font-weight: 500;
   margin: 0;
 }
-
 
 /* AI Overlay Canvases */
 .ai-overlay-canvas {
@@ -4872,19 +4894,19 @@ html.dark .install-banner a {
 
 /* Stat value colors */
 .stat-value-success {
-  color: var(--btn-start, #4CAF50);
+  color: var(--btn-start, #4caf50);
 }
 
 .stat-value-warning {
-  color: var(--warning-dark, #FF9800);
+  color: var(--warning-dark, #ff9800);
 }
 
 .stat-value-info {
-  color: var(--btn-view, #2196F3);
+  color: var(--btn-view, #2196f3);
 }
 
 .stat-value-purple {
-  color: var(--purple, #9C27B0);
+  color: var(--purple, #9c27b0);
 }
 
 /* Progress bar fill */
@@ -4895,8 +4917,6 @@ html.dark .install-banner a {
 }
 
 /* Weight tracking card */
-
-
 
 /* Cursor pointer utility */
 .cursor-pointer {

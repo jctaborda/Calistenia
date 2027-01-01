@@ -71,8 +71,8 @@ export class WorkoutModalsService {
     const hasConfirm = typeof options.onConfirm === 'function';
     const confirmMarkup = hasConfirm
       ? `<button class="btn btn-primary confirm-modal">${escapeHtml(
-        options.confirmLabel || t('common.confirm'),
-      )}</button>`
+          options.confirmLabel || t('common.confirm')
+        )}</button>`
       : '';
 
     modal.innerHTML = `
@@ -103,8 +103,8 @@ export class WorkoutModalsService {
       if (event.key === 'Tab') {
         const focusables = Array.from(
           modal.querySelectorAll(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-          ),
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
         ).filter((el) => !el.hidden && el.getAttribute('aria-hidden') !== 'true');
 
         if (focusables.length === 0) {
@@ -170,11 +170,15 @@ export class WorkoutModalsService {
     }
 
     // Close on background click - M-08: Use signal for automatic cleanup
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        closeModal('backdrop');
-      }
-    }, { signal });
+    modal.addEventListener(
+      'click',
+      (e) => {
+        if (e.target === modal) {
+          closeModal('backdrop');
+        }
+      },
+      { signal }
+    );
 
     // M-08: Use signal for automatic cleanup
     document.addEventListener('keydown', handleKeydown, { capture: true, signal });
@@ -214,12 +218,12 @@ export class WorkoutModalsService {
       <label><strong>${t('workout_modal.current_sets', { count: currentSets })}</strong></label>
       <div class="flex-container margin-y-1">
         <button id="decrease-sets-btn" class="btn btn-secondary" aria-label="${escapeHtml(
-    t('common.remove'),
-  )}">-</button>
+          t('common.remove')
+        )}">-</button>
         <span id="current-sets-display" aria-live="polite">${currentSets}</span>
         <button id="increase-sets-btn" class="btn flex-1" aria-label="${escapeHtml(
-    t('common.add'),
-  )}">+</button>
+          t('common.add')
+        )}">+</button>
       </div>
       <p id="new-reps-target">${t('workout_modal.no_change_reps')}</p>
     `;
@@ -234,7 +238,7 @@ export class WorkoutModalsService {
         const updatedRoutine = {
           ...routine,
           exercises: routine.exercises.map((ex, idx) =>
-            idx === exerciseIndex ? { ...ex, sets: setsCount } : ex,
+            idx === exerciseIndex ? { ...ex, sets: setsCount } : ex
           ),
         };
 
@@ -246,7 +250,7 @@ export class WorkoutModalsService {
               newSetCount: setsCount,
               routine: updatedRoutine,
             },
-          }),
+          })
         );
         return true;
       },
@@ -269,24 +273,32 @@ export class WorkoutModalsService {
 
     // Decrease sets handler - M-08: Use signal for automatic cleanup
     if (decreaseBtn) {
-      decreaseBtn.addEventListener('click', () => {
-        if (setsCount > 1) {
-          setsCount--;
-          if (displayEl) displayEl.textContent = setsCount;
-          if (setsCount <= 1) decreaseBtn.disabled = true;
-        }
-      }, { signal: modalAbortController.signal });
+      decreaseBtn.addEventListener(
+        'click',
+        () => {
+          if (setsCount > 1) {
+            setsCount--;
+            if (displayEl) displayEl.textContent = setsCount;
+            if (setsCount <= 1) decreaseBtn.disabled = true;
+          }
+        },
+        { signal: modalAbortController.signal }
+      );
     }
 
     // Increase sets handler - M-08: Use signal for automatic cleanup
     if (increaseBtn) {
-      increaseBtn.addEventListener('click', () => {
-        setsCount++;
-        if (displayEl) displayEl.textContent = setsCount;
-        if (decreaseBtn) decreaseBtn.disabled = setsCount <= 1;
-        // Note: reps are not changed, only set count
-        // The actual workout execution will use the new set count
-      }, { signal: modalAbortController.signal });
+      increaseBtn.addEventListener(
+        'click',
+        () => {
+          setsCount++;
+          if (displayEl) displayEl.textContent = setsCount;
+          if (decreaseBtn) decreaseBtn.disabled = setsCount <= 1;
+          // Note: reps are not changed, only set count
+          // The actual workout execution will use the new set count
+        },
+        { signal: modalAbortController.signal }
+      );
     }
 
     // H17 FIX: Abort this modal's controller when it closes
@@ -318,13 +330,13 @@ export class WorkoutModalsService {
     routine,
     exercises,
     currentDifficulty,
-    options = {},
+    options = {}
   ) {
     // Get suggested substitutions first
     const suggestions = exerciseSuggestionService.getSuggestedSubstitutions(
       originalExerciseId,
       exercises,
-      currentDifficulty || 'intermediate',
+      currentDifficulty || 'intermediate'
     );
 
     // Build exercise list with suggestions highlighted
@@ -347,13 +359,13 @@ export class WorkoutModalsService {
            <strong class="suggestion-box-title">${t('workout_modal.suggestions_title')}</strong>
            <ul class="suggestion-box-list">
              ${suggestions
-    .slice(0, 3)
-    .map(
-      (s) => `
+               .slice(0, 3)
+               .map(
+                 (s) => `
                 <li>${escapeHtml(s.name)} - ${escapeHtml(s.suggestionReason)}</li>
-              `,
-    )
-    .join('')}
+              `
+               )
+               .join('')}
            </ul>
          </div>
        `
@@ -386,7 +398,7 @@ export class WorkoutModalsService {
         const updatedRoutine = {
           ...routine,
           exercises: routine.exercises.map((ex, idx) =>
-            idx === exerciseIndex ? { ...ex, exerciseId: newExercise.id } : ex,
+            idx === exerciseIndex ? { ...ex, exerciseId: newExercise.id } : ex
           ),
         };
 
@@ -398,7 +410,7 @@ export class WorkoutModalsService {
               newExerciseId: newExercise.id,
               routine: updatedRoutine,
             },
-          }),
+          })
         );
         return true;
       },
@@ -417,7 +429,9 @@ export class WorkoutModalsService {
       }
     };
     if (selectEl) {
-      selectEl.addEventListener('change', updateConfirmState, { signal: modalAbortController.signal });
+      selectEl.addEventListener('change', updateConfirmState, {
+        signal: modalAbortController.signal,
+      });
     }
     updateConfirmState();
 

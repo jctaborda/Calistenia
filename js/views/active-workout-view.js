@@ -213,7 +213,10 @@ export function renderActiveWorkoutView() {
   if (restoredIsShowingRestTimer && restoredRestStartTime) {
     const restEl = main.querySelector('#rest-timer');
     if (restEl) {
-      const currentExerciseData = workoutWorkflowService.getExerciseData(currentExerciseIndex, routine);
+      const currentExerciseData = workoutWorkflowService.getExerciseData(
+        currentExerciseIndex,
+        routine
+      );
       const restTime = currentExerciseData?.restTime || 60;
       const elapsed = Math.floor((Date.now() - restoredRestStartTime) / 1000);
       const remaining = Math.max(0, restTime - elapsed);
@@ -236,7 +239,7 @@ export function renderActiveWorkoutView() {
                   restStartedAt: null,
                 },
               },
-              { silent: true },
+              { silent: true }
             );
           }
         });
@@ -287,8 +290,8 @@ function renderActiveWorkoutTemplate({
       ${isHiitWorkout ? workoutTimerService.renderHiitSection(hiitInterval) : ''}
       
       ${
-    canUseAI
-      ? `
+        canUseAI
+          ? `
       <div id="ai-workout-container" class="ai-workout-video-container">
         <div id="ai-permission-prompt" class="ai-permission-prompt">
           <p>📷 ${t('ai_permission_explainer')}</p>
@@ -319,8 +322,8 @@ function renderActiveWorkoutTemplate({
         <span id="ai-status-text">${t('ai_waiting')}</span>
       </div>
       `
-      : ''
-    }
+          : ''
+      }
       
       <div id="set-timer-display" class="card margin-bottom-1">
         <h3>⏱ ${t('active_workout.timer')}</h3>
@@ -330,13 +333,13 @@ function renderActiveWorkoutTemplate({
       <div class="card card-muted current-exercise-card">
         <h2>${escapeHtml(exercise.name)}</h2>
         ${
-    !isHiitWorkout
-      ? `
+          !isHiitWorkout
+            ? `
           <p><strong>${t('routine_details.sets')} ${currentSetIndex + 1} ${t('active_workout.of')} ${currentExerciseData.sets}</strong></p>
           <p><strong>${t('routine_details.reps')}:</strong> ${currentExerciseData.reps}</p>
         `
-      : ''
-    }
+            : ''
+        }
       </div>
       
       <div id="rest-timer"></div>
@@ -346,10 +349,10 @@ function renderActiveWorkoutTemplate({
         <button id="adjust-btn" class="btn flex-1">⚙ ${t('active_workout.adjust')}</button>
         <button id="swap-btn" class="btn flex-1">🔄 ${t('active_workout.swap_exercise')}</button>
         ${
-    canUseAI
-      ? `<button id="ai-toggle-btn" class="btn btn-secondary flex-1">${aiEnabledState ? '⏹ ' + t('ai_stop_tracking') : '📷 ' + t('ai_start_tracking')}</button>`
-      : ''
-    }
+          canUseAI
+            ? `<button id="ai-toggle-btn" class="btn btn-secondary flex-1">${aiEnabledState ? '⏹ ' + t('ai_stop_tracking') : '📷 ' + t('ai_start_tracking')}</button>`
+            : ''
+        }
       </div>
     </div>
   `
@@ -388,7 +391,7 @@ function wireUpEventHandlers({
         exerciseData: currentExerciseData,
         activeWorkout,
         routine,
-      }),
+      })
     );
   }
 
@@ -403,7 +406,7 @@ function wireUpEventHandlers({
         routine,
         exercises,
         currentDifficulty: exercise.difficulty,
-      }),
+      })
     );
   }
 
@@ -413,7 +416,7 @@ function wireUpEventHandlers({
     if (aiToggleBtn) {
       aiToggleBtn.addEventListener('click', async () => {
         const exercise = exercises.find(
-          (e) => String(e.id) === String(currentExerciseData.exerciseId),
+          (e) => String(e.id) === String(currentExerciseData.exerciseId)
         );
         if (isAIEnabled()) {
           stopAITracking();
@@ -434,7 +437,7 @@ function wireUpEventHandlers({
     if (startCameraBtn) {
       startCameraBtn.addEventListener('click', async () => {
         const exercise = exercises.find(
-          (e) => String(e.id) === String(currentExerciseData.exerciseId),
+          (e) => String(e.id) === String(currentExerciseData.exerciseId)
         );
         if (exerciseAIConfig && exercise) {
           startCameraBtn.disabled = true;
@@ -513,7 +516,7 @@ function handleSwapExercise({
     routine,
     exercises,
     currentDifficulty,
-    {},
+    {}
   );
 }
 

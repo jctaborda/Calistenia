@@ -1,8 +1,22 @@
 // JSON import operations
-import { loadWorkouts, storeWorkouts, routinesLoad, storeRoutines, modulesLoad, storeModules, getDatabaseSize } from '../../database.js';
+import {
+  loadWorkouts,
+  storeWorkouts,
+  routinesLoad,
+  storeRoutines,
+  modulesLoad,
+  storeModules,
+  getDatabaseSize,
+} from '../../database.js';
 import { getState, updateState } from '../../state.js';
 import { logger } from '../../../utils/logger.js';
-import { normalizeId, sanitizeImportedStrings, normalizeModulesForTransfer, normalizeImportedSkillModules, migrateImportData } from '../utils.js';
+import {
+  normalizeId,
+  sanitizeImportedStrings,
+  normalizeModulesForTransfer,
+  normalizeImportedSkillModules,
+  migrateImportData,
+} from '../utils.js';
 import { validateImportData } from './validators.js';
 
 /**
@@ -72,7 +86,7 @@ export async function importUserData(jsonData) {
       const state = getState() || {};
       const stateHistory = Array.isArray(state.history) ? state.history : [];
       const historyIds = new Set(
-        stateHistory.filter((w) => w && w.id !== undefined).map((w) => normalizeId(w.id)),
+        stateHistory.filter((w) => w && w.id !== undefined).map((w) => normalizeId(w.id))
       );
       const historyToAdd = [];
       for (const workout of importData.workouts) {

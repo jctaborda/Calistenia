@@ -735,7 +735,7 @@
           '<': '&lt;',
           '>': '&gt;',
           '"': '&quot;',
-          "'": '&#039;'
+          "'": '&#039;',
         };
         return String(text).replace(/[&<>"']/g, (m) => map[m]);
       }
@@ -758,11 +758,11 @@
       document.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-action]');
         if (!btn) return;
-        
+
         const action = btn.dataset.action;
         const type = btn.dataset.type;
         const index = parseInt(btn.dataset.index, 10);
-        
+
         if (action === 'edit') {
           openModal(type, index);
         } else if (action === 'delete') {
@@ -1161,7 +1161,7 @@
         } else if (type === 'routines') {
           titleText = index !== null ? 'Edit Routine' : 'Add Routine';
           const routine = index !== null ? mainData.routines[index] : {};
-          
+
           // R-22 FIX: Parse exercises as structured objects, not comma-separated IDs
           // Routines store exercises as arrays of {exerciseId, sets, reps, restTime} objects
           let exercisesText = '';
@@ -1175,7 +1175,7 @@
               })
               .join(';');
           }
-          
+
           let warmupText = '';
           if (routine.warmup && Array.isArray(routine.warmup)) {
             warmupText = routine.warmup
@@ -1187,7 +1187,7 @@
               })
               .join(';');
           }
-          
+
           let cooldownText = '';
           if (routine.cooldown && Array.isArray(routine.cooldown)) {
             cooldownText = routine.cooldown
@@ -1199,7 +1199,7 @@
               })
               .join(';');
           }
-          
+
           fields = [
             { name: 'id', label: 'ID *', type: 'number', required: true, value: routine.id || '' },
             {

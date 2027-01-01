@@ -33,7 +33,7 @@ export async function renderExerciseDetailsView(exerciseId) {
   document.dispatchEvent(
     new CustomEvent('exerciseViewed', {
       detail: { exerciseId: exercise.id, exerciseName: exercise.name },
-    }),
+    })
   );
 
   // Sanitize all user-generated content to prevent XSS
@@ -45,7 +45,7 @@ export async function renderExerciseDetailsView(exerciseId) {
     progressRows = progressData
       .map(
         (d) =>
-          `<tr><td>${formatDate(d.date)}</td><td>${ValidationService.sanitizeText(String(d.totalReps))}</td></tr>`,
+          `<tr><td>${formatDate(d.date)}</td><td>${ValidationService.sanitizeText(String(d.totalReps))}</td></tr>`
       )
       .join('');
   } else {
@@ -55,7 +55,8 @@ export async function renderExerciseDetailsView(exerciseId) {
   // Helper function to get exercise name for prerequisites/progressions (sanitized)
   function getExerciseName(id) {
     const ex = (exercises || []).find((e) => String(e.id) === String(id));
-    return ex ? ValidationService.sanitizeText(ex.name) : t('completion.unknown');
+    // Don't sanitize here - template will escape
+    return ex ? ex.name : t('completion.unknown');
   }
 
   // Fetch prerequisites and progressions - handle both array and single value
@@ -82,8 +83,9 @@ export async function renderExerciseDetailsView(exerciseId) {
   const muscleNames = muscleIds
     .map((muscleId) => {
       const muscle = muscles.find((m) => m.id === muscleId);
+      // Don't sanitize here - template will escape
       return muscle
-        ? ValidationService.sanitizeText(muscle.name || muscle.name_en || t('completion.unknown'))
+        ? muscle.name || muscle.name_en || t('completion.unknown')
         : t('completion.unknown');
     })
     .join(', ');
@@ -91,8 +93,9 @@ export async function renderExerciseDetailsView(exerciseId) {
   const muscleSecNames = muscleSecIds
     .map((muscleId) => {
       const muscle = muscles.find((m) => m.id === muscleId);
+      // Don't sanitize here - template will escape
       return muscle
-        ? ValidationService.sanitizeText(muscle.name || muscle.name_en || t('completion.unknown'))
+        ? muscle.name || muscle.name_en || t('completion.unknown')
         : t('completion.unknown');
     })
     .join(', ');
@@ -102,9 +105,8 @@ export async function renderExerciseDetailsView(exerciseId) {
   const equipmentNames = equipmentIds
     .map((equipmentId) => {
       const equip = equipment.find((e) => e.id === equipmentId);
-      return equip
-        ? ValidationService.sanitizeText(equip.name)
-        : `${t('exercise_details.none_specified')} ${escapeHtml(String(equipmentId))}`;
+      // Don't sanitize here - template will escape
+      return equip ? equip.name : `${t('exercise_details.none_specified')} ${String(equipmentId)}`;
     })
     .join(', ');
 
@@ -113,24 +115,21 @@ export async function renderExerciseDetailsView(exerciseId) {
   const difficultyLabels = difficultyIds
     .map((diffId) => {
       const diff = difficulties.find((d) => d.id === diffId);
-      return diff
-        ? ValidationService.sanitizeText(diff.label)
-        : `${t('exercise_details.none_specified')} ${escapeHtml(String(diffId))}`;
+      // Don't sanitize here - template will escape
+      return diff ? diff.label : `${t('exercise_details.none_specified')} ${String(diffId)}`;
     })
     .join(', ');
 
   // Fetch category names - handle both array and single value
   const categoryIds = normalizeArray(exercise.categories);
-  const categoryNames = categoryIds
-    .map((categoryId) => {
-      const categ = categories.find((c) => c.id === categoryId);
-      return categ ? ValidationService.sanitizeText(categ.name) : t('completion.unknown');
-    });
+  const categoryNames = categoryIds.map((categoryId) => {
+    const categ = categories.find((c) => c.id === categoryId);
+    // Don't sanitize here - template will escape
+    return categ ? categ.name : t('completion.unknown');
+  });
 
   // M17 FIX: Render category pills from array directly instead of joining/splitting on comma
-  const categoryPills = categoryNames
-    .map((name) => `<span class="tag">${name}</span>`)
-    .join('');
+  const categoryPills = categoryNames.map((name) => `<span class="tag">${name}</span>`).join('');
 
   // Generate muscle images with ImageService for error handling
   const frontImages = ImageService.renderMuscleLayer(muscleIds, 'main', true, muscles);
@@ -139,13 +138,13 @@ export async function renderExerciseDetailsView(exerciseId) {
     muscleSecIds,
     'secondary',
     true,
-    muscles,
+    muscles
   );
   const backImagesSecondary = ImageService.renderMuscleLayer(
     muscleSecIds,
     'secondary',
     false,
-    muscles,
+    muscles
   );
 
   main.innerHTML =
@@ -153,11 +152,13 @@ export async function renderExerciseDetailsView(exerciseId) {
     `
     <div class="card">
   <div class="exercise-header-actions">
-  <h1 class="section-title">${safe.name}</h1>
-  <button class="btn btn-icon favorite-toggle ${favoriteExerciseIds.some((id) => String(id) === String(safe.id)) ? 'favorited' : ''}" 
-  data-favorite="${safe.id}">
-  ${favoriteExerciseIds.some((id) => String(id) === String(safe.id)) ? '★' : '☆'} ${t('exercise_details.favorite')}
-  </button>
+    <h1 class="section-title">${escapeHtml(safe.name)}</h1>
+    <button class="btn btn-icon favorite-toggle ${favoriteExerciseIds.some((id) => String(id) === String(safe.id)) ? 'favorited' : ''}" 
+    data-favorite="${escapeHtml(String(safe.id))}"
+    aria-pressed="${favoriteExerciseIds.some((id) => String(id) === String(safe.id)) ? 'true' : 'false'}"
+    aria-label="${favoriteExerciseIds.some((id) => String(id) === String(safe.id)) ? t('exercise_details.remove_favorite') : t('exercise_details.add_favorite')}">
+    ${favoriteExerciseIds.some((id) => String(id) === String(safe.id)) ? '★' : '☆'} ${t('exercise_details.favorite')}
+    </button>
   </div>
   <p class="description">${safe.description}</p>
   

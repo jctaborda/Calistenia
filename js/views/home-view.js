@@ -159,8 +159,8 @@ async function renderHomeView() {
 
   <!-- t('home.featured.title') -->
   ${
-  state.routines && state.routines.length > 0
-    ? `
+    state.routines && state.routines.length > 0
+      ? `
   <section class="featured-section">
   <h2 class="card-title">${t('home.featured.title')}</h2>
   <div class="programs-grid">
@@ -180,21 +180,21 @@ async function renderHomeView() {
   ${routine.category ? `<span class="routine-meta-item">📁 ${escapeHtml(state.categories?.find((c) => String(c.id) === String(routine.category))?.name || routine.category)}</span>` : ''}
   </div>
   <button class="btn btn-primary" data-start-routine data-routine-index="${state.routines.indexOf(routine)}">${t('home.featured.start')}</button>
-  `,
+  `
     )
     .join('')}
   </div>
   </section>
   `
-    : ''
-}
+      : ''
+  }
 
   <!-- t('home.recent.title') -->
   <section class="recent-section">
   <h2 class="card-title">${t('home.recent.title')}</h2>
   ${
-  recentWorkouts.length > 0
-    ? `
+    recentWorkouts.length > 0
+      ? `
   <div class="workout-history">
   ${recentWorkouts
     .map(
@@ -209,18 +209,18 @@ async function renderHomeView() {
   ${workout.rating ? `<span class="badge rating-${workout.rating}">${getRatingLabel(workout.rating)}</span>` : ''}
   </div>
   </div>
-  `,
+  `
     )
     .join('')}
   </div>
   `
-    : `
+      : `
   <div class="no-data">
   <p>${t('home.no_workouts')}</p>
   <button class="btn btn-primary" data-nav="#routines">${t('home.no_workouts.cta')}</button>
   </div>
   `
-}
+  }
   </section>
 
   <!-- Motivational Quote -->

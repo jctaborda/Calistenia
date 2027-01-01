@@ -114,7 +114,7 @@ export function checkAchievements() {
       // Toast notification (toast-service stacks multiple toasts)
       show(
         `🏆 ${t('achievement.unlocked', { name: ach.name, description: ach.description })}`,
-        'success',
+        'success'
       );
 
       // Voice cue
@@ -123,7 +123,7 @@ export function checkAchievements() {
           t('voice_cue.achievement_unlocked', {
             name: ach.name,
             description: ach.description,
-          }),
+          })
         );
       }
     });

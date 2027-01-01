@@ -42,6 +42,11 @@ export async function renderExercisesView() {
   // M7 FIX: Re-read filters on each render to avoid stale snapshots
   let currentFilters = filterStateService.getFilters();
 
+  // Apply restored filters on initial render to match UI state
+  filteredExercises = filterStateService.computeFilteredExercises(exercises, favoriteExerciseIds);
+  totalItems = filteredExercises.length;
+  totalPages = Math.ceil(totalItems / itemsPerPage);
+
   // Cache for optimized updates
   const cardCache = new Map();
 
@@ -67,7 +72,7 @@ export async function renderExercisesView() {
     if (existingEmptyStateClearBtn) {
       existingEmptyStateClearBtn.removeEventListener(
         'click',
-        main._handleExercisesViewEmptyStateClear,
+        main._handleExercisesViewEmptyStateClear
       );
     }
     delete main._handleExercisesViewEmptyStateClear;
@@ -89,7 +94,7 @@ export async function renderExercisesView() {
           diffId,
           diff
             ? ValidationService.sanitizeText(diff.label)
-            : t('exercises.difficulty_fallback', { id: diffId }),
+            : t('exercises.difficulty_fallback', { id: diffId })
         );
       }
       return cache.get(diffId);
@@ -401,7 +406,7 @@ export async function renderExercisesView() {
             <span>${ValidationService.sanitizeText(cat.name)}</span>
           </label>
         </li>
-      `,
+      `
         )
         .join('');
     }
@@ -417,7 +422,7 @@ export async function renderExercisesView() {
             <span>${ValidationService.sanitizeText(muscle.name_en || muscle.name)}</span>
           </label>
         </li>
-      `,
+      `
         )
         .join('');
     }
@@ -433,7 +438,7 @@ export async function renderExercisesView() {
             <span>${ValidationService.sanitizeText(eq.name)}</span>
           </label>
         </li>
-      `,
+      `
         )
         .join('');
     }
@@ -449,7 +454,7 @@ export async function renderExercisesView() {
             <span>${ValidationService.sanitizeText(diff.label)}</span>
           </label>
         </li>
-      `,
+      `
         )
         .join('');
     }
@@ -459,11 +464,13 @@ export async function renderExercisesView() {
    * Update filter count badge
    */
   function updateFilterCount() {
+    // Read filters directly from service to avoid stale closure
+    const filters = filterStateService.getFilters();
     const count =
-      currentFilters.selectedCategories.length +
-      currentFilters.selectedMuscles.length +
-      currentFilters.selectedEquipment.length +
-      currentFilters.selectedDifficulties.length;
+      filters.selectedCategories.length +
+      filters.selectedMuscles.length +
+      filters.selectedEquipment.length +
+      filters.selectedDifficulties.length;
     const countEl = main.querySelector('#filter-count');
     if (countEl) {
       if (count > 0) {
@@ -610,74 +617,77 @@ export async function renderExercisesView() {
         toggleBtn.innerHTML = t('exercises.favorites_only');
       }
 
+      // Apply filters and update UI (don't call renderFilterCheckboxes separately)
       applyFilters();
       updateFilterCount();
-      renderFilterCheckboxes(); // Refresh checkboxes
     }
 
     // Handle checkbox changes in filter sheet
     else if (target.matches('.checkbox-list input[type="checkbox"]')) {
       const checkbox = target;
       const filterType = checkbox.getAttribute('data-filter');
-      const value = parseInt(checkbox.value);
+      // Keep raw string values (no parseInt): custom exercises have string IDs
+      const value = checkbox.value;
 
       // Update filter state based on checkbox type using the service
       const filters = filterStateService.getFilters();
       const updates = {};
 
       switch (filterType) {
-      case 'category':
-        if (checkbox.checked) {
-          if (!filters.selectedCategories.includes(value)) {
-            updates.selectedCategories = [...filters.selectedCategories, value];
+        case 'category':
+          if (checkbox.checked) {
+            if (!filters.selectedCategories.includes(value)) {
+              updates.selectedCategories = [...filters.selectedCategories, value];
+            }
+            updates.showAllCategories = false;
+          } else {
+            updates.selectedCategories = filters.selectedCategories.filter((id) => id !== value);
+            if (updates.selectedCategories.length === 0) {
+              updates.showAllCategories = true;
+            }
           }
-          updates.showAllCategories = false;
-        } else {
-          updates.selectedCategories = filters.selectedCategories.filter((id) => id !== value);
-          if (updates.selectedCategories.length === 0) {
-            updates.showAllCategories = true;
+          break;
+        case 'muscle':
+          if (checkbox.checked) {
+            if (!filters.selectedMuscles.includes(value)) {
+              updates.selectedMuscles = [...filters.selectedMuscles, value];
+            }
+            updates.showAllMuscles = false;
+          } else {
+            updates.selectedMuscles = filters.selectedMuscles.filter((id) => id !== value);
+            if (updates.selectedMuscles.length === 0) {
+              updates.showAllMuscles = true;
+            }
           }
-        }
-        break;
-      case 'muscle':
-        if (checkbox.checked) {
-          if (!filters.selectedMuscles.includes(value)) {
-            updates.selectedMuscles = [...filters.selectedMuscles, value];
+          break;
+        case 'equipment':
+          if (checkbox.checked) {
+            if (!filters.selectedEquipment.includes(value)) {
+              updates.selectedEquipment = [...filters.selectedEquipment, value];
+            }
+            updates.showAllEquipment = false;
+          } else {
+            updates.selectedEquipment = filters.selectedEquipment.filter((id) => id !== value);
+            if (updates.selectedEquipment.length === 0) {
+              updates.showAllEquipment = true;
+            }
           }
-          updates.showAllMuscles = false;
-        } else {
-          updates.selectedMuscles = filters.selectedMuscles.filter((id) => id !== value);
-          if (updates.selectedMuscles.length === 0) {
-            updates.showAllMuscles = true;
+          break;
+        case 'difficulty':
+          if (checkbox.checked) {
+            if (!filters.selectedDifficulties.includes(value)) {
+              updates.selectedDifficulties = [...filters.selectedDifficulties, value];
+            }
+            updates.showAllDifficulties = false;
+          } else {
+            updates.selectedDifficulties = filters.selectedDifficulties.filter(
+              (id) => id !== value
+            );
+            if (updates.selectedDifficulties.length === 0) {
+              updates.showAllDifficulties = true;
+            }
           }
-        }
-        break;
-      case 'equipment':
-        if (checkbox.checked) {
-          if (!filters.selectedEquipment.includes(value)) {
-            updates.selectedEquipment = [...filters.selectedEquipment, value];
-          }
-          updates.showAllEquipment = false;
-        } else {
-          updates.selectedEquipment = filters.selectedEquipment.filter((id) => id !== value);
-          if (updates.selectedEquipment.length === 0) {
-            updates.showAllEquipment = true;
-          }
-        }
-        break;
-      case 'difficulty':
-        if (checkbox.checked) {
-          if (!filters.selectedDifficulties.includes(value)) {
-            updates.selectedDifficulties = [...filters.selectedDifficulties, value];
-          }
-          updates.showAllDifficulties = false;
-        } else {
-          updates.selectedDifficulties = filters.selectedDifficulties.filter((id) => id !== value);
-          if (updates.selectedDifficulties.length === 0) {
-            updates.showAllDifficulties = true;
-          }
-        }
-        break;
+          break;
       }
 
       // Apply updates to the service
@@ -722,6 +732,9 @@ export async function renderExercisesView() {
 
   // Initial render of first page
   updatePageView(1);
+
+  // Update filter count badge on initial render
+  updateFilterCount();
 
   // Update favorite buttons when state changes (once, not on every render)
   // This is safe because we're only updating button text, not triggering state changes

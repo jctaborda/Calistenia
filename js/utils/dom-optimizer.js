@@ -271,7 +271,7 @@ export function setupLazyLoadImages(selector = 'img[data-src]') {
         }
       });
     },
-    { rootMargin: '100px' },
+    { rootMargin: '100px' }
   );
 
   document.querySelectorAll(selector).forEach((img) => observer.observe(img));
