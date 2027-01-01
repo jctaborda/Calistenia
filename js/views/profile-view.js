@@ -408,18 +408,22 @@ function renderWeightPerformanceChart(bodyMetrics, history, container) {
       return diffInDays <= 1; // Within 1 day
     });
 
-    // Safely calculate total reps, handling missing completedExercises
+    // R-10 FIX: Read from exercises array instead of completedExercises
+    // Safely calculate total reps, handling missing exercises or completedExercises
     let totalReps = 0;
-    if (closestWorkout && closestWorkout.completedExercises && Array.isArray(closestWorkout.completedExercises)) {
-      totalReps = closestWorkout.completedExercises.reduce(
-        (sum, ex) => {
-          if (ex && Array.isArray(ex.actualReps)) {
-            return sum + ex.actualReps.reduce((s, r) => s + (typeof r === 'number' ? r : 0), 0);
-          }
-          return sum;
-        },
-        0,
-      );
+    if (closestWorkout) {
+      const exercises = closestWorkout.exercises || closestWorkout.completedExercises || [];
+      if (Array.isArray(exercises)) {
+        totalReps = exercises.reduce(
+          (sum, ex) => {
+            if (ex && Array.isArray(ex.actualReps)) {
+              return sum + ex.actualReps.reduce((s, r) => s + (typeof r === 'number' ? r : 0), 0);
+            }
+            return sum;
+          },
+          0,
+        );
+      }
     }
 
     return {

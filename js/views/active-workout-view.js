@@ -43,7 +43,7 @@ let currentSetStartTime = null;
 let currentRestStartTime = null;
 
 // Track if we're currently showing rest timer (to prevent re-render)
-let isShowingRestTimer = false;
+const isShowingRestTimer = false;
 
 // C-03 FIX: Track workout phase explicitly to handle rest completion correctly
 // Phases: 'set' (doing work), 'rest' (resting), 'restCompleted' (rest finished, waiting for next set)
@@ -51,7 +51,7 @@ let currentWorkoutPhase = 'set';
 
 // AI tracking state
 let aiEnabled = false;
-let aiFormScoreInterval = null;
+const aiFormScoreInterval = null;
 let activeWorkoutRenderToken = 0;
 // H11 FIX: AbortController for view-scoped document listeners
 let activeWorkoutAbortController = null;

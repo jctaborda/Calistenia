@@ -9,6 +9,7 @@ import { escapeHtml } from '../utils/html-helpers.js';
 import { getDifficultyClass } from '../utils/helpers.js';
 import { warmUpGeneratorService } from '../services/warmup-generator-service.js';
 import { routineHasAIExercises } from '../services/ai-config-service.js';
+import { saveForUndo } from '../services/undo-service.js';
 import { logger } from '../utils/logger.js';
 
 export async function renderRoutineDetailsView(type, id) {
@@ -351,6 +352,9 @@ export async function renderRoutineDetailsView(type, id) {
           deleteBtn.textContent = t('common.loading');
           document.body.insertAdjacentHTML('beforeend', renderSpinner());
 
+          // R-2 FIX: Save tombstone before hard delete for undo functionality
+          await saveForUndo('routine', routine, routine.id);
+
           // Load routines from IndexedDB
           const allRoutines = await import('../services/database.js').then((db) =>
             db.routinesLoad(),
@@ -369,7 +373,7 @@ export async function renderRoutineDetailsView(type, id) {
           window.location.hash = '#routines';
         } catch (error) {
           logger.error('Error deleting routine:', error);
-          show(t('routine_details.delete_error') + error.message, 'error');
+          show(t('routine_details.delete_error'), 'error');
           deleteBtn.disabled = false;
           deleteBtn.textContent = t('routine_details.delete');
         } finally {

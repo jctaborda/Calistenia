@@ -474,14 +474,14 @@ export class WorkoutTimerService {
    */
   cleanup(options = {}) {
     const { preserveHIIT = false } = options;
-    
+
     this.stopTimer();
-    
+
     // W-6 FIX: Only stop HIIT timer if not preserving it
     if (!preserveHIIT) {
       this.stopHIITTimer();
     }
-    
+
     this._timeoutIds.forEach((id) => clearTimeout(id));
     this._timeoutIds.clear();
     // Defensive: stop anything left and reset controller state

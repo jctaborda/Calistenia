@@ -262,18 +262,27 @@ export async function renderModuleAdminView(editId = null) {
       return;
     }
 
-    const moduleData = {
-      id: editId || undefined, // Let service generate ID if not editing
-      name,
-      description,
-      difficulty,
-      category,
-      exercises: selectedExerciseIds,
-    };
-
     const submitBtn = main.querySelector('button[type="submit"]');
 
     if (editId) {
+      // R-14 FIX: Preserve unedited fields (especially prerequisites) when updating
+      // Get current module to preserve all unedited fields
+      const currentModule = editingModule;
+      if (!currentModule) {
+        show(t('module_admin.not_found'), 'error');
+        return;
+      }
+      
+      // Build updated module with all original fields preserved
+      const moduleData = {
+        ...currentModule, // Preserve prerequisites and other unedited fields
+        name,
+        description,
+        difficulty,
+        category,
+        exercises: selectedExerciseIds,
+      };
+
       // Update existing module
       submitBtn.disabled = true;
       submitBtn.textContent = t('common.loading');
@@ -281,21 +290,29 @@ export async function renderModuleAdminView(editId = null) {
 
       ModuleStore.update(moduleData)
         .then(() => {
-          // No undo needed for updates - only for deletions
           show(t('module_admin.updated'), 'success');
           window.location.hash = '#skill-modules';
         })
         .catch((error) => {
           logger.error('Error updating module:', error);
-          show(t('module_admin.update_error') + error.message, 'error');
+          show(t('module_admin.update_error'), 'error');
           submitBtn.disabled = false;
-          submitBtn.textContent = editId ? t('module_admin.save') : t('module_admin.title_create');
+          submitBtn.textContent = t('module_admin.save');
         })
         .finally(() => {
           hideSpinner();
         });
     } else {
       // Create new module
+      const moduleData = {
+        id: undefined, // Let service generate ID
+        name,
+        description,
+        difficulty,
+        category,
+        exercises: selectedExerciseIds,
+      };
+
       submitBtn.disabled = true;
       submitBtn.textContent = t('common.loading');
       document.body.insertAdjacentHTML('beforeend', renderSpinner());
@@ -307,9 +324,9 @@ export async function renderModuleAdminView(editId = null) {
         })
         .catch((error) => {
           logger.error('Error creating module:', error);
-          show(t('module_admin.create_error') + error.message, 'error');
+          show(t('module_admin.create_error'), 'error');
           submitBtn.disabled = false;
-          submitBtn.textContent = editId ? t('module_admin.save') : t('module_admin.title_create');
+          submitBtn.textContent = t('module_admin.title_create');
         })
         .finally(() => {
           hideSpinner();

@@ -19,27 +19,27 @@ function intlLocale() {
 
 /**
  * Get localized day of week name from index (0=Sunday, 6=Saturday)
- * M-06 FIX: Replace array-based t() call with proper helper
+ * R-6 FIX: Use existing progress.day_of_week array instead of nonexistent individual keys
  * @param {number|string} dayIndex - Day of week (0-6)
  * @returns {string} Localized day name
  */
 function getDayOfWeekName(dayIndex) {
-  const dayKeys = [
-    'progress.day_sunday',
-    'progress.day_monday',
-    'progress.day_tuesday',
-    'progress.day_wednesday',
-    'progress.day_thursday',
-    'progress.day_friday',
-    'progress.day_saturday',
-  ];
-
   const idx = Number(dayIndex);
-  if (Number.isFinite(idx) && idx >= 0 && idx < dayKeys.length) {
-    return t(dayKeys[idx]);
+
+  // Validate index bounds
+  if (!Number.isFinite(idx) || idx < 0 || idx > 6) {
+    return `Day ${idx}`;
   }
 
-  // Fallback to Intl.DateTimeFormat if key missing
+  // Get array from i18n (progress.day_of_week exists in both locales)
+  const dayNames = t('progress.day_of_week');
+
+  // Ensure it's an array and has the requested index
+  if (Array.isArray(dayNames) && dayNames.length > idx) {
+    return dayNames[idx];
+  }
+
+  // Fallback to Intl.DateTimeFormat if array missing
   try {
     const date = new Date(2024, 0, 7 + idx); // Jan 7, 2024 is a Sunday
     return new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(date);
@@ -588,9 +588,15 @@ export async function renderProgressView() {
     if (!btn) return;
     e.preventDefault();
 
-    // M-06 FIX: Await cancelSchedule and re-render properly
-    await routineSchedulingService.cancelSchedule(Number(btn.dataset.cancelSchedule));
-    await renderProgressView();
+    try {
+      // R-5 FIX: Pass raw string ID, not Number() conversion (UUIDs are strings)
+      const scheduleId = btn.dataset.cancelSchedule;
+      await routineSchedulingService.cancelSchedule(scheduleId);
+      await renderProgressView();
+    } catch (error) {
+      logger.error('Failed to cancel schedule:', error);
+      show(t('common.error'), 'error');
+    }
   };
   main._handleCancelScheduleClick = handleCancelScheduleClick;
   main.addEventListener('click', handleCancelScheduleClick);
@@ -622,7 +628,9 @@ export async function renderProgressView() {
         return;
       }
 
-      const scheduledDate = new Date(scheduleDate);
+      // R-7 FIX: Parse date as local timezone, not UTC
+      const [year, month, day] = scheduleDate.split('-').map(Number);
+      const scheduledDate = new Date(year, month - 1, day);
 
       if (getState().settings?.notifications?.enabled !== false) {
         // Scheduling is an explicit user gesture; ask for permission here so
@@ -639,6 +647,9 @@ export async function renderProgressView() {
 
       show(t('progress.scheduled_success'), 'success');
       scheduleForm.reset();
+
+      // R-7 FIX: Re-render view to update stats and upcoming lists
+      await renderProgressView();
     };
     scheduleForm.addEventListener('submit', scheduleFormHandler);
     main._handleScheduleFormSubmit = scheduleFormHandler;

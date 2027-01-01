@@ -169,9 +169,9 @@ export async function renderWorkoutCompletionView() {
   const form = main.querySelector('#workout-completion-form');
   if (form) {
     // W-15 FIX: Declare isSubmitting flag at view scope
-  let isSubmitting = false;
+    let isSubmitting = false;
 
-  const handleCompletionSubmit = async (e) => {
+    const handleCompletionSubmit = async (e) => {
       e.preventDefault();
 
       // W-15 FIX: Add submitting flag to prevent duplicate saves

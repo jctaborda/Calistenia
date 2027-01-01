@@ -216,7 +216,7 @@ async function render(exerciseId) {
   if (startCameraBtn) {
     startCameraBtn.addEventListener('click', async () => {
       // W-17 FIX: Prefer current select value over route/arg exerciseId
-  const exerciseToUse = exerciseSelect?.value || exerciseId;
+      const exerciseToUse = exerciseSelect?.value || exerciseId;
       if (!exerciseToUse) {
         show(t('ai_select_exercise_prompt'));
         return;

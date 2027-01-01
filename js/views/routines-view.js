@@ -7,6 +7,7 @@ import { show } from '../services/toast-service.js';
 import { showConfirmation } from '../services/confirmation-modal.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { getDeletedItemsByType, deleteDeletedItem, storeRoutines } from '../services/database.js';
+import { saveForUndo } from '../services/undo-service.js';
 import { logger } from '../utils/logger.js';
 
 /**
@@ -139,6 +140,8 @@ export async function renderRoutinesView() {
               deleteBtn.textContent = t('common.loading');
               document.body.insertAdjacentHTML('beforeend', renderSpinner());
 
+              // R-1 FIX: Save tombstone before delete for undo functionality
+              await saveForUndo('routine', routine, routine.id);
               await deleteRoutineFromDatabase(routine.id);
               // Reload routines from IndexedDB and update state
               const refreshedRoutines = await fetchRoutines();
@@ -168,7 +171,15 @@ export async function renderRoutinesView() {
       const deletedRoutine = deletedRoutines.find(
         (r) => String(r.tombstoneId) === restoreKey || String(r.originalId) === restoreKey,
       );
-      const routineName = deletedRoutine ? escapeHtml(deletedRoutine.name) : t('routines.this_routine');
+
+      // R-3 FIX: Check item exists before disabling button
+      if (!deletedRoutine) {
+        show(t('routines.not_found'), 'error');
+        return;
+      }
+
+      // R-3 FIX: Pass raw name to modal (no double-escaping)
+      const routineName = deletedRoutine.name || t('routines.this_routine');
       const confirmed = await showConfirmation(t('routines.restore_confirm', { name: routineName }));
       if (confirmed) {
         try {
@@ -177,34 +188,32 @@ export async function renderRoutinesView() {
           restoreBtn.textContent = t('common.loading');
           document.body.insertAdjacentHTML('beforeend', renderSpinner());
 
-          // Find the deleted routine
-          if (deletedRoutine) {
-            // Strip tombstone metadata before restoring the routine
-            const {
-              tombstoneId,
-              originalId: restoredOriginalId,
-              ...restoredRoutine
-            } = deletedRoutine;
-            restoredRoutine.id = restoredRoutine.id ?? restoredOriginalId;
+          // R-3 FIX: Strip all tombstone metadata including deletedAt
+          const {
+            tombstoneId,
+            originalId: restoredOriginalId,
+            deletedAt,
+            ...restoredRoutine
+          } = deletedRoutine;
+          restoredRoutine.id = restoredRoutine.id ?? restoredOriginalId;
 
-            // Add it back to routines using immutable update
-            const refreshedRoutines = await fetchRoutines();
-            if (refreshedRoutines.some((r) => String(r.id) === String(restoredRoutine.id))) {
-              await deleteDeletedItem(tombstoneId);
-              show(t('undo_service.restore_failed'), 'error');
-            } else {
-              const updatedRoutines = [...refreshedRoutines, restoredRoutine];
-              await storeRoutines(updatedRoutines);
+          // Add it back to routines using immutable update
+          const refreshedRoutines = await fetchRoutines();
+          if (refreshedRoutines.some((r) => String(r.id) === String(restoredRoutine.id))) {
+            await deleteDeletedItem(tombstoneId);
+            show(t('undo_service.restore_failed'), 'error');
+          } else {
+            const updatedRoutines = [...refreshedRoutines, restoredRoutine];
+            await storeRoutines(updatedRoutines);
 
-              // Delete the tombstone by its actual auto-increment key
-              await deleteDeletedItem(tombstoneId);
+            // Delete the tombstone by its actual auto-increment key
+            await deleteDeletedItem(tombstoneId);
 
-              // Update state with immutable array
-              updateState({ routines: updatedRoutines });
-              show(t('routines.restored'), 'success');
-            }
-            await renderRoutinesView();
+            // Update state with immutable array
+            updateState({ routines: updatedRoutines });
+            show(t('routines.restored'), 'success');
           }
+          await renderRoutinesView();
         } catch (error) {
           logger.error('Failed to restore routine:', error);
           show(t('routines.restore_failed'), 'error');
@@ -224,7 +233,15 @@ export async function renderRoutinesView() {
       const deletedRoutine = deletedRoutines.find(
         (r) => String(r.tombstoneId) === deletedItemId || String(r.id) === deletedItemId,
       );
-      const routineName = deletedRoutine ? escapeHtml(deletedRoutine.name) : t('routines.this_routine');
+
+      // R-3 FIX: Check item exists before disabling button
+      if (!deletedRoutine) {
+        show(t('routines.not_found'), 'error');
+        return;
+      }
+
+      // R-3 FIX: Pass raw name to modal (no double-escaping)
+      const routineName = deletedRoutine.name || t('routines.this_routine');
       const confirmed = await showConfirmation(
         t('routines.permanent_delete_confirm', { name: routineName }),
       );
@@ -264,14 +281,25 @@ export async function renderRoutinesView() {
       if (type === 'routine') {
         const routine = allRoutines.find((p) => String(p.id) === String(id));
         if (routine) {
+          // R-3 FIX: Include workoutMode and aiMode to match details view
           updateState({
             activeWorkout: {
               routine: routine,
               progress: {},
               currentExerciseIndex: 0,
               currentSetIndex: 0,
+              workoutMode: 'manual',
+              aiMode: false,
             },
           });
+
+          // R-3 FIX: Dispatch routineStarted event for consistency
+          document.dispatchEvent(
+            new CustomEvent('routineStarted', {
+              detail: { routineId: routine.id, routineName: routine.name },
+            }),
+          );
+
           window.location.hash = '#active-workout';
         }
       }

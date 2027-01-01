@@ -32,8 +32,16 @@ function isStillOnExportImportRoute() {
 export async function renderExportImportView() {
   const main = document.getElementById('app');
   const state = getState();
+  
+  // R-19 FIX: Capture render token to detect route changes
+  const renderToken = ++window._exportImportViewRenderToken || (window._exportImportViewRenderToken = 1);
+  
+  // R-19 FIX: Include skill modules in data presence check
   const hasWorkouts = (state.history?.length || 0) > 0;
-  const hasPrograms = (state.routines?.length || 0) > 0;
+  const hasPrograms =
+    (state.routines?.length || 0) > 0 ||
+    (state.customExercises?.length || 0) > 0 ||
+    (state.skillModules?.length || 0) > 0;
 
   main.innerHTML = `
     <div class="view-container">
@@ -53,7 +61,7 @@ export async function renderExportImportView() {
             `
     : `
             <div class="empty-state">
-              <p class="empty-icon">[PACKAGE]</p>
+              <p class="empty-icon">📦</p>
               <p>${t('export_import.no_data')}</p>
             </div>
             `
@@ -120,7 +128,17 @@ function setupEventListeners() {
   // Import file input
   const importInput = document.getElementById('import-file');
   if (importInput) {
-    const handler = (e) => handleImportFile(e);
+    const handler = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      
+      // R-19 FIX: Check route token before async operations
+      if (renderToken !== window._exportImportViewRenderToken) {
+        return; // User navigated away, discard stale operation
+      }
+      
+      await handleImportFile(e);
+    };
     importInput.addEventListener('change', handler);
     listeners.push([importInput, 'change', handler]);
   }
@@ -206,7 +224,9 @@ async function handleImportFile(event) {
     importBtn.innerHTML = `<span class="spinner-sm"></span> ${t('export_import.importing')}`;
 
     const service = await getExportImportService();
-    const result = await service.importFromFile(file);
+    
+    // R-18 FIX: Pass importUserData callback to importFromFile
+    const result = await service.importFromFile(file, service.importUserData.bind(service));
 
     if (result.success) {
       const stats = result.stats;
