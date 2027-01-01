@@ -50,7 +50,7 @@ describe('WorkoutModalsService - AbortController Integration', () => {
   describe('Modal Creation with Signal', () => {
     it('should create modal with AbortController signal', () => {
       const modal = workoutModalsService.show('Test Title', '<p>Test Content</p>');
-      
+
       expect(modal).toBeDefined();
       expect(modal.element).toBeDefined();
       expect(modal.close).toBeInstanceOf(Function);
@@ -59,13 +59,13 @@ describe('WorkoutModalsService - AbortController Integration', () => {
 
     it('should close modal and clean up listeners', () => {
       const modal = workoutModalsService.show('Test Title', '<p>Test Content</p>');
-      
+
       // Modal should be in DOM
       expect(document.body.contains(modal.element)).toBe(true);
-      
+
       // Close the modal
       modal.close();
-      
+
       // Modal should be removed from DOM
       expect(document.body.contains(modal.element)).toBe(false);
     });
@@ -73,9 +73,9 @@ describe('WorkoutModalsService - AbortController Integration', () => {
     it('should call onClose callback when modal closes', () => {
       const onClose = vi.fn();
       const modal = workoutModalsService.show('Test Title', '<p>Test Content</p>', { onClose });
-      
+
       modal.close();
-      
+
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(onClose).toHaveBeenCalledWith('manual');
     });
@@ -83,18 +83,18 @@ describe('WorkoutModalsService - AbortController Integration', () => {
     it('should call onConfirm callback when confirmed', () => {
       const onConfirm = vi.fn(() => true);
       const modal = workoutModalsService.show('Test Title', '<p>Test Content</p>', { onConfirm });
-      
+
       modal.confirm();
-      
+
       expect(onConfirm).toHaveBeenCalledTimes(1);
     });
 
     it('should not close modal if onConfirm returns false', () => {
       const onConfirm = vi.fn(() => false);
       const modal = workoutModalsService.show('Test Title', '<p>Test Content</p>', { onConfirm });
-      
+
       modal.confirm();
-      
+
       expect(onConfirm).toHaveBeenCalledTimes(1);
       expect(document.body.contains(modal.element)).toBe(true);
     });
@@ -103,27 +103,27 @@ describe('WorkoutModalsService - AbortController Integration', () => {
   describe('Event Listener Cleanup', () => {
     it('should remove keydown listener on modal close', () => {
       const modal = workoutModalsService.show('Test Title', '<p>Test Content</p>');
-      
+
       // With AbortController, listeners are automatically removed when the signal is aborted
       // We can verify this by checking that the modal is removed from DOM
       modal.close();
-      
+
       // Modal should be removed from DOM
       expect(document.body.contains(modal.element)).toBe(false);
     });
 
     it('should cleanup all listeners when service is cleaned up', () => {
       const modal = workoutModalsService.show('Test Title', '<p>Test Content</p>');
-      
+
       // Clean up the service
       workoutModalsService.cleanup();
-      
+
       // Verify that the controller was aborted
       // Note: After cleanup, initAbortController creates a new controller
       // So we need to check that the previous controller was aborted
       const controller = workoutModalsService.initAbortController();
       expect(controller.signal.aborted).toBe(false); // New controller is not aborted
-      
+
       // The old controller should have been aborted during cleanup
       // This is verified by the fact that listeners are automatically removed
     });
@@ -136,10 +136,10 @@ describe('WorkoutModalsService - AbortController Integration', () => {
         const modal = workoutModalsService.show(`Modal ${i}`, `<p>Content ${i}</p>`);
         modal.close();
       }
-      
+
       // Clean up service
       workoutModalsService.cleanup();
-      
+
       // Verify cleanup was called by checking that a new controller is created
       const controller = workoutModalsService.initAbortController();
       expect(controller).toBeDefined();
@@ -150,16 +150,16 @@ describe('WorkoutModalsService - AbortController Integration', () => {
       // Create and close a modal
       const modal1 = workoutModalsService.show('Modal 1', '<p>Content 1</p>');
       modal1.close();
-      
+
       // Clean up service
       workoutModalsService.cleanup();
-      
+
       // Create another modal (should work with new controller)
       const modal2 = workoutModalsService.show('Modal 2', '<p>Content 2</p>');
-      
+
       expect(modal2).toBeDefined();
       expect(document.body.contains(modal2.element)).toBe(true);
-      
+
       // Clean up
       modal2.close();
       workoutModalsService.cleanup();
@@ -171,14 +171,14 @@ describe('WorkoutModalsService - AbortController Integration', () => {
       const exerciseData = { sets: 3 };
       const activeWorkout = { currentExerciseIndex: 0 };
       const routine = { exercises: [{ sets: 3 }] };
-      
+
       const modal = workoutModalsService.showAdjustSetsModal(
         0,
         exerciseData,
         activeWorkout,
         routine
       );
-      
+
       expect(modal).toBeDefined();
       expect(modal.element).toBeDefined();
     });
@@ -187,17 +187,17 @@ describe('WorkoutModalsService - AbortController Integration', () => {
       const exerciseData = { sets: 3 };
       const activeWorkout = { currentExerciseIndex: 0 };
       const routine = { exercises: [{ sets: 3 }] };
-      
+
       const modal = workoutModalsService.showAdjustSetsModal(
         0,
         exerciseData,
         activeWorkout,
         routine
       );
-      
+
       // Clean up service
       workoutModalsService.cleanup();
-      
+
       // Verify that a new controller is created after cleanup
       const controller = workoutModalsService.initAbortController();
       expect(controller).toBeDefined();
@@ -213,7 +213,7 @@ describe('WorkoutModalsService - AbortController Integration', () => {
       ];
       const activeWorkout = { currentExerciseIndex: 0 };
       const routine = { exercises: [{ exerciseId: '1' }] };
-      
+
       const modal = workoutModalsService.showSwapExerciseModal(
         0,
         '1',
@@ -222,7 +222,7 @@ describe('WorkoutModalsService - AbortController Integration', () => {
         exercises,
         'intermediate'
       );
-      
+
       expect(modal).toBeDefined();
       expect(modal.element).toBeDefined();
     });
@@ -234,7 +234,7 @@ describe('WorkoutModalsService - AbortController Integration', () => {
       ];
       const activeWorkout = { currentExerciseIndex: 0 };
       const routine = { exercises: [{ exerciseId: '1' }] };
-      
+
       const modal = workoutModalsService.showSwapExerciseModal(
         0,
         '1',
@@ -243,10 +243,10 @@ describe('WorkoutModalsService - AbortController Integration', () => {
         exercises,
         'intermediate'
       );
-      
+
       // Clean up service
       workoutModalsService.cleanup();
-      
+
       // Verify that a new controller is created after cleanup
       const controller = workoutModalsService.initAbortController();
       expect(controller).toBeDefined();
