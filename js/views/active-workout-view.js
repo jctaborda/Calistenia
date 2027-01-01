@@ -60,7 +60,7 @@ export function renderActiveWorkoutView() {
   const main = document.getElementById('app');
 
   const renderToken = ++activeWorkoutRenderToken;
-  const wasAIEnabled = aiEnabled;
+  const wasAIEnabled = isAIEnabled(); // W-5 FIX: Use isAIEnabled() as source of truth
 
   // H11 FIX: Create fresh AbortController for this render's document listeners
   if (activeWorkoutAbortController) {
@@ -86,8 +86,9 @@ export function renderActiveWorkoutView() {
   // Reset module-level view state so stale rest/AI state doesn't leak across renders
   restoreWorkflowState(existingWorkout);
 
-  // Clean up any stale timers from previous render before starting new ones
-  workoutTimerService.cleanup();
+  // W-6 FIX: Only cleanup timers on navigation exit, not on every render
+  // workoutTimerService.cleanup(); // REMOVED - causes HIIT timer to reset
+  // Instead, cleanup is handled in the view exit hook below
 
   // Clean up AI from previous render (re-started below if it was active)
   cleanupAIComponent();
@@ -208,26 +209,42 @@ export function renderActiveWorkoutView() {
     });
   }
 
-  // Bind state change event listener (with cleanup)
-  const handleActiveWorkoutStateChange = () => {
-    // Don't re-render if we're currently showing rest timer
-    if (isShowingRestTimer) {
-      return;
+  // W-4 FIX: Restore rest timer UI if resuming during rest phase
+  if (restoredIsShowingRestTimer && restoredRestStartTime) {
+    const restEl = main.querySelector('#rest-timer');
+    if (restEl) {
+      const currentExerciseData = workoutWorkflowService.getExerciseData(currentExerciseIndex, routine);
+      const restTime = currentExerciseData?.restTime || 60;
+      const elapsed = Math.floor((Date.now() - restoredRestStartTime) / 1000);
+      const remaining = Math.max(0, restTime - elapsed);
+
+      if (remaining > 0) {
+        workoutTimerService.displayRestTimer(remaining, restEl, () => {
+          feedbackService.playRestComplete();
+          isShowingRestTimerState();
+          currentRestStartTime = null;
+          currentSetStartTime = Date.now();
+          currentWorkoutPhase = 'restCompleted';
+
+          const { activeWorkout: currentWorkout } = getState();
+          if (currentWorkout) {
+            updateState(
+              {
+                activeWorkout: {
+                  ...currentWorkout,
+                  phase: 'restCompleted',
+                  restStartedAt: null,
+                },
+              },
+              { silent: true },
+            );
+          }
+        });
+      }
     }
+  }
 
-    if (window.location.hash === '#active-workout') {
-      renderActiveWorkoutView();
-    } else {
-      // Cleanup all timers when leaving active workout view
-      workoutTimerService.cleanup();
-      cleanupAIComponent();
-    }
-  };
-
-  // H11 FIX: Use AbortController signal for automatic cleanup on view exit
-  document.addEventListener('stateChange', handleActiveWorkoutStateChange, { signal: viewSignal });
-
-  // Register router-exit hook so timers and AI camera are stopped when navigating away
+  // Clean up view-local listeners on navigation away
   main._currentViewCleanup = () => {
     updateRenderToken(++activeWorkoutRenderToken);
     // H11 FIX: Abort all view-scoped document listeners (stateChange, modal events)
@@ -235,6 +252,7 @@ export function renderActiveWorkoutView() {
       activeWorkoutAbortController.abort();
       activeWorkoutAbortController = null;
     }
+    // W-6 FIX: Cleanup ALL timers including HIIT on navigation exit
     workoutTimerService.cleanup();
     cleanupAIComponent();
     // M-08: Clean up workout modals service listeners
@@ -358,8 +376,8 @@ function wireUpEventHandlers({
 }) {
   const main = document.getElementById('app');
 
-  // Track set start time when view renders
-  currentSetStartTime = Date.now();
+  // W-7 FIX: Remove dead local currentSetStartTime assignment
+  // currentSetStartTime = Date.now(); // REMOVED - timing managed by workflow module
 
   // Adjust button - open modal to add/remove sets
   const adjustBtn = main.querySelector('#adjust-btn');
@@ -397,7 +415,7 @@ function wireUpEventHandlers({
         const exercise = exercises.find(
           (e) => String(e.id) === String(currentExerciseData.exerciseId),
         );
-        if (aiEnabled) {
+        if (isAIEnabled()) {
           stopAITracking();
           updateAIButtonComponent(false);
         } else if (exerciseAIConfig && exercise) {
@@ -463,11 +481,8 @@ function handleAdjustSets({ exerciseIndex, exerciseData, activeWorkout, routine 
     }
   };
 
-  // H11 FIX: Register with view-scoped signal so the listener is removed on
-  // view exit regardless of whether the modal's onClose fires.
-  document.addEventListener('workoutSetsAdjusted', handler, {
-    signal: getActiveWorkoutViewSignal(),
-  });
+  // W-20 FIX: Remove listener after handling to prevent accumulation
+  document.addEventListener('workoutSetsAdjusted', handler, { once: true });
   workoutModalsService.showAdjustSetsModal(exerciseIndex, exerciseData, activeWorkout, routine, {});
 }
 
@@ -489,11 +504,8 @@ function handleSwapExercise({
     }
   };
 
-  // H11 FIX: Register with view-scoped signal so the listener is removed on
-  // view exit regardless of whether the modal's onClose fires.
-  document.addEventListener('workoutExerciseSwapped', handler, {
-    signal: getActiveWorkoutViewSignal(),
-  });
+  // W-20 FIX: Remove listener after handling to prevent accumulation
+  document.addEventListener('workoutExerciseSwapped', handler, { once: true });
   workoutModalsService.showSwapExerciseModal(
     currentExerciseIndex,
     exerciseId,

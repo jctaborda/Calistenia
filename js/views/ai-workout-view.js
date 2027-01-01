@@ -12,6 +12,28 @@ import { logger } from '../utils/logger.js';
 let aiViewCleanup = null;
 let aiRepCallback = null;
 let aiViewToken = 0;
+let isRestarting = false; // W-18 FIX: Track restart-in-flight state
+
+/**
+ * W-18 FIX: Extract camera error mapping to shared function
+ */
+function getCameraErrorMessage(error) {
+  const msg = error.message || '';
+  if (
+    error.name === 'NotAllowedError' ||
+    msg.includes('permission') ||
+    msg.includes('denied')
+  ) {
+    return t('ai_camera_not_allowed');
+  } else if (error.name === 'NotFoundError' || msg.includes('No video devices')) {
+    return t('ai_camera_not_found');
+  } else if (error.name === 'NotReadableError' || msg.includes('in use')) {
+    return t('ai_camera_in_use');
+  } else if (error.name === 'MediaPipeError') {
+    return t('ai_model_load_error');
+  }
+  return t('ai_camera_error');
+}
 
 /**
  * Render AI workout view
@@ -33,7 +55,22 @@ async function render(exerciseId) {
   // Check browser support
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     logger.warn('[AIWorkoutView] Camera not supported');
-    show(t('ai_not_supported'));
+    // W-18 FIX: Render explicit unsupported state instead of just toast
+    app.innerHTML = `
+      <div class="view view-ai-workout">
+        <div class="view-header">
+          <h2>${t('ai_form_tracking')}</h2>
+        </div>
+        <div class="ai-camera-error">
+          <p>${t('ai_not_supported')}</p>
+          <a href="#home" class="btn btn-primary">${t('common.back')}</a>
+        </div>
+      </div>
+    `;
+    // Register cleanup for navigation
+    app._currentViewCleanup = () => {
+      aiViewToken++;
+    };
     return;
   }
 
@@ -130,7 +167,16 @@ async function render(exerciseId) {
       if (selectedExerciseId) {
         if (aiViewCleanup) {
           // Camera is already running — restart with new exercise
-          await restartAIWithExercise(selectedExerciseId);
+          // W-18 FIX: Track restart-in-flight state to prevent races
+          if (isRestarting) {
+            return; // Ignore change while restart is in flight
+          }
+          isRestarting = true;
+          try {
+            await restartAIWithExercise(selectedExerciseId);
+          } finally {
+            isRestarting = false;
+          }
         } else {
           // Camera was not started — just update the target reps display
           const { exercises: allExercises } = getState();
@@ -169,7 +215,8 @@ async function render(exerciseId) {
   const startCameraBtn = document.getElementById('ai-start-camera-btn');
   if (startCameraBtn) {
     startCameraBtn.addEventListener('click', async () => {
-      const exerciseToUse = exerciseId || exerciseSelect?.value;
+      // W-17 FIX: Prefer current select value over route/arg exerciseId
+  const exerciseToUse = exerciseSelect?.value || exerciseId;
       if (!exerciseToUse) {
         show(t('ai_select_exercise_prompt'));
         return;
@@ -193,22 +240,8 @@ async function render(exerciseId) {
       } catch (error) {
         logger.error('[AIWorkoutView] Failed to start:', error);
 
-        let errorMsg = t('ai_camera_error');
-        const msg = error.message || '';
-        if (
-          error.name === 'NotAllowedError' ||
-          msg.includes('permission') ||
-          msg.includes('denied')
-        ) {
-          errorMsg = t('ai_camera_not_allowed');
-        } else if (error.name === 'NotFoundError' || msg.includes('No video devices')) {
-          errorMsg = t('ai_camera_not_found');
-        } else if (error.name === 'NotReadableError' || msg.includes('in use')) {
-          errorMsg = t('ai_camera_in_use');
-        } else if (error.name === 'MediaPipeError') {
-          errorMsg = t('ai_model_load_error');
-        }
-
+        // W-18 FIX: Extract error mapping to shared function
+        const errorMsg = getCameraErrorMessage(error);
         show(errorMsg, 'error');
 
         const container = document.getElementById('ai-workout-container');
@@ -220,9 +253,15 @@ async function render(exerciseId) {
             </div>`;
 
           document.getElementById('ai-retry-btn').addEventListener('click', () => {
-            render(exerciseId);
+            // W-18 FIX: Use selected ID for retry, not original route exerciseId
+            const selectedId = exerciseSelect?.value || exerciseId;
+            render(selectedId);
           });
         }
+      } finally {
+        // W-18 FIX: Restore button state in finally
+        startCameraBtn.disabled = false;
+        startCameraBtn.textContent = t('ai_start_camera');
       }
     });
   }
@@ -272,18 +311,8 @@ async function restartAIWithExercise(exerciseId) {
   } catch (error) {
     logger.error('[AIWorkoutView] Failed to restart:', error);
 
-    let errorMsg = t('ai_camera_error');
-    const msg = error.message || '';
-    if (error.name === 'NotAllowedError' || msg.includes('permission') || msg.includes('denied')) {
-      errorMsg = t('ai_camera_not_allowed');
-    } else if (error.name === 'NotFoundError' || msg.includes('No video devices')) {
-      errorMsg = t('ai_camera_not_found');
-    } else if (error.name === 'NotReadableError' || msg.includes('in use')) {
-      errorMsg = t('ai_camera_in_use');
-    } else if (error.name === 'MediaPipeError') {
-      errorMsg = t('ai_model_load_error');
-    }
-
+    // W-18 FIX: Use shared error mapping function
+    const errorMsg = getCameraErrorMessage(error);
     show(errorMsg, 'error');
   }
 }
@@ -344,6 +373,8 @@ async function startAITracking(exerciseId, aiConfig = null, viewToken = aiViewTo
   // Set up rep callback with auto-advance logic
   aiRepCallback = (count) => {
     if (repCountEl) repCountEl.textContent = count;
+    // W-19 FIX: Call setRepCount to display rep count on canvas overlay
+    aiFeedbackOverlay.setRepCount(count);
 
     // Check auto-advance setting
     const autoAdvanceToggle = document.getElementById('ai-auto-advance-toggle');
@@ -380,6 +411,10 @@ async function startAITracking(exerciseId, aiConfig = null, viewToken = aiViewTo
     voiceCuesService.speak(message);
 
     aiFeedbackOverlay.setViolations([violation]);
+    // W-19 FIX: Expire violations via timeout so skeleton doesn't stay red
+    setTimeout(() => {
+      aiFeedbackOverlay.setViolations([]);
+    }, 2000);
   });
 
   // Update form score periodically
@@ -400,6 +435,8 @@ async function startAITracking(exerciseId, aiConfig = null, viewToken = aiViewTo
     clearInterval(formScoreInterval);
     aiFormService.stop();
     aiFeedbackOverlay.destroy();
+    // W-18 FIX: Clear rep callback on cleanup
+    aiRepCallback = null;
   };
 
   // Store cleanup so stop/navigation can always tear down the camera

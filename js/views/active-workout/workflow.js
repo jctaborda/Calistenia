@@ -40,10 +40,36 @@ export async function handleNextSetClick() {
 
   // C-03 FIX: Handle rest completed phase - advance to next set/exercise
   if (currentWorkoutPhase === 'restCompleted') {
-    // Rest has completed naturally, now advance the workout
-    currentWorkoutPhase = 'set'; // Reset phase before advancing
-    isShowingRestTimer = false;
+    // W-2 FIX: Append current set history before advancing (restCompleted branch)
+    const actualRestTime = currentRestStartTime
+      ? Math.floor((Date.now() - currentRestStartTime) / 1000)
+      : 0;
+    const setDuration = currentSetStartTime
+      ? Math.floor((Date.now() - currentSetStartTime) / 1000)
+      : 0;
+
+    const updatedActiveWorkout = {
+      ...activeWorkout,
+      phase: 'set', // Reset to set phase after rest
+      restStartedAt: null,
+      setStartedAt: Date.now(), // Mark new set start time
+      setHistory: [
+        ...(activeWorkout.setHistory || []),
+        {
+          exerciseIndex: currentExerciseIndex,
+          setIndex: currentSetIndex,
+          completedAt: Date.now(),
+          duration: setDuration,
+          restTime: currentExerciseData.restTime || 60,
+          actualRestTime: actualRestTime,
+        },
+      ],
+    };
+
+    updateState({ activeWorkout: updatedActiveWorkout }, { silent: true });
     currentRestStartTime = null;
+    isShowingRestTimer = false;
+    currentWorkoutPhase = 'set'; // Reset phase before advancing
 
     advanceWorkout(currentExerciseIndex, currentSetIndex, routine);
     return;
@@ -80,11 +106,12 @@ export async function handleNextSetClick() {
     };
 
     updateState({ activeWorkout: updatedActiveWorkout }, { silent: true });
-    currentRestStartTime = null;
-    isShowingRestTimer = false;
     currentWorkoutPhase = 'set'; // C-03 FIX: Reset phase
+    isShowingRestTimer = false;
 
+    // W-3 FIX: Clear timing AFTER advanceWorkout(), not before
     advanceWorkout(currentExerciseIndex, currentSetIndex, routine);
+    currentRestStartTime = null;
   } else {
     // User clicked after set duration
     const totalExercises =
@@ -159,6 +186,7 @@ export async function handleNextSetClick() {
           currentWorkoutPhase = 'restCompleted'; // C-03 FIX: Mark rest as completed
 
           // H-06 FIX: Update persisted state when rest completes
+          // W-7 FIX: Don't set setStartedAt at rest end - set it when next set actually starts
           const { activeWorkout: currentWorkout } = getState();
           if (currentWorkout) {
             updateState(
@@ -167,7 +195,7 @@ export async function handleNextSetClick() {
                   ...currentWorkout,
                   phase: 'restCompleted',
                   restStartedAt: null,
-                  setStartedAt: Date.now(),
+                  // Remove setStartedAt - it will be set when user clicks Next Set
                 },
               },
               { silent: true },
@@ -272,7 +300,9 @@ export function restoreWorkflowState(activeWorkout) {
   if (activeWorkout) {
     currentSetStartTime = activeWorkout.setStartedAt || null;
     currentRestStartTime = activeWorkout.restStartedAt || null;
-    currentWorkoutPhase = activeWorkout.phase || 'set';
+    // W-1 FIX: Don't restore terminal 'restCompleted' as active phase
+    const phase = activeWorkout.phase || 'set';
+    currentWorkoutPhase = phase === 'restCompleted' ? 'set' : phase;
     isShowingRestTimer = currentWorkoutPhase === 'rest';
   } else {
     resetWorkflowState();

@@ -280,10 +280,17 @@ export class ValidationService {
     // instead of blanking them so data is never silently corrupted.
     const sanitizeString = (value) =>
       typeof value === 'string' ? this.sanitizeText(value) : value;
-    const sanitizeStringArray = (value) =>
-      Array.isArray(value)
-        ? value.map((item) => (typeof item === 'string' ? this.sanitizeText(item) : item))
-        : value;
+    // W-13 FIX: Sanitize scalar strings to prevent XSS via non-array formCues/commonMistakes
+    const sanitizeStringArray = (value) => {
+      if (Array.isArray(value)) {
+        return value.map((item) => (typeof item === 'string' ? this.sanitizeText(item) : item));
+      }
+      // If a scalar string was passed (legacy/imported/admin data), wrap and sanitize
+      if (typeof value === 'string' && value.trim()) {
+        return [this.sanitizeText(value)];
+      }
+      return [];
+    };
 
     return {
       ...exercise,

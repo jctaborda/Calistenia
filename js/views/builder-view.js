@@ -447,9 +447,12 @@ export async function renderBuilderView() {
           const modal = document.createElement('div');
           modal.className = 'modal';
           modal.setAttribute('data-builder-modal', 'true'); // M8 FIX: Mark for cleanup
+          modal.setAttribute('role', 'dialog'); // W-12 FIX: Add dialog semantics
+          modal.setAttribute('aria-modal', 'true');
+          modal.setAttribute('aria-labelledby', 'remove-modal-title');
           modal.innerHTML = `
             <div class="modal-content max-w-400">
-              <h2>${t('builder.remove_exercise_title')}</h2>
+              <h2 id="remove-modal-title">${t('builder.remove_exercise_title')}</h2>
               <div class="modal-body">
                 <p>${t('builder.remove_confirm_text', { name: escapeHtml(exerciseName) })}</p>
               </div>
@@ -466,6 +469,7 @@ export async function renderBuilderView() {
           const doRemove = () => {
             targetList.splice(index, 1);
             updateAllExerciseLists();
+            updateSectionTabCounts(); // W-12 FIX: Update tab counts after removal
           };
 
           removeCancel.addEventListener('click', () => {
@@ -478,6 +482,15 @@ export async function renderBuilderView() {
           modal.addEventListener('click', (ev) => {
             if (ev.target === modal) modal.remove();
           });
+
+          // W-12 FIX: Add Escape key handler for accessibility
+          const handleEscape = (ev) => {
+            if (ev.key === 'Escape') {
+              modal.remove();
+              document.removeEventListener('keydown', handleEscape);
+            }
+          };
+          document.addEventListener('keydown', handleEscape);
 
           document.body.appendChild(modal);
         });
@@ -523,7 +536,9 @@ export async function renderBuilderView() {
                   : selectedExercises;
             const draggedItem = targetList[draggedIndex];
             targetList.splice(draggedIndex, 1);
-            targetList.splice(dropIndex, 0, draggedItem);
+            // W-10 FIX: Adjust insert index based on drag direction
+            const insertIndex = draggedIndex < dropIndex ? dropIndex - 1 : dropIndex;
+            targetList.splice(insertIndex, 0, draggedItem);
             updateAllExerciseLists();
           }
         });
@@ -675,6 +690,9 @@ export async function renderBuilderView() {
 
             await ModuleStore.update(updatedModule);
 
+            // W-8 FIX: End edit session on successful save
+            editSessionService.endSession();
+
             updateState({
               editingModule: null,
               editingRoutine: null,
@@ -692,6 +710,9 @@ export async function renderBuilderView() {
             };
 
             await ModuleStore.add(newModule);
+
+            // W-8 FIX: End edit session on successful save
+            editSessionService.endSession();
 
             updateState({
               editingRoutine: null,
@@ -735,23 +756,12 @@ export async function renderBuilderView() {
             routineData.cooldown = mapExerciseList(selectedCooldown);
           }
 
-          const database = await openDatabase();
-          const transaction = database.transaction([STORES.ROUTINES], 'readwrite');
-          const store = transaction.objectStore(STORES.ROUTINES);
+          // W-11 FIX: Use shared routine persistence service that updates IDB + cache
+          const { saveRoutine } = await import('../services/routine-save-service.js');
+          await saveRoutine(routineData);
 
-          const putRequest = store.put(routineData);
-
-          await new Promise((resolve, reject) => {
-            putRequest.onsuccess = () => resolve();
-            putRequest.onerror = () => reject(putRequest.error);
-          });
-
-          const { fetchRoutines } = await import('../services/api.js');
-          const refreshedRoutines = await fetchRoutines();
-          updateState({
-            routines: refreshedRoutines,
-            editingRoutine: null,
-          });
+          // W-8 FIX: End edit session on successful save
+          editSessionService.endSession();
 
           if (isEditingRoutine) {
             show(t('builder.routine_updated'), 'success');
@@ -766,7 +776,9 @@ export async function renderBuilderView() {
         show(t('builder.save_error') + error.message, 'error');
       } finally {
         hideSpinner();
-        if (submitBtn) {
+        // W-9 FIX: Restore button text in finally when still mounted
+        if (submitBtn && document.contains(submitBtn)) {
+          submitBtn.textContent = originalText || t('common.save');
           submitBtn.disabled = false;
         }
       }
@@ -810,6 +822,15 @@ export async function renderBuilderView() {
       delete main._handleBeforeUnload;
     }
   };
+
+  // W-8 FIX: Start edit session when builder loads for editing
+  if (isEditingRoutine || editingModule) {
+    editSessionService.startSession({
+      type: isEditingRoutine ? 'routine' : 'module',
+      id: editingId || editingModule?.id,
+      name: isEditingRoutine ? editingRoutine.routine.name : editingModule?.module?.name,
+    });
+  }
 
   // Add beforeunload handler to warn about unsaved changes
   const handleBeforeUnload = (e) => {

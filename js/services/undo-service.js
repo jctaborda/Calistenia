@@ -37,7 +37,8 @@ export async function saveForUndo(type, item, originalId) {
     await saveDeletedItem(type, item, originalId);
   } catch (error) {
     logger.error('Failed to save item for undo:', error);
-    return;
+    // W-22 FIX: Return false on tombstone save failure so caller can skip undo toast
+    return false;
   }
 
   // Schedule cleanup independently from the toast UI so a rendering failure
@@ -51,11 +52,15 @@ export async function saveForUndo(type, item, originalId) {
     logger.error('Failed to schedule undo cleanup:', error);
   }
 
+  // W-22 FIX: Only show undo toast if tombstone was saved successfully
   try {
     showUndoToast(type, originalId);
   } catch (error) {
     logger.error('Failed to show undo toast:', error);
   }
+
+  // W-22 FIX: Return true on success
+  return true;
 }
 /**
  * Show a toast notification with undo option

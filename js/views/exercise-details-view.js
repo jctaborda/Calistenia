@@ -197,7 +197,7 @@ export async function renderExerciseDetailsView(exerciseId) {
         ? [safe.formCues]
         : [];
     return cues.length > 0
-      ? `<ul class="form-cues-list">${cues.map((c) => `<li>${c}</li>`).join('')}</ul>`
+      ? `<ul class="form-cues-list">${cues.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul>`
       : `<p class="content-value text-muted">${t('exercise_details.no_form_cues')}</p>`;
   })()}
   </div>
@@ -211,7 +211,7 @@ export async function renderExerciseDetailsView(exerciseId) {
         ? [safe.commonMistakes]
         : [];
     return mistakes.length > 0
-      ? `<ul class="mistakes-list">${mistakes.map((m) => `<li>${m}</li>`).join('')}</ul>`
+      ? `<ul class="mistakes-list">${mistakes.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`
       : `<p class="content-value text-muted">${t('exercise_details.no_common_mistakes')}</p>`;
   })()}
   </div>

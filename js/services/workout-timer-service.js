@@ -57,14 +57,16 @@ export class WorkoutTimerService {
       container: containerElement,
       onComplete,
       onTick: (elapsed, targetRestTime) => {
-        // Update color based on time mode
+        // Update color based on time mode — W-21 FIX: toggle classes instead of inline color
         const colorElement = containerElement.querySelector('.timer-display');
         if (colorElement) {
           // Green while within rest time, red after rest time ends
           if (elapsed <= targetRestTime) {
-            colorElement.style.color = 'var(--success)';
+            colorElement.classList.add('text-success');
+            colorElement.classList.remove('text-danger');
           } else {
-            colorElement.style.color = 'var(--danger)';
+            colorElement.classList.add('text-danger');
+            colorElement.classList.remove('text-success');
           }
         }
       },
@@ -468,10 +470,18 @@ export class WorkoutTimerService {
 
   /**
    * Clean up all timers when view is destroyed
+   * W-6 FIX: Added parameter to control HIIT timer cleanup
    */
-  cleanup() {
+  cleanup(options = {}) {
+    const { preserveHIIT = false } = options;
+    
     this.stopTimer();
-    this.stopHIITTimer();
+    
+    // W-6 FIX: Only stop HIIT timer if not preserving it
+    if (!preserveHIIT) {
+      this.stopHIITTimer();
+    }
+    
     this._timeoutIds.forEach((id) => clearTimeout(id));
     this._timeoutIds.clear();
     // Defensive: stop anything left and reset controller state
@@ -498,8 +508,8 @@ export class WorkoutTimerService {
             <h3>${escapeHtml(t('workout.rest_time'))}</h3>
             <div class="timer-display text-success">
               <span id="timer-seconds">0</span>${escapeHtml(t('workout.seconds'))}
-              <div class="timer-progress-bar">
-                <div id="timer-progress" class="timer-progress-bar"></div>
+              <div class="timer-progress-track">
+                <div id="timer-progress" class="timer-progress-fill"></div>
               </div>
             </div>
           </div>

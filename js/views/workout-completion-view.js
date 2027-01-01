@@ -56,12 +56,15 @@ export async function renderWorkoutCompletionView() {
 
   const routine = activeWorkout.routine;
 
+  // W-16 FIX: Guard routine.exercises for legacy/imported routines
+  const routineExercises = routine.exercises || [];
+
   // Calculate workout statistics from setHistory
   const workoutStats = calculateWorkoutStats(activeWorkout);
 
-  // M-2 FIX: Check achievements for newly unlocked ones
-  // Achievements are evaluated after workout log is saved
-  const { newlyUnlocked: newlyUnlockedAchievements } = checkAchievements();
+  // W-14 FIX: Remove pre-save checkAchievements call - it was showing toasts before save
+  // Achievements are evaluated after workout log is saved (line 231)
+  const newlyUnlockedAchievements = [];
 
   main.innerHTML =
     renderHeader() +
@@ -109,7 +112,7 @@ export async function renderWorkoutCompletionView() {
 }
   
   <form id="workout-completion-form">
-  ${routine.exercises
+  ${routineExercises
     .map((exerciseData, exerciseIndex) => {
       const exercise = exercises.find((e) => String(e.id) === String(exerciseData.exerciseId));
       // M-13 FIX: Validate and clamp sets to 1..50 to prevent UI lock from corrupt data
@@ -165,15 +168,28 @@ export async function renderWorkoutCompletionView() {
 
   const form = main.querySelector('#workout-completion-form');
   if (form) {
-    const handleCompletionSubmit = async (e) => {
+    // W-15 FIX: Declare isSubmitting flag at view scope
+  let isSubmitting = false;
+
+  const handleCompletionSubmit = async (e) => {
       e.preventDefault();
+
+      // W-15 FIX: Add submitting flag to prevent duplicate saves
+      if (isSubmitting) return;
+      isSubmitting = true;
+
+      const submitBtn = main.querySelector('.save-workout-btn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = t('common.loading');
+      }
 
       // Collect all the rep data
       const workoutLog = {
         id: generateId(),
         routine: routine,
         date: new Date().toISOString(),
-        exercises: routine.exercises.map((exerciseData, exerciseIndex) => {
+        exercises: routineExercises.map((exerciseData, exerciseIndex) => {
           const exercise = exercises.find((e) => String(e.id) === String(exerciseData.exerciseId));
           // M-13 FIX: Use the same validated/clamped sets value as in the render
           const rawSets = Number(exerciseData.sets);
@@ -223,6 +239,14 @@ export async function renderWorkoutCompletionView() {
         await storeWorkout(workoutLog);
       } catch (error) {
         logger.warn('Failed to persist workout to IndexedDB:', error);
+        // W-15 FIX: Inform user of persistence failure and allow retry
+        show(t('completion.save_failed'), 'error');
+        // Re-enable button so user can retry
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = t('completion.save_log');
+        }
+        return; // Don't navigate to summary if save failed
       }
 
       // M-2 FIX: Store newly unlocked achievements in state for display on summary
@@ -248,6 +272,7 @@ export async function renderWorkoutCompletionView() {
         logger.warn('Failed to check achievements:', error);
       }
 
+      // W-16 FIX: Only dispatch workoutCompleted event on real save (not skip)
       // Dispatch workout completed event for install prompt tracking
       document.dispatchEvent(new CustomEvent('workoutCompleted'));
 
@@ -263,7 +288,8 @@ export async function renderWorkoutCompletionView() {
   if (skipBtn) {
     const handleSkipLogging = () => {
       updateState({ activeWorkout: null });
-      document.dispatchEvent(new CustomEvent('workoutCompleted'));
+      // W-16 FIX: Don't dispatch workoutCompleted on skip - only on real save
+      // document.dispatchEvent(new CustomEvent('workoutCompleted'));
       window.location.hash = '#summary';
     };
     skipBtn.addEventListener('click', handleSkipLogging);
@@ -287,6 +313,7 @@ export async function renderWorkoutCompletionView() {
 
 /**
  * Calculate workout statistics from setHistory
+ * W-16 FIX: Reuse shared stats util from js/utils/workout-stats.js
  */
 function calculateWorkoutStats(activeWorkout) {
   const setHistory = activeWorkout.setHistory || [];

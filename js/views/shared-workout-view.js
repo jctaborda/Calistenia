@@ -20,8 +20,10 @@ export async function renderSharedWorkoutView(workoutId) {
   main.innerHTML = renderHeader() + renderSpinner();
 
   try {
+    // W-23 FIX: Decode workout ID safely before DB lookup
+    const decodedWorkoutId = decodeURIComponent(workoutId || '');
     // M-01: Load shared workout snapshot from IndexedDB (with legacy fallback)
-    const workout = await loadSharedWorkout(workoutId);
+    const workout = await loadSharedWorkout(decodedWorkoutId);
     if (!active) return;
 
     // M-01: Validate workout payload structure
@@ -42,7 +44,7 @@ export async function renderSharedWorkoutView(workoutId) {
     // M-01: Load comments with error handling
     let sharedComments = [];
     try {
-      sharedComments = await loadSharedComments(workoutId);
+      sharedComments = await loadSharedComments(decodedWorkoutId);
       if (!Array.isArray(sharedComments)) {
         logger.warn('[SharedWorkoutView] Invalid comments payload, using empty array');
         sharedComments = [];
@@ -126,6 +128,8 @@ export async function renderSharedWorkoutView(workoutId) {
     // Comment form is handled by event-delegation.js
   } catch (error) {
     logger.error('[SharedWorkoutView] Failed to render:', error);
+    // W-23 FIX: Check if view is still active before rendering error
+    if (!active) return;
     // H10 FIX: Use renderErrorView alone (it already includes renderHeader)
     main.innerHTML = renderErrorView(t('shared_workout.load_error'));
   }
