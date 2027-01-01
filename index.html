@@ -9,9 +9,10 @@
     <!-- M-25: Removed 'unsafe-eval' after testing MediaPipe compatibility -->
     <!-- C8 FIX: Added 'wasm-unsafe-eval' for MediaPipe WASM compilation -->
     <!-- F13 FIX: Removed 'unsafe-inline' from script-src by moving theme bootstrap to external file -->
+    <!-- S-5 FIX: Restrict connect-src to 'self' only (no external API usage found) -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
     />
     <link rel="icon" href="assets/icons/favicon-32x32.png" />
     <link rel="icon" sizes="192x192" href="assets/icons/favicon-192x192.png" />
