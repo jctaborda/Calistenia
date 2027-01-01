@@ -32,12 +32,12 @@ export async function getDeletedItemsByType(type) {
   const store = transaction.objectStore(STORES.DELETED_ITEMS);
 
   return new Promise((resolve, reject) => {
-    const request = store.getAll();
+    // D-10 FIX: Use type index instead of getAll() + filter for O(log n) lookup
+    const index = store.index('type');
+    const request = index.getAll(type);
 
     request.onsuccess = () => {
-      const allItems = request.result || [];
-      const filtered = allItems.filter((item) => item.type === type);
-      resolve(filtered);
+      resolve(request.result || []);
     };
     request.onerror = () => {
       logger.error('Error loading deleted items from IndexedDB:', request.error);
@@ -71,29 +71,34 @@ export async function clearExpiredDeletedItems(retentionMs) {
   let deletedCount = 0;
 
   return new Promise((resolve, reject) => {
-    const request = store.getAll();
+    // D-10 FIX: Use timestamp index cursor instead of getAll() + filter
+    const index = store.index('timestamp');
+    const cursorRequest = index.openCursor(IDBKeyRange.upperBound(cutoffTime));
 
-    request.onsuccess = () => {
-      const allItems = request.result || [];
-      const expiredIds = allItems
-        .filter((item) => item.timestamp < cutoffTime)
-        .map((item) => item.id);
-
-      if (expiredIds.length > 0) {
-        expiredIds.forEach((id) => {
-          store.delete(id);
+    cursorRequest.onsuccess = (event) => {
+      const cursor = event.target.result;
+      if (cursor) {
+        // Delete expired item
+        const deleteRequest = cursor.delete();
+        deleteRequest.onsuccess = () => {
           deletedCount++;
-        });
+          cursor.continue();
+        };
+        deleteRequest.onerror = () => {
+          logger.error('Error deleting expired item:', deleteRequest.error);
+          cursor.continue();
+        };
       }
+    };
 
-      // H7 FIX: Resolve on transaction completion, not request success
-      transaction.oncomplete = () => resolve({ deletedCount });
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
+    cursorRequest.onerror = () => {
+      logger.error('Error clearing expired deleted items:', cursorRequest.error);
+      reject(cursorRequest.error);
     };
-    request.onerror = () => {
-      logger.error('Error clearing expired deleted items:', request.error);
-      reject(request.error);
-    };
+
+    // H7 FIX: Resolve on transaction completion, not request success
+    transaction.oncomplete = () => resolve({ deletedCount });
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }

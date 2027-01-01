@@ -3,9 +3,17 @@ import { openDatabase, STORES, attachTransactionError, isQuotaExceededError, sho
 import { logger } from '../../utils/logger.js';
 
 // Shared workout operations (M-14: IndexedDB instead of localStorage)
-// NOTE: storeSharedWorkout, deleteSharedWorkout removed as unused exports (M-04 cleanup)
-// These were never called by any producer code. If sharing is implemented,
-// re-add them or use loadSharedWorkout for read-only access.
+// D-12 NOTE: storeSharedWorkout, deleteSharedWorkout were removed as unused exports (M-04 cleanup).
+// Currently, the share workout feature uses Web Share API / clipboard (see event-delegation.js)
+// and does NOT persist to the SHARED_WORKOUTS store. The shared-workout-view route exists
+// but will always show "not found" since nothing writes to this store.
+//
+// To complete the shared workout feature, a producer would need to:
+// 1. Save workout snapshots to SHARED_WORKOUTS when sharing
+// 2. Generate shareable URLs/IDs
+// 3. Navigate to #shared-workout/{id}
+//
+// For now, the route/view is kept for future implementation but is effectively dead.
 
 export async function loadSharedWorkout(workoutId) {
   const id = String(workoutId);

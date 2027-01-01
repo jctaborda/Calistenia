@@ -1,15 +1,19 @@
 // Configuration database operations (AI configs, data version)
 import { openDatabase, STORES, attachTransactionError } from './connection.js';
 import { logger } from '../../utils/logger.js';
+import { getLocale } from '../../i18n.js';
 
 // Data version operations
+// D-7 FIX: Store per-locale versions (dataVersion:en, dataVersion:es) instead of one global key
 export async function storeDataVersion(version) {
   const database = await openDatabase();
   const transaction = database.transaction([STORES.DATA_VERSION], 'readwrite');
   attachTransactionError(transaction);
   const store = transaction.objectStore(STORES.DATA_VERSION);
 
-  store.put({ key: 'dataVersion', version });
+  const locale = getLocale();
+  const key = `dataVersion:${locale}`;
+  store.put({ key, version, locale });
 
   // H7 FIX: Resolve on transaction completion, not request success
   return new Promise((resolve, reject) => {
@@ -26,8 +30,11 @@ export async function loadDataVersion() {
     attachTransactionError(transaction);
     const store = transaction.objectStore(STORES.DATA_VERSION);
 
+    const locale = getLocale();
+    const key = `dataVersion:${locale}`;
+
     return new Promise((resolve) => {
-      const request = store.get('dataVersion');
+      const request = store.get(key);
 
       request.onsuccess = () => resolve(request.result?.version || null);
       request.onerror = () => {
@@ -35,10 +42,8 @@ export async function loadDataVersion() {
         logger.warn('Could not load data version from IndexedDB:', request.error);
         resolve(null);
       };
-      request.onabort = () => {
-        // Database was aborted (e.g., closing) — treat as no version
-        resolve(null);
-      };
+      // D-9 FIX: Removed request.onabort - it's not a reliable abort signal.
+      // Transaction-level abort is handled by attachTransactionError.
     });
   } catch (error) {
     // Database not available yet or other error — not a fatal error
@@ -81,12 +86,7 @@ export async function aiConfigsLoad() {
       const request = store.getAll();
       request.onsuccess = () => {
         const results = request.result || [];
-        if (results.length === 0) {
-          resolve(null);
-          return;
-        }
-        // Return bilingual entries separated by lang so callers can pick
-        // the configs matching the current locale instead of a mixed merge
+        // D-9 FIX: Always return consistent shape { en: [], es: [] } instead of null
         const merged = { en: [], es: [] };
         results.forEach((entry) => {
           if (Array.isArray(entry.configs)) {
@@ -101,11 +101,13 @@ export async function aiConfigsLoad() {
       };
       request.onerror = () => {
         logger.warn('Could not load AI configs from IndexedDB:', request.error);
-        resolve(null);
+        // D-9 FIX: Return consistent empty shape instead of null
+        resolve({ en: [], es: [] });
       };
     });
   } catch (error) {
     logger.warn('Could not open database to load AI configs:', error);
-    return null;
+    // D-9 FIX: Return consistent empty shape instead of null
+    return { en: [], es: [] };
   }
 }

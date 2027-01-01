@@ -59,6 +59,8 @@ export async function storeWorkouts(workouts) {
       }
     };
     transaction.onerror = () => reject(transaction.error);
+    // D-9 FIX: Add transaction-level onabort handler
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 

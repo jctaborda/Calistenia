@@ -96,12 +96,15 @@ function getDataVersionFilename() {
 /**
  * Merge fresh reference exercises with user-added exercises that only exist
  * in IndexedDB (so user-created exercises survive reference data reloads).
+ * D-6 FIX: Only preserve exercises with isCustom === true, not all existing exercises.
+ * This prevents deleted reference exercises from resurrecting.
  */
 function mergeExercises(data, existingExercises = []) {
   const merged = [...(data.exercises || [])];
   const existingIds = new Set(merged.map((e) => String(e.id)));
   existingExercises.forEach((ex) => {
-    if (!existingIds.has(String(ex.id))) {
+    // D-6 FIX: Only preserve user-created exercises (isCustom === true)
+    if (ex.isCustom === true && !existingIds.has(String(ex.id))) {
       merged.push(ex);
     }
   });
@@ -198,32 +201,43 @@ async function loadCachedOrNetwork() {
       dataVersion: existingDataVersion,
     };
 
-    // Try to fetch fresh data in background and persist to IndexedDB
-    // This ensures memory cache and IndexedDB stay in sync
+    // D-5 FIX: Capture locale before fetch, verify it still matches before persisting
+    const fetchLocale = getLocale();
     fetchLocaleDataDeduped()
       .then(async (data) => {
+        // D-5 FIX: Verify locale hasn't changed mid-flight
+        if (getLocale() !== fetchLocale) {
+          logger.log('[DataCache] Locale changed during background sync, skipping stale data');
+          return;
+        }
+
         // M-4 FIX: Always persist fresh data, not just when version changes
         // This handles cases where content changes without bumping dataVersion
-        const persisted = await mergeAndPersist(data, existingExercises);
+        // D-5 FIX: Use runCacheMutation to serialize writes and prevent races
+        await runCacheMutation(async () => {
+          // D-5 FIX: Re-read existing exercises inside the mutation to avoid stale snapshot
+          const currentExercises = await exercisesLoad();
+          const persisted = await mergeAndPersist(data, currentExercises);
 
-        // Update memory cache (immutable - replace object, don't mutate)
-        cachedDataFile = persisted;
+          // Update memory cache (immutable - replace object, don't mutate)
+          cachedDataFile = persisted;
 
-        // Update state to trigger re-render
-        try {
-          const { updateState } = await import('./state.js');
-          updateState({
-            exercises: persisted.exercises,
-            routines: persisted.routines,
-            categories: persisted.categories,
-            equipment: persisted.equipment,
-            muscles: persisted.muscles,
-            difficulties: persisted.difficulties,
-          });
-          logger.log('[DataCache] Background sync completed and persisted to IndexedDB');
-        } catch (err) {
-          logger.warn('[DataCache] Failed to update state after background sync:', err);
-        }
+          // Update state to trigger re-render
+          try {
+            const { updateState } = await import('./state.js');
+            updateState({
+              exercises: persisted.exercises,
+              routines: persisted.routines,
+              categories: persisted.categories,
+              equipment: persisted.equipment,
+              muscles: persisted.muscles,
+              difficulties: persisted.difficulties,
+            });
+            logger.log('[DataCache] Background sync completed and persisted to IndexedDB');
+          } catch (err) {
+            logger.warn('[DataCache] Failed to update state after background sync:', err);
+          }
+        });
       })
       .catch(() => {
         // Network unavailable but we have cached data - that's ok
@@ -484,6 +498,31 @@ export function refreshCachedExercises(exercises) {
       exercises: Array.isArray(exercises) ? exercises : [],
     };
   }
+}
+
+/**
+ * D-3 FIX: Upsert a single exercise into the cached exercise list.
+ * Used by storage.js when saving a single exercise (not an array).
+ */
+export function upsertCachedExercise(exercise) {
+  if (!cachedDataFile || !Array.isArray(cachedDataFile.exercises)) {
+    // No cache yet, initialize with the single exercise
+    cachedDataFile = { exercises: [exercise] };
+    return;
+  }
+
+  const updatedExercises = [...cachedDataFile.exercises];
+  const existingIndex = updatedExercises.findIndex((ex) => String(ex.id) === String(exercise.id));
+  if (existingIndex !== -1) {
+    updatedExercises[existingIndex] = exercise;
+  } else {
+    updatedExercises.push(exercise);
+  }
+
+  cachedDataFile = {
+    ...cachedDataFile,
+    exercises: updatedExercises,
+  };
 }
 
 // Reload locale-specific reference data without clearing the cache first.

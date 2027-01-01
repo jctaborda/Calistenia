@@ -95,11 +95,13 @@ function enforceImmutable(original, newValue, path = 'state') {
  * Build the user-data snapshot persisted to localStorage. Reference data
  * (exercises, routines, modules, etc.) lives in IndexedDB and should not
  * bloat the synchronous localStorage write.
+ * D-4 FIX: Exclude history from localStorage persistence - IndexedDB is the
+ * single source of truth for workout history (IDB-only migration).
  */
 function getPersistableState() {
   return {
     activeWorkout: state.activeWorkout,
-    history: state.history,
+    // history is intentionally excluded - it lives in IndexedDB only
     user: state.user,
     settings: state.settings,
   };
@@ -329,19 +331,35 @@ export async function initializeState() {
 
       // Deep-merge saved state with defaults so new nested settings appear
       // for users upgrading from older persisted states (M-41).
+      // D-8 FIX: Treat null, wrong primitive types, and non-arrays for array defaults
+      // as missing → fall back to defaults.
       const mergeDefaults = (defaults, existing) => {
+        // D-8 FIX: Treat null as missing (fall back to defaults)
+        if (existing === null || existing === undefined) {
+          return defaults;
+        }
+
         if (
-          existing === null ||
-          existing === undefined ||
           typeof defaults !== 'object' ||
           defaults === null ||
           Array.isArray(defaults)
         ) {
-          return existing === undefined ? defaults : existing;
+          // D-8 FIX: For array defaults, require existing to be an array
+          if (Array.isArray(defaults)) {
+            return Array.isArray(existing) ? existing : defaults;
+          }
+          // For primitive defaults, require type match
+          if (typeof existing !== typeof defaults) {
+            return defaults;
+          }
+          return existing;
         }
+
+        // D-8 FIX: If existing is not an object (or is an array), use defaults
         if (typeof existing !== 'object' || Array.isArray(existing)) {
           return defaults;
         }
+
         const result = { ...defaults };
         Object.keys(existing).forEach((key) => {
           if (key in defaults) {

@@ -43,7 +43,8 @@ describe('State Persistence Optimization (BUG-004)', () => {
 
       // Should have user data
       expect(persisted.activeWorkout).toBeDefined();
-      expect(persisted.history).toBeDefined();
+      // D-4 FIX: history is no longer persisted to localStorage (IDB-only)
+      expect(persisted.history).toBeUndefined();
       expect(persisted.user).toBeDefined();
       expect(persisted.settings).toBeDefined();
 

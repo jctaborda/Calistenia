@@ -16,9 +16,15 @@ import {
   storeWorkout,
   loadWorkouts,
   deleteWorkout,
+  attachTransactionError,
 } from './database.js';
 import { generateNextId } from '../utils/id-utils.js';
-import { loadAllExercises, initializeDataCache, refreshCachedExercises } from './data-cache.js';
+import {
+  loadAllExercises,
+  initializeDataCache,
+  refreshCachedExercises,
+  upsertCachedExercise,
+} from './data-cache.js';
 import { logger } from '../utils/logger.js';
 
 export async function loadExercises() {
@@ -42,17 +48,13 @@ export async function saveExercises(exercises) {
     // here would corrupt data and double-escape it on every edit.
     if (!Array.isArray(exercises)) {
       await putExercise(exercises);
-      refreshCachedExercises([exercises]);
+      // D-3 FIX: Upsert single exercise into cache instead of replacing entire list
+      upsertCachedExercise(exercises);
       return { success: true, message: 'Saved to IndexedDB' };
     }
 
     // M3 FIX: Use single transaction for atomic batch operation
-    const database = await import('./database.js');
-    const db = await database.openDatabase();
-    const transaction = db.transaction([database.STORES.EXERCISES], 'readwrite');
-    const store = transaction.objectStore(database.STORES.EXERCISES);
-
-    // Get existing exercises for diff calculation
+    // D-1 FIX: Load existing exercises BEFORE creating readwrite transaction to avoid TransactionInactiveError
     const existing = await exercisesLoad();
     const existingById = new Map(existing.map((ex) => [String(ex.id), ex]));
     const nextIds = new Set(exercises.map((ex) => String(ex.id)));
@@ -63,7 +65,14 @@ export async function saveExercises(exercises) {
     });
     const toDelete = existing.filter((ex) => !nextIds.has(String(ex.id))).map((ex) => ex.id);
 
-    // Perform all operations in single transaction
+    // D-1 FIX: Create transaction AFTER loading existing data, then issue all requests synchronously
+    const database = await import('./database.js');
+    const db = await database.openDatabase();
+    const transaction = db.transaction([database.STORES.EXERCISES], 'readwrite');
+    attachTransactionError(transaction);
+    const store = transaction.objectStore(database.STORES.EXERCISES);
+
+    // Issue all requests immediately within the active transaction
     const promises = [
       ...toPut.map((ex) => {
         return new Promise((resolve, reject) => {
@@ -83,7 +92,7 @@ export async function saveExercises(exercises) {
 
     await Promise.all(promises);
 
-    // Wait for transaction to complete
+    // Wait for transaction to complete (handlers already attached via attachTransactionError)
     await new Promise((resolve, reject) => {
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);

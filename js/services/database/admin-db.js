@@ -17,6 +17,8 @@ export async function clearDatabase() {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve({ success: true });
     transaction.onerror = () => reject(transaction.error);
+    // D-9 FIX: Add transaction-level onabort handler
+    transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 }
 

@@ -48,6 +48,12 @@ describe('state persistence (IndexedDB)', () => {
       history: [{ id: 'workout-1', date: '2026-01-01' }],
     });
 
+    // D-4 FIX: History is now IDB-only. The updateState call doesn't persist history
+    // to localStorage, but the workout-completion-view would have called storeWorkout.
+    // For this test, we need to manually persist to IDB to simulate the real flow.
+    const { storeWorkout } = await import('../../js/services/database.js');
+    await storeWorkout({ id: 'workout-1', date: '2026-01-01' });
+
     // Simulate a page reload: new module instance, same IndexedDB.
     stateModule = await loadStateModule();
     await stateModule.initializeState();
@@ -56,6 +62,7 @@ describe('state persistence (IndexedDB)', () => {
     expect(restored.user.name).toBe('Persisted User');
     expect(restored.user.onboardingCompleted).toBe(true);
     expect(restored.settings.units).toBe('imperial');
+    // History should be loaded from IDB during initializeState
     expect(restored.history).toEqual([{ id: 'workout-1', date: '2026-01-01' }]);
   });
 

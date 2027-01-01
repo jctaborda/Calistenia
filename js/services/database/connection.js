@@ -148,18 +148,17 @@ export function showDatabaseNotice(key, fallback) {
  * Open the database connection with deduplication
  */
 export function openDatabase() {
+  // D-2 FIX: Return cached DB immediately if available, before assigning openDbPromise
+  if (db) {
+    return Promise.resolve(db);
+  }
+
   // Deduplicate concurrent open calls — return the shared promise if one is pending
   if (openDbPromise) {
     return openDbPromise;
   }
 
   openDbPromise = new Promise((resolve, reject) => {
-    if (db) {
-      resolve(db);
-      openDbPromise = null;
-      return;
-    }
-
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onblocked = () => {
@@ -191,6 +190,8 @@ export function openDatabase() {
             logger.warn('Error closing outdated database connection:', error);
           }
           db = null;
+          // D-2 FIX: Clear openDbPromise so future calls can reopen
+          openDbPromise = null;
           showDatabaseNotice(
             'database.version_changed',
             'The app database was updated in another tab. Reload to continue.',
@@ -198,6 +199,8 @@ export function openDatabase() {
         };
         db.onclose = () => {
           db = null;
+          // D-2 FIX: Clear openDbPromise so future calls can reopen
+          openDbPromise = null;
         };
       }
       resolve(db);
