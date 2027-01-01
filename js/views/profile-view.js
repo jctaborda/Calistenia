@@ -302,7 +302,9 @@ async function loadStorageStats() {
       } else {
         quotaBar = '<div class="quota-bar quota-bar-success">';
       }
-      quotaBar += '<div class="quota-bar-fill" ></div></div>';
+      // R-11 FIX: Add width style to quota bar fill so it displays correctly
+      const fillWidth = Math.min((usage / quota) * 100, 100);
+      quotaBar += `<div class="quota-bar-fill" style="width: ${fillWidth}%;"></div></div>`;
 
       statsContainer.innerHTML = `
         <p><strong>${t('profile.storage_used')}</strong> ${usageMB} MB / ${quotaMB} MB (${percent}% full)</p>

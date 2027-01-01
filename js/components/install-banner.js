@@ -39,13 +39,15 @@ const INSTALL_BANNER_DISMISSED_KEY = 'pwa_install_banner_dismissed';
  * @returns {boolean}
  */
 function isBannerDismissedForVersion() {
-  const dismissed = localStorage.getItem(INSTALL_BANNER_DISMISSED_KEY);
-  if (!dismissed) return false;
-
+  // R-20 FIX: Guard localStorage access with try-catch for restricted storage environments
   try {
+    const dismissed = localStorage.getItem(INSTALL_BANNER_DISMISSED_KEY);
+    if (!dismissed) return false;
+
     const data = JSON.parse(dismissed);
     return data.version === INSTALL_BANNER_VERSION;
-  } catch {
+  } catch (e) {
+    // If localStorage is unavailable or JSON is corrupted, assume not dismissed
     return false;
   }
 }
@@ -54,10 +56,16 @@ function isBannerDismissedForVersion() {
  * Mark install banner as dismissed for current version
  */
 function markBannerDismissed() {
-  localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, JSON.stringify({
-    version: INSTALL_BANNER_VERSION,
-    timestamp: Date.now(),
-  }));
+  // R-20 FIX: Guard localStorage access with try-catch for restricted storage environments
+  try {
+    localStorage.setItem(INSTALL_BANNER_DISMISSED_KEY, JSON.stringify({
+      version: INSTALL_BANNER_VERSION,
+      timestamp: Date.now(),
+    }));
+  } catch (e) {
+    // If localStorage is unavailable, silently fail (banner will show again)
+    console.warn('Could not save install banner dismissal:', e);
+  }
 }
 
 /**

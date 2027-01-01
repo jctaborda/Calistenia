@@ -300,6 +300,9 @@ const translations = {
     'progress.chart.exercise_progression.volume': 'Volume (kg)',
     'progress.chart.unknown_type': 'Unknown chart type',
     'progress.unknown_exercise': 'Unknown Exercise',
+    'progress.workouts_with_weight': 'workouts with weight',
+    'progress.max_weight': 'Max weight',
+    'progress.total_volume': 'Total volume',
 
     // Settings
     'settings.title': 'Settings',
@@ -1494,6 +1497,9 @@ const translations = {
     'progress.chart.exercise_progression.volume': 'Volumen (kg)',
     'progress.chart.unknown_type': 'Tipo de gráfico desconocido',
     'progress.unknown_exercise': 'Ejercicio Desconocido',
+    'progress.workouts_with_weight': 'entrenamientos con peso',
+    'progress.max_weight': 'Peso máximo',
+    'progress.total_volume': 'Volumen total',
 
     // Profile
     'profile.title': 'Perfil',

@@ -18,8 +18,11 @@ export function renderWorkoutSummaryView() {
   // Get the most recent workout
   const lastWorkout = history.length > 0 ? history[history.length - 1] : null;
 
-  // Calculate total volume (reps × weight) if weight data available
-  const totalVolume = lastWorkout ? calculateTotalVolume(lastWorkout) : 0;
+  // R-13 FIX: Use separateMetrics to properly distinguish weighted vs bodyweight volume
+  // This prevents mixing kg·reps with bodyweight reps in a single total
+  const volumeMetrics = lastWorkout 
+    ? calculateTotalVolume(lastWorkout, { separateMetrics: true, includeBodyweight: false })
+    : { weightedVolume: 0, bodyweightVolume: 0, totalVolume: 0 };
 
   // Get unlocked achievements to display
   const unlockedAchievements = getUnlockedAchievements();
@@ -30,7 +33,7 @@ export function renderWorkoutSummaryView() {
     <div class="card">
   <h1>${t('summary.complete_title')}</h1>
   
-  ${lastWorkout ? `\n  <h2>${escapeHtml(lastWorkout.routine?.name || t('summary.custom_workout'))}</h2>\n  <p>${t('summary.completed_exercises', { count: lastWorkout.exercises?.length || 0 })}</p>\n  ${totalVolume > 0 ? `<p class="volume-stats"><strong>${t('summary.total_volume')}</strong> ${totalVolume} ${getWeightUnit()}</p>` : ''}\n  ` : ''}
+  ${lastWorkout ? `\n  <h2>${escapeHtml(lastWorkout.routine?.name || t('summary.custom_workout'))}</h2>\n  <p>${t('summary.completed_exercises', { count: lastWorkout.exercises?.length || 0 })}</p>\n  ${volumeMetrics.weightedVolume > 0 ? `<p class="volume-stats"><strong>${t('summary.total_volume')}</strong> ${volumeMetrics.weightedVolume} ${getWeightUnit()}</p>` : ''}\n  ` : ''}
   
   ${
   unlockedAchievements.length > 0
@@ -38,7 +41,8 @@ export function renderWorkoutSummaryView() {
   <div class="achievements-section">
   <h3>${t('summary.recent_achievements')}</h3>
   ${unlockedAchievements
-    .slice(0, 5)
+    .slice(-5)
+    .reverse()
     .map(
       (ach) => `
   <div class="achievement-item">

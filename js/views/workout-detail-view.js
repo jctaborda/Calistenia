@@ -82,7 +82,11 @@ export function renderWorkoutDetailView(workoutIndex) {
                   <tr>
                     <th>${t('workout_detail.table_set')}</th>
                     <th>${t('workout_detail.table_reps')}</th>
-                    ${workout.exercises[exIndex]?.actualRepsWithWeight ? `<th>${t('workout_detail.table_weight')}</th>` : ''}
+                    ${(() => {
+                      // R-12 FIX: Check if ANY set in this exercise has weight data
+                      const hasWeightData = (exercise.actualRepsWithWeight || []).some(w => w && w.weight > 0);
+                      return hasWeightData ? `<th>${t('workout_detail.table_weight')}</th>` : '';
+                    })()}
                     <th>${t('workout_detail.table_set_time')}</th>
                     <th>${t('workout_detail.table_rest_time')}</th>
                   </tr>
@@ -103,9 +107,14 @@ export function renderWorkoutDetailView(workoutIndex) {
                     <tr>
                       <td>${setIndex + 1}</td>
                       <td><strong>${reps}</strong></td>
-                      ${weight > 0 ? `<td><strong>${weight}</strong> ${weightUnit}</td>` : '<td>-</td>'}
+                      ${(() => {
+                        // R-12 FIX: Only render weight cell if header exists (hasWeightData)
+                        const hasWeightData = (exercise.actualRepsWithWeight || []).some(w => w && w.weight > 0);
+                        if (!hasWeightData) return '';
+                        return weight > 0 ? `<td><strong>${weight}</strong> ${weightUnit}</td>` : '<td>-</td>';
+                      })()}
                       <td>${setTime > 0 ? formatDuration(setTime) : '-'}</td>
-                      <td>${displayRestTime > 0 ? formatDuration(displayRestTime) : isLastSet ? '-' : '-'}</td>
+                      <td>${displayRestTime > 0 ? formatDuration(displayRestTime) : '-'}</td>
                     </tr>
                   `;
     })
@@ -232,6 +241,7 @@ function calculateWorkoutStatistics(workout) {
  */
 function copyWorkoutToMemory(workout, exercises) {
   const stats = calculateWorkoutStatistics(workout);
+  const weightUnit = getState().settings?.units === 'imperial' ? 'lbs' : 'kg';
 
   // Create a formatted text summary
   let summary = `${t('workout_detail.copy_title', { name: workout.routine?.name || t('summary.custom_workout') })}\n`;
@@ -255,11 +265,24 @@ function copyWorkoutToMemory(workout, exercises) {
     actualReps.forEach((reps, setIndex) => {
       const setTime = stats.setDetails[exIndex]?.[setIndex]?.setTime || 0;
       const restTime = stats.setDetails[exIndex]?.[setIndex]?.restTime || 0;
+      
+      // R-12 FIX: Include weight in copy summary with proper unit
+      const weight = exercise.actualRepsWithWeight?.[setIndex]?.weight || 0;
+      let weightText = '';
+      if (weight > 0) {
+        // Convert kg to lbs if imperial units
+        const displayWeight = getState().settings?.units === 'imperial' 
+          ? Math.round(weight * 2.20462) 
+          : weight;
+        weightText = ` | ${displayWeight}${weightUnit}`;
+      }
+      
       summary += `  ${t('workout_detail.copy_set_line', { number: setIndex + 1, reps })}`;
       if (setTime > 0) summary += ` (${formatDuration(setTime)})`;
       if (restTime > 0 && setIndex < actualReps.length - 1) {
         summary += `${t('workout_detail.copy_rest', { duration: formatDuration(restTime) })}`;
       }
+      if (weightText) summary += weightText;
       summary += '\n';
     });
   });

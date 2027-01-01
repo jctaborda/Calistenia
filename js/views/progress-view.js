@@ -740,11 +740,11 @@ function renderWeightProgressChart(container, history, exercises) {
         <div >
           <div >
             <strong>${escapeHtml(ex.name)}</strong>
-            <span style="color: var(--text-secondary);">${escapeHtml(ex.data.length)} workouts with weight</span>
+            <span style="color: var(--text-secondary);">${escapeHtml(ex.data.length)} ${t('progress.workouts_with_weight')}</span>
           </div>
           <div >
-            Max weight: ${escapeHtml(Math.max(...ex.data.map((d) => d.maxWeight)))}kg | 
-            Total volume: ${escapeHtml(ex.data.reduce((sum, d) => sum + d.totalVolume, 0))}kg
+            ${t('progress.max_weight')}: ${escapeHtml(Math.max(...ex.data.map((d) => d.maxWeight)))}kg | 
+            ${t('progress.total_volume')}: ${escapeHtml(ex.data.reduce((sum, d) => sum + d.totalVolume, 0))}kg
           </div>
         </div>
       `,

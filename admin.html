@@ -727,6 +727,19 @@
     </div>
 
     <script>
+      // R-22 FIX: Add escapeHtml function for XSS prevention
+      function escapeHtml(text) {
+        if (text === null || text === undefined) return '';
+        const map = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        };
+        return String(text).replace(/[&<>"']/g, (m) => map[m]);
+      }
+
       // Global state
       let currentLocale = 'en';
       let mainData = {
@@ -740,6 +753,22 @@
       };
       let skillModulesData = { modules: [] };
       let aiConfigData = { dataVersion: '', configs: [] };
+
+      // R-22 FIX: Event delegation for edit/delete buttons (replaces inline onclick)
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        
+        const action = btn.dataset.action;
+        const type = btn.dataset.type;
+        const index = parseInt(btn.dataset.index, 10);
+        
+        if (action === 'edit') {
+          openModal(type, index);
+        } else if (action === 'delete') {
+          deleteItem(type, index);
+        }
+      });
 
       // Initialize
       document.addEventListener('DOMContentLoaded', () => {
@@ -827,17 +856,19 @@
           ? mainData.exercises.filter((ex) => ex.name.toLowerCase().includes(searchTerm))
           : mainData.exercises;
 
-        filtered.forEach((exercise, index) => {
+        // R-22 FIX: Store original index in data attribute to prevent search index mismatch
+        filtered.forEach((exercise) => {
+          const originalIndex = mainData.exercises.findIndex((ex) => ex === exercise);
           const tr = document.createElement('tr');
           tr.innerHTML = `
-          <td>${exercise.id}</td>
-          <td>${exercise.name}</td>
+          <td>${escapeHtml(exercise.id)}</td>
+          <td>${escapeHtml(exercise.name)}</td>
           <td>${exercise.categories?.length || 0} cats</td>
           <td>${exercise.difficulty?.length || 0} diff</td>
           <td>${exercise.muscles?.length || 0} muscles</td>
           <td class="actions">
-            <button class="btn btn-primary btn-sm" onclick="openModal('exercises', ${index})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteItem('exercises', ${index})">Delete</button>
+            <button class="btn btn-primary btn-sm" data-action="edit" data-type="exercises" data-index="${originalIndex}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-type="exercises" data-index="${originalIndex}">Delete</button>
           </td>
         `;
           tbody.appendChild(tr);
@@ -861,15 +892,15 @@
         mainData.routines.forEach((routine, index) => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-          <td>${routine.id}</td>
-          <td>${routine.name}</td>
-          <td>${routine.difficulty || '-'}</td>
-          <td>${routine.category || '-'}</td>
-          <td>${routine.duration || '-'}</td>
+          <td>${escapeHtml(routine.id)}</td>
+          <td>${escapeHtml(routine.name)}</td>
+          <td>${escapeHtml(routine.difficulty || '-')}</td>
+          <td>${escapeHtml(routine.category || '-')}</td>
+          <td>${escapeHtml(routine.duration || '-')}</td>
           <td>${routine.exercises?.length || 0}</td>
           <td class="actions">
-            <button class="btn btn-primary btn-sm" onclick="openModal('routines', ${index})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteItem('routines', ${index})">Delete</button>
+            <button class="btn btn-primary btn-sm" data-action="edit" data-type="routines" data-index="${index}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-type="routines" data-index="${index}">Delete</button>
           </td>
         `;
           tbody.appendChild(tr);
@@ -891,14 +922,14 @@
         skillModulesData.modules.forEach((module, index) => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-          <td>${module.id}</td>
-          <td>${module.name}</td>
-          <td>${module.category || '-'}</td>
-          <td><span class="badge badge-primary">${module.difficulty || 'beginner'}</span></td>
+          <td>${escapeHtml(module.id)}</td>
+          <td>${escapeHtml(module.name)}</td>
+          <td>${escapeHtml(module.category || '-')}</td>
+          <td><span class="badge badge-primary">${escapeHtml(module.difficulty || 'beginner')}</span></td>
           <td>${module.exercises?.length || 0} exercises</td>
           <td class="actions">
-            <button class="btn btn-primary btn-sm" onclick="openModal('skillModules', ${index})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteItem('skillModules', ${index})">Delete</button>
+            <button class="btn btn-primary btn-sm" data-action="edit" data-type="skillModules" data-index="${index}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-type="skillModules" data-index="${index}">Delete</button>
           </td>
         `;
           tbody.appendChild(tr);
@@ -921,14 +952,14 @@
         aiConfigData.configs.forEach((config, index) => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-          <td>${config.exerciseId}</td>
-          <td>${config.name}</td>
+          <td>${escapeHtml(config.exerciseId)}</td>
+          <td>${escapeHtml(config.name)}</td>
           <td><span class="badge ${config.repCounting?.enabled ? 'badge-success' : 'badge'}">${config.repCounting?.enabled ? 'Enabled' : 'Disabled'}</span></td>
           <td>${config.formAnalysis?.rules?.length || 0} rules</td>
           <td><span class="badge ${config.voiceCues?.announceReps ? 'badge-success' : 'badge'}">${config.voiceCues?.announceReps ? 'Yes' : 'No'}</span></td>
           <td class="actions">
-            <button class="btn btn-primary btn-sm" onclick="openModal('aiConfig', ${index})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteItem('aiConfig', ${index})">Delete</button>
+            <button class="btn btn-primary btn-sm" data-action="edit" data-type="aiConfig" data-index="${index}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-type="aiConfig" data-index="${index}">Delete</button>
           </td>
         `;
           tbody.appendChild(tr);
@@ -950,13 +981,13 @@
         mainData.muscles.forEach((muscle, index) => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-          <td>${muscle.id}</td>
-          <td>${muscle.name}</td>
-          <td>${muscle.name_en || '-'}</td>
+          <td>${escapeHtml(muscle.id)}</td>
+          <td>${escapeHtml(muscle.name)}</td>
+          <td>${escapeHtml(muscle.name_en || '-')}</td>
           <td>${muscle.is_front ? 'Yes' : 'No'}</td>
           <td class="actions">
-            <button class="btn btn-primary btn-sm" onclick="openModal('muscles', ${index})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteItem('muscles', ${index})">Delete</button>
+            <button class="btn btn-primary btn-sm" data-action="edit" data-type="muscles" data-index="${index}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-type="muscles" data-index="${index}">Delete</button>
           </td>
         `;
           tbody.appendChild(tr);
@@ -978,11 +1009,11 @@
         mainData.categories.forEach((category, index) => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-          <td>${category.id}</td>
-          <td>${category.name}</td>
+          <td>${escapeHtml(category.id)}</td>
+          <td>${escapeHtml(category.name)}</td>
           <td class="actions">
-            <button class="btn btn-primary btn-sm" onclick="openModal('categories', ${index})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteItem('categories', ${index})">Delete</button>
+            <button class="btn btn-primary btn-sm" data-action="edit" data-type="categories" data-index="${index}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-type="categories" data-index="${index}">Delete</button>
           </td>
         `;
           tbody.appendChild(tr);
@@ -1004,11 +1035,11 @@
         mainData.equipment.forEach((item, index) => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-          <td>${item.id}</td>
-          <td>${item.name}</td>
+          <td>${escapeHtml(item.id)}</td>
+          <td>${escapeHtml(item.name)}</td>
           <td class="actions">
-            <button class="btn btn-primary btn-sm" onclick="openModal('equipment', ${index})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteItem('equipment', ${index})">Delete</button>
+            <button class="btn btn-primary btn-sm" data-action="edit" data-type="equipment" data-index="${index}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-type="equipment" data-index="${index}">Delete</button>
           </td>
         `;
           tbody.appendChild(tr);
@@ -1030,12 +1061,12 @@
         mainData.difficulties.forEach((difficulty, index) => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-          <td>${difficulty.id}</td>
-          <td>${difficulty.name}</td>
-          <td>${difficulty.label || '-'}</td>
+          <td>${escapeHtml(difficulty.id)}</td>
+          <td>${escapeHtml(difficulty.name)}</td>
+          <td>${escapeHtml(difficulty.label || '-')}</td>
           <td class="actions">
-            <button class="btn btn-primary btn-sm" onclick="openModal('difficulties', ${index})">Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteItem('difficulties', ${index})">Delete</button>
+            <button class="btn btn-primary btn-sm" data-action="edit" data-type="difficulties" data-index="${index}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-action="delete" data-type="difficulties" data-index="${index}">Delete</button>
           </td>
         `;
           tbody.appendChild(tr);
@@ -1068,6 +1099,8 @@
         if (type === 'exercises') {
           titleText = index !== null ? 'Edit Exercise' : 'Add Exercise';
           const exercise = index !== null ? mainData.exercises[index] : {};
+          // R-22 FIX: Preserve unedited fields by spreading the original exercise
+          // Only override fields that are explicitly edited in the modal
           fields = [
             { name: 'id', label: 'ID *', type: 'number', required: true, value: exercise.id || '' },
             {
@@ -1128,6 +1161,45 @@
         } else if (type === 'routines') {
           titleText = index !== null ? 'Edit Routine' : 'Add Routine';
           const routine = index !== null ? mainData.routines[index] : {};
+          
+          // R-22 FIX: Parse exercises as structured objects, not comma-separated IDs
+          // Routines store exercises as arrays of {exerciseId, sets, reps, restTime} objects
+          let exercisesText = '';
+          if (routine.exercises && Array.isArray(routine.exercises)) {
+            exercisesText = routine.exercises
+              .map((ex) => {
+                if (typeof ex === 'object') {
+                  return `${ex.exerciseId}:${ex.sets || 3}:${ex.reps || 10}:${ex.restTime || 60}`;
+                }
+                return String(ex);
+              })
+              .join(';');
+          }
+          
+          let warmupText = '';
+          if (routine.warmup && Array.isArray(routine.warmup)) {
+            warmupText = routine.warmup
+              .map((ex) => {
+                if (typeof ex === 'object') {
+                  return `${ex.exerciseId}:${ex.sets || 3}:${ex.reps || 10}:${ex.restTime || 60}`;
+                }
+                return String(ex);
+              })
+              .join(';');
+          }
+          
+          let cooldownText = '';
+          if (routine.cooldown && Array.isArray(routine.cooldown)) {
+            cooldownText = routine.cooldown
+              .map((ex) => {
+                if (typeof ex === 'object') {
+                  return `${ex.exerciseId}:${ex.sets || 3}:${ex.reps || 10}:${ex.restTime || 60}`;
+                }
+                return String(ex);
+              })
+              .join(';');
+          }
+          
           fields = [
             { name: 'id', label: 'ID *', type: 'number', required: true, value: routine.id || '' },
             {
@@ -1153,22 +1225,24 @@
             { name: 'duration', label: 'Duration', type: 'text', value: routine.duration || '' },
             {
               name: 'exercises',
-              label: 'Exercise IDs (comma-separated)',
-              type: 'text',
-              value: routine.exercises?.join(', ') || '',
-              placeholder: 'e.g., 1, 2, 3',
+              label: 'Exercises (format: id:sets:reps:restTime, separated by ;)',
+              type: 'textarea',
+              value: exercisesText,
+              placeholder: 'e.g., 1:3:10:60;2:4:8:90',
             },
             {
               name: 'warmup',
-              label: 'Warmup (comma-separated IDs)',
-              type: 'text',
-              value: routine.warmup?.join(', ') || '',
+              label: 'Warmup (format: id:sets:reps:restTime, separated by ;)',
+              type: 'textarea',
+              value: warmupText,
+              placeholder: 'e.g., 5:2:5:30;6:2:5:30',
             },
             {
               name: 'cooldown',
-              label: 'Cooldown (comma-separated IDs)',
-              type: 'text',
-              value: routine.cooldown?.join(', ') || '',
+              label: 'Cooldown (format: id:sets:reps:restTime, separated by ;)',
+              type: 'textarea',
+              value: cooldownText,
+              placeholder: 'e.g., 10:2:5:30',
             },
           ];
         } else if (type === 'skillModules') {
@@ -1378,8 +1452,31 @@
             const name = input.id.replace('field-', '');
             let value = input.value;
 
-            // Parse comma-separated IDs
-            if (
+            // R-22 FIX: Parse routine exercises as structured objects, not comma-separated IDs
+            if (type === 'routines' && ['exercises', 'warmup', 'cooldown'].includes(name)) {
+              // Parse format: id:sets:reps:restTime separated by ;
+              if (value.trim()) {
+                value = value
+                  .split(';')
+                  .map((entry) => {
+                    const parts = entry.trim().split(':');
+                    if (parts.length >= 2) {
+                      const exerciseId = parseInt(parts[0].trim());
+                      if (isNaN(exerciseId)) return null;
+                      return {
+                        exerciseId,
+                        sets: parseInt(parts[1]) || 3,
+                        reps: parseInt(parts[2]) || 10,
+                        restTime: parseInt(parts[3]) || 60,
+                      };
+                    }
+                    return null;
+                  })
+                  .filter((ex) => ex !== null);
+              } else {
+                value = [];
+              }
+            } else if (
               [
                 'equipment',
                 'difficulty',
@@ -1436,7 +1533,13 @@
         } else {
           // Main data types
           if (index !== '') {
-            mainData[type][index] = item;
+            // R-22 FIX: For exercises, preserve unedited fields by merging with original
+            if (type === 'exercises') {
+              const original = mainData.exercises[index];
+              mainData[type][index] = { ...original, ...item };
+            } else {
+              mainData[type][index] = item;
+            }
           } else {
             mainData[type].push(item);
           }

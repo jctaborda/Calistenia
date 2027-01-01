@@ -87,7 +87,10 @@ export async function renderRoutineDetailsView(type, id) {
           return '';
         }
 
-        const muscleIds = isSecondary ? fullExercise.muscles_secondary : fullExercise.muscles;
+        // R-4 FIX: Guard against missing muscles/muscles_secondary arrays
+        const muscleIds = isSecondary 
+          ? (fullExercise.muscles_secondary || []) 
+          : (fullExercise.muscles || []);
 
         return muscleIds
           .map((muscleId) => {
@@ -235,7 +238,8 @@ export async function renderRoutineDetailsView(type, id) {
       }
 
       routineText += `*${t('routine_details.exercises_section')}*\n`;
-      routine.exercises.forEach((ex) => {
+      // R-4 FIX: Guard against undefined exercises array
+      (routine.exercises || []).forEach((ex) => {
         const exercise = findExerciseById(ex.exerciseId);
         routineText += `${t('routine_details.copy_exercise_line', { name: exercise ? exercise.name : t('completion.unknown'), sets: ex.sets, reps: ex.reps, rest: ex.restTime })}${ex.weight ? t('routine_details.copy_weight_append', { weight: ex.weight }) : ''}\n`;
       });
