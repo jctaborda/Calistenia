@@ -195,7 +195,7 @@ export class ErrorBoundaryService {
     // Redact key/value pairs entirely so the secret value is not leaked.
     sanitized = sanitized.replace(
       /(password|token|api[_-]?key|secret)\s*[=:]\s*[^\s,;]+/gi,
-      '$1=[REDACTED]'
+      '$1=[REDACTED]',
     );
     sensitivePatterns.forEach((pattern) => {
       sanitized = sanitized.replace(pattern, '[REDACTED]');

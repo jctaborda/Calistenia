@@ -237,7 +237,7 @@ export class WorkoutTimerService {
     const normalizedWork = Math.max(0, Number(workTime) || 0);
     const normalizedRest = Math.max(
       0,
-      restTime === undefined || restTime === null ? normalizedWork : Number(restTime) || 0
+      restTime === undefined || restTime === null ? normalizedWork : Number(restTime) || 0,
     );
 
     const timerContainer = document.getElementById('hiit-timer-display');
@@ -297,11 +297,11 @@ export class WorkoutTimerService {
         <div class="hiit-timer-active">
           <span class="hiit-phase">${escapeHtml(t('workout.phase_ready'))}</span>
           <span class="hiit-time">${escapeHtml(
-            t('workout.interval_summary', {
-              work: `${normalizedWork}${t('workout.seconds')}`,
-              rest: `${normalizedRest}${t('workout.seconds')}`,
-            })
-          )}</span>
+    t('workout.interval_summary', {
+      work: `${normalizedWork}${t('workout.seconds')}`,
+      rest: `${normalizedRest}${t('workout.seconds')}`,
+    }),
+  )}</span>
         </div>
       `;
     };

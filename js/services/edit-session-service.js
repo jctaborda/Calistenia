@@ -27,7 +27,7 @@ export class EditSessionService {
     if (this.isDirty && this.currentSession) {
       const confirmed = await showConfirmation(
         t('edit_session.unsaved_changes_warning') ||
-          'You have unsaved changes. Are you sure you want to leave?'
+          'You have unsaved changes. Are you sure you want to leave?',
       );
       if (!confirmed) {
         return false;
@@ -141,7 +141,7 @@ export class EditSessionService {
     if (this.isDirty) {
       const confirmed = await showConfirmation(
         t('edit_session.discard_changes_warning') ||
-          'You have unsaved changes. Are you sure you want to discard them?'
+          'You have unsaved changes. Are you sure you want to discard them?',
       );
       if (!confirmed) {
         return false;

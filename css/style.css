@@ -4113,8 +4113,6 @@ html.dark .install-banner a {
     margin-bottom: 1.5rem;
   }
 
-  
-
   .exercise-form-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -4160,8 +4158,6 @@ html.dark .install-banner a {
   .welcome-section h1 {
     font-size: 1.5rem;
   }
-
-  
 
   .action-grid {
     grid-template-columns: 1fr;
@@ -4456,10 +4452,7 @@ html.dark .install-banner a {
   margin: 1rem 0;
 }
 
-
-
 /* Form grids */
-
 
 /* Volume/stats */
 .volume-stats {
@@ -4700,8 +4693,6 @@ html.dark .install-banner a {
   align-items: center;
 }
 
-
-
 .flex-center-gap {
   display: flex;
   justify-content: center;
@@ -4880,7 +4871,6 @@ html.dark .install-banner a {
 
 /* Stats grid layout */
 
-
 /* Stat value colors */
 .stat-value-success {
   color: var(--btn-start, #4caf50);
@@ -4899,7 +4889,6 @@ html.dark .install-banner a {
 }
 
 /* Progress bar fill */
-
 
 /* Weight tracking card */
 
@@ -4998,8 +4987,6 @@ html.dark .install-banner a {
 .close-modal:hover {
   color: var(--text-primary);
 }
-
-
 
 /* ===== ADMIN PANEL STYLES ===== */
 /* Styles moved from admin.html inline <style> block */

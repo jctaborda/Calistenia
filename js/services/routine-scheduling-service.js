@@ -116,7 +116,7 @@ export class RoutineSchedulingService {
 
     const sent = notificationService.sendScheduledWorkoutReminder(
       { id: schedule.routineId, name: schedule.routineName },
-      schedule.scheduledDate
+      schedule.scheduledDate,
     );
 
     // M-39: only consume the reminder when it was actually displayed
@@ -283,7 +283,7 @@ export class RoutineSchedulingService {
         // M12 FIX: Validate structure before assigning
         if (Array.isArray(parsed)) {
           this.scheduledWorkouts = parsed.filter(
-            (s) => s && typeof s === 'object' && s.id !== undefined
+            (s) => s && typeof s === 'object' && s.id !== undefined,
           );
         } else {
           logger.warn('[RoutineScheduling] Invalid scheduledWorkouts structure, resetting');
@@ -478,10 +478,10 @@ export class RoutineSchedulingService {
     const completionRate =
       totalScheduled.length > 0
         ? Math.round(
-            (completed.filter((c) => new Date(c.scheduledDate) < now).length /
+          (completed.filter((c) => new Date(c.scheduledDate) < now).length /
               totalScheduled.length) *
-              100
-          )
+              100,
+        )
         : 0;
 
     return {

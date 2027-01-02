@@ -158,8 +158,8 @@ export async function renderBuilderView() {
         </div>
         
         ${
-          createNewRoutine || isEditingRoutine
-            ? `
+  createNewRoutine || isEditingRoutine
+    ? `
         <div class="card margin-bottom-1 mt-2rem">
           <h3>${t('builder.routine_details')}</h3>
           
@@ -180,14 +180,14 @@ export async function renderBuilderView() {
             <select id="routine-category" name="category" class="input-accent">
               <option value="">${t('builder.select_category')}</option>
               ${categories
-                .map(
-                  (cat) => `
+    .map(
+      (cat) => `
                 <option value="${escapeHtml(cat.id)}" ${isEditingRoutine && String(editingRoutine.routine?.category) === String(cat.id) ? 'selected' : ''}>
                   ${escapeHtml(cat.name)}
                 </option>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </select>
           </div>
           
@@ -196,14 +196,14 @@ export async function renderBuilderView() {
             <select id="routine-difficulty" name="difficulty" class="input-accent">
               <option value="">${t('builder.select_difficulty')}</option>
               ${difficulties
-                .map(
-                  (diff) => `
+    .map(
+      (diff) => `
                 <option value="${escapeHtml(diff.label)}" ${isEditingRoutine && String(editingRoutine.routine?.difficulty).toLowerCase() === String(diff.label).toLowerCase() ? 'selected' : ''}>
                   ${escapeHtml(diff.label)}
                 </option>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </select>
           </div>
           
@@ -222,7 +222,7 @@ export async function renderBuilderView() {
           </div>
         </div>
         `
-            : `
+    : `
         <div class="card margin-bottom-1 mt-2rem">
           <h3>${t('builder.module_details')}</h3>
           
@@ -243,14 +243,14 @@ export async function renderBuilderView() {
             <select id="routine-category" name="category" class="input-accent">
               <option value="">${t('builder.select_category')}</option>
               ${categories
-                .map(
-                  (cat) => `
+    .map(
+      (cat) => `
                 <option value="${escapeHtml(cat.id)}" ${!isEditingRoutine && !createNewRoutine && String(editingModule?.module?.category) === String(cat.id) ? 'selected' : ''}>
                   ${escapeHtml(cat.name)}
                 </option>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </select>
           </div>
           
@@ -259,23 +259,23 @@ export async function renderBuilderView() {
             <select id="routine-difficulty" name="difficulty" class="input-accent">
               <option value="">${t('builder.select_difficulty')}</option>
               ${difficulties
-                .map(
-                  (diff) => `
+    .map(
+      (diff) => `
                 <option value="${escapeHtml(diff.label)}" ${!isEditingRoutine && !createNewRoutine && editingModule?.module?.difficulty === diff.label.toLowerCase() ? 'selected' : ''}>
                   ${escapeHtml(diff.label)}
                 </option>
-              `
-                )
-                .join('')}
+              `,
+    )
+    .join('')}
             </select>
           </div>
         </div>
         `
-        }
+}
 
         ${
-          createNewRoutine || isEditingRoutine
-            ? `
+  createNewRoutine || isEditingRoutine
+    ? `
         <div class="builder-sections">
           <div class="builder-section-nav">
             <button type="button" class="btn section-tab ${activeSection === 'warmup' ? 'active' : ''}" data-section="warmup">
@@ -289,8 +289,8 @@ export async function renderBuilderView() {
             </button>
           </div>
         `
-            : ''
-        }
+    : ''
+}
 
         <div id="section-warmup" class="builder-section ${activeSection !== 'warmup' ? 'hidden' : ''}">
           <div class="section-header">
@@ -332,11 +332,11 @@ export async function renderBuilderView() {
           >
           <ul id="available-exercises-list" class="checkbox-list">
             ${
-              exercises.length > 0
-                ? exercises
-                    .map((e) => {
-                      const isSelected = isExerciseInActiveList(e.id);
-                      return `
+  exercises.length > 0
+    ? exercises
+      .map((e) => {
+        const isSelected = isExerciseInActiveList(e.id);
+        return `
                 <li data-exercise-name="${escapeHtml(e.name.toLowerCase())}">
                   <label>
                     <input type="checkbox" data-exercise-id="${escapeHtml(e.id)}" data-exercise-name="${escapeHtml(e.name)}" ${isSelected ? 'checked' : ''}>
@@ -344,10 +344,10 @@ export async function renderBuilderView() {
                   </label>
                 </li>
               `;
-                    })
-                    .join('')
-                : '<p>' + t('builder.no_exercises_available') + '</p>'
-            }
+      })
+      .join('')
+    : '<p>' + t('builder.no_exercises_available') + '</p>'
+}
           </ul>
         </div>
         <button class="btn margin-top-1 form-submit-btn" type="submit">${createNewRoutine ? t('builder.create_routine_btn') : isEditingRoutine ? t('builder.update_routine_btn') : t('builder.save_module_btn')}</button>

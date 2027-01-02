@@ -86,7 +86,7 @@ export async function importUserData(jsonData) {
       const state = getState() || {};
       const stateHistory = Array.isArray(state.history) ? state.history : [];
       const historyIds = new Set(
-        stateHistory.filter((w) => w && w.id !== undefined).map((w) => normalizeId(w.id))
+        stateHistory.filter((w) => w && w.id !== undefined).map((w) => normalizeId(w.id)),
       );
       const historyToAdd = [];
       for (const workout of importData.workouts) {

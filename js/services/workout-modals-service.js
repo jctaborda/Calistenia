@@ -71,8 +71,8 @@ export class WorkoutModalsService {
     const hasConfirm = typeof options.onConfirm === 'function';
     const confirmMarkup = hasConfirm
       ? `<button class="btn btn-primary confirm-modal">${escapeHtml(
-          options.confirmLabel || t('common.confirm')
-        )}</button>`
+        options.confirmLabel || t('common.confirm'),
+      )}</button>`
       : '';
 
     modal.innerHTML = `
@@ -103,8 +103,8 @@ export class WorkoutModalsService {
       if (event.key === 'Tab') {
         const focusables = Array.from(
           modal.querySelectorAll(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-          )
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
         ).filter((el) => !el.hidden && el.getAttribute('aria-hidden') !== 'true');
 
         if (focusables.length === 0) {
@@ -177,7 +177,7 @@ export class WorkoutModalsService {
           closeModal('backdrop');
         }
       },
-      { signal }
+      { signal },
     );
 
     // M-08: Use signal for automatic cleanup
@@ -218,12 +218,12 @@ export class WorkoutModalsService {
       <label><strong>${t('workout_modal.current_sets', { count: currentSets })}</strong></label>
       <div class="flex-container margin-y-1">
         <button id="decrease-sets-btn" class="btn btn-secondary" aria-label="${escapeHtml(
-          t('common.remove')
-        )}">-</button>
+    t('common.remove'),
+  )}">-</button>
         <span id="current-sets-display" aria-live="polite">${currentSets}</span>
         <button id="increase-sets-btn" class="btn flex-1" aria-label="${escapeHtml(
-          t('common.add')
-        )}">+</button>
+    t('common.add'),
+  )}">+</button>
       </div>
       <p id="new-reps-target">${t('workout_modal.no_change_reps')}</p>
     `;
@@ -238,7 +238,7 @@ export class WorkoutModalsService {
         const updatedRoutine = {
           ...routine,
           exercises: routine.exercises.map((ex, idx) =>
-            idx === exerciseIndex ? { ...ex, sets: setsCount } : ex
+            idx === exerciseIndex ? { ...ex, sets: setsCount } : ex,
           ),
         };
 
@@ -250,7 +250,7 @@ export class WorkoutModalsService {
               newSetCount: setsCount,
               routine: updatedRoutine,
             },
-          })
+          }),
         );
         return true;
       },
@@ -282,7 +282,7 @@ export class WorkoutModalsService {
             if (setsCount <= 1) decreaseBtn.disabled = true;
           }
         },
-        { signal: modalAbortController.signal }
+        { signal: modalAbortController.signal },
       );
     }
 
@@ -297,7 +297,7 @@ export class WorkoutModalsService {
           // Note: reps are not changed, only set count
           // The actual workout execution will use the new set count
         },
-        { signal: modalAbortController.signal }
+        { signal: modalAbortController.signal },
       );
     }
 
@@ -330,13 +330,13 @@ export class WorkoutModalsService {
     routine,
     exercises,
     currentDifficulty,
-    options = {}
+    options = {},
   ) {
     // Get suggested substitutions first
     const suggestions = exerciseSuggestionService.getSuggestedSubstitutions(
       originalExerciseId,
       exercises,
-      currentDifficulty || 'intermediate'
+      currentDifficulty || 'intermediate',
     );
 
     // Build exercise list with suggestions highlighted
@@ -359,13 +359,13 @@ export class WorkoutModalsService {
            <strong class="suggestion-box-title">${t('workout_modal.suggestions_title')}</strong>
            <ul class="suggestion-box-list">
              ${suggestions
-               .slice(0, 3)
-               .map(
-                 (s) => `
+    .slice(0, 3)
+    .map(
+      (s) => `
                 <li>${escapeHtml(s.name)} - ${escapeHtml(s.suggestionReason)}</li>
-              `
-               )
-               .join('')}
+              `,
+    )
+    .join('')}
            </ul>
          </div>
        `
@@ -398,7 +398,7 @@ export class WorkoutModalsService {
         const updatedRoutine = {
           ...routine,
           exercises: routine.exercises.map((ex, idx) =>
-            idx === exerciseIndex ? { ...ex, exerciseId: newExercise.id } : ex
+            idx === exerciseIndex ? { ...ex, exerciseId: newExercise.id } : ex,
           ),
         };
 
@@ -410,7 +410,7 @@ export class WorkoutModalsService {
               newExerciseId: newExercise.id,
               routine: updatedRoutine,
             },
-          })
+          }),
         );
         return true;
       },

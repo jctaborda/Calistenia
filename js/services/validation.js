@@ -421,7 +421,7 @@ function showMessage(text, type, container = document) {
     // Prefer an open modal, otherwise the most recently rendered view/form
     // (the first #message in the DOM often belongs to a hidden previous view).
     const activeModal = messageEls.find((el) =>
-      el.closest('.modal:not(.hidden), [role="dialog"]:not(.hidden)')
+      el.closest('.modal:not(.hidden), [role="dialog"]:not(.hidden)'),
     );
     const msgEl = activeModal || messageEls[messageEls.length - 1];
 

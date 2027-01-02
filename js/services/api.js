@@ -97,6 +97,10 @@ export async function saveSkillModules(modules) {
 // NOTE: addSkillModule, updateSkillModule removed as unused exports (M-04 cleanup)
 // Use modules-service.js directly if needed
 
+/**
+ * Delete a skill module
+ * @deprecated This function is not used externally. Kept for potential external use.
+ */
 export async function deleteSkillModule(id) {
   try {
     const modulesService = await import('./modules-service.js');

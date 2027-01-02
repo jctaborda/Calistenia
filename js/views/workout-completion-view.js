@@ -8,41 +8,8 @@ import { escapeHtml } from '../utils/html-helpers.js';
 import { storeWorkout } from '../services/database.js';
 import { generateId } from '../utils/id-utils.js';
 import { logger } from '../utils/logger.js';
-
-/**
- * Get unit label based on user settings
- * @returns {string} 'kg' or 'lb'
- */
-function getWeightUnit() {
-  const state = getState();
-  return state.settings?.units === 'imperial' ? 'lb' : 'kg';
-}
-
-/**
- * Convert weight from metric to imperial if needed
- * @param {number} weightKg - Weight in kilograms
- * @returns {number} Weight in display units
- */
-function convertWeight(weightKg) {
-  const state = getState();
-  if (state.settings?.units === 'imperial') {
-    return Math.round(weightKg * 2.20462 * 10) / 10; // kg to lb
-  }
-  return weightKg;
-}
-
-/**
- * Convert weight from imperial to metric (canonical kg) on save
- * @param {number} weight - Weight in display units
- * @returns {number} Weight in kilograms
- */
-function convertWeightToKg(weight) {
-  const state = getState();
-  if (state.settings?.units === 'imperial') {
-    return Math.round((weight / 2.20462) * 10) / 10; // lb to kg
-  }
-  return weight;
-}
+import { calculateWorkoutStats } from '../utils/workout-stats.js';
+import { getWeightUnit, convertWeightToDisplay, convertWeightToKg } from '../utils/units.js';
 
 export async function renderWorkoutCompletionView() {
   const main = document.getElementById('app');
@@ -74,8 +41,8 @@ export async function renderWorkoutCompletionView() {
   <h2>${escapeHtml(routine.name)}</h2>
   
   ${
-    workoutStats.totalDuration
-      ? `
+  workoutStats.totalDuration
+    ? `
   <div class="workout-stats">
     <h3>${t('completion.stats_title')}</h3>
     <p><strong>${t('completion.total_duration')}</strong> ${formatDuration(workoutStats.totalDuration)}</p>
@@ -83,14 +50,14 @@ export async function renderWorkoutCompletionView() {
     <p><strong>${t('completion.avg_rest')}</strong> ${formatDuration(workoutStats.avgRestTime)}</p>
   </div>
   `
-      : ''
-  }
+    : ''
+}
   
   <p>${t('completion.log_reps_prompt')}</p>
   
   ${
-    newlyUnlockedAchievements.length > 0
-      ? `
+  newlyUnlockedAchievements.length > 0
+    ? `
   <div class="achievements-unlocked">
   <h3>${t('completion.achievements_unlocked')}</h3>
   ${newlyUnlockedAchievements
@@ -103,13 +70,13 @@ export async function renderWorkoutCompletionView() {
   <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
-  `
+  `,
     )
     .join('')}
   </div>
   `
-      : ''
-  }
+    : ''
+}
   
   <form id="workout-completion-form">
   ${routineExercises
@@ -119,7 +86,7 @@ export async function renderWorkoutCompletionView() {
       const rawSets = Number(exerciseData.sets);
       const sets = Number.isFinite(rawSets) ? Math.max(1, Math.min(50, Math.floor(rawSets))) : 1;
       const weightUnit = getWeightUnit();
-      const displayWeight = convertWeight(exerciseData.weight || 0);
+      const displayWeight = convertWeightToDisplay(exerciseData.weight || 0);
       return `
   <div class="card completion-exercise-card">
   <h3>${exercise ? escapeHtml(exercise.name) : t('completion.unknown_exercise')}</h3>
@@ -151,7 +118,7 @@ export async function renderWorkoutCompletionView() {
   ${weightUnit}
   </label>
   </div>
-  `
+  `,
   ).join('')}
   </div>
   `;
@@ -198,13 +165,13 @@ export async function renderWorkoutCompletionView() {
             : 1;
           const setArray = Array.from({ length: sets }, (_, setIndex) => {
             const input = form.querySelector(
-              `input[name="exercise-${exerciseIndex}-set-${setIndex}"]`
+              `input[name="exercise-${exerciseIndex}-set-${setIndex}"]`,
             );
             const reps = parseInt(input.value) || 0;
 
             // Collect weight data
             const weightInput = form.querySelector(
-              `input[name="exercise-${exerciseIndex}-set-${setIndex}-weight"]`
+              `input[name="exercise-${exerciseIndex}-set-${setIndex}-weight"]`,
             );
             const weightDisplay = weightInput
               ? parseFloat(weightInput.value) || 0
@@ -269,7 +236,7 @@ export async function renderWorkoutCompletionView() {
                 name: ach.name,
                 description: ach.description,
               }),
-              'success'
+              'success',
             );
           });
         }
@@ -320,39 +287,7 @@ export async function renderWorkoutCompletionView() {
  * Calculate workout statistics from setHistory
  * W-16 FIX: Reuse shared stats util from js/utils/workout-stats.js
  */
-function calculateWorkoutStats(activeWorkout) {
-  const setHistory = activeWorkout.setHistory || [];
-
-  if (setHistory.length === 0) {
-    return { totalDuration: 0, totalSets: 0, avgRestTime: 0 };
-  }
-
-  // Count only actual workout sets (exclude rest periods)
-  // Each set entry represents one workout set, rest times are stored as actualRestTime
-  const totalSets = setHistory.length;
-
-  // Calculate total work time
-  const totalWorkTime = setHistory.reduce((sum, set) => sum + (set.duration || 0), 0);
-
-  // Calculate total rest time (only count actual rest times, not the rest after the last set)
-  const totalRestTime = setHistory.reduce((sum, set) => {
-    // Only count rest time if it's not zero (last set won't have rest)
-    return sum + (set.actualRestTime || 0);
-  }, 0);
-
-  const avgRestTime = totalSets > 0 ? totalRestTime / totalSets : 0;
-
-  // Calculate total workout duration (work time + rest time)
-  const totalDuration = totalWorkTime + totalRestTime;
-
-  return {
-    totalDuration,
-    totalSets,
-    avgRestTime,
-    totalWorkTime,
-    totalRestTime,
-  };
-}
+// Note: calculateWorkoutStats is now imported from js/utils/workout-stats.js
 
 // Export for router usage
 

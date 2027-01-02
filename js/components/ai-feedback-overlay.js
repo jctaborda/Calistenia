@@ -3,6 +3,10 @@
 import { t, getLocale } from '../i18n.js';
 import { logger } from '../utils/logger.js';
 
+/**
+ * AIFeedbackOverlay class for canvas-based pose visualization
+ * @deprecated This class export is not used externally. The singleton instance aiFeedbackOverlay is used instead.
+ */
 export class AIFeedbackOverlay {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
@@ -29,10 +33,6 @@ export class AIFeedbackOverlay {
     this.textColor = '#FFFFFF';
     this.fontSize = 24;
   }
-
-  /**
-   * Initialize overlay canvases
-   */
   init(containerId) {
     if (containerId) {
       this.container = document.getElementById(containerId);
@@ -287,7 +287,7 @@ export class AIFeedbackOverlay {
             point.y * this.overlayCanvas.height,
             8, // Increased from 5 to 8 for better visibility
             0,
-            Math.PI * 2
+            Math.PI * 2,
           );
           ctx.fill();
         }

@@ -10,14 +10,13 @@
 
 import { getState, updateState } from '../services/state.js';
 import { renderHeader } from '../components/header.js';
-import { t, getLocale } from '../i18n.js';
+import { t } from '../i18n.js';
 import { workoutTimerService } from '../services/workout-timer-service.js';
 import { workoutModalsService } from '../services/workout-modals-service.js';
 import { workoutWorkflowService } from '../services/workout-workflow-service.js';
 import { escapeHtml } from '../utils/html-helpers.js';
 import { voiceCuesService } from '../services/voice-cues-service.js';
 import { getAIConfig } from '../services/ai-config-service.js';
-import { logger } from '../utils/logger.js';
 
 // Import extracted components
 import {
@@ -26,32 +25,31 @@ import {
   cleanupAI as cleanupAIComponent,
   updateAIButton as updateAIButtonComponent,
   isAIEnabled,
-  setAIEnabled,
   updateRenderToken,
   getRenderToken,
 } from './active-workout/ai-tracking.js';
 import {
   handleNextSetClick as handleNextSetClickComponent,
-  resetWorkflowState,
   restoreWorkflowState,
 } from './active-workout/workflow.js';
 
 // Track when set started for duration calculation
-let currentSetStartTime = null;
+// Note: These variables are managed by the workflow module
+// let currentSetStartTime = null;
 
 // Track when rest started for actual rest time calculation
-let currentRestStartTime = null;
+// let currentRestStartTime = null;
 
 // Track if we're currently showing rest timer (to prevent re-render)
-const isShowingRestTimer = false;
+// const isShowingRestTimer = false;
 
 // C-03 FIX: Track workout phase explicitly to handle rest completion correctly
 // Phases: 'set' (doing work), 'rest' (resting), 'restCompleted' (rest finished, waiting for next set)
-let currentWorkoutPhase = 'set';
+// let currentWorkoutPhase = 'set';
 
 // AI tracking state
 let aiEnabled = false;
-const aiFormScoreInterval = null;
+// const aiFormScoreInterval = null;
 let activeWorkoutRenderToken = 0;
 // H11 FIX: AbortController for view-scoped document listeners
 let activeWorkoutAbortController = null;
@@ -67,17 +65,14 @@ export function renderActiveWorkoutView() {
     activeWorkoutAbortController.abort();
   }
   activeWorkoutAbortController = new AbortController();
-  const { signal: viewSignal } = activeWorkoutAbortController;
 
   // H-06 FIX: Restore timer state from activeWorkout if available (resume support)
   const { activeWorkout: existingWorkout } = getState();
-  let restoredSetStartTime = null;
   let restoredRestStartTime = null;
   let restoredPhase = 'set';
   let restoredIsShowingRestTimer = false;
 
   if (existingWorkout) {
-    restoredSetStartTime = existingWorkout.setStartedAt || null;
     restoredRestStartTime = existingWorkout.restStartedAt || null;
     restoredPhase = existingWorkout.phase || 'set';
     restoredIsShowingRestTimer = restoredPhase === 'rest';
@@ -174,7 +169,7 @@ export function renderActiveWorkoutView() {
   });
 
   // Start live set duration timer using service (AFTER DOM is rendered)
-  const setDurationController = workoutTimerService.startTimerCountingUp(0, {
+  workoutTimerService.startTimerCountingUp(0, {
     container: document.getElementById('set-timer-display'),
     onTick: (elapsed) => {
       const durationEl = document.getElementById('set-duration');
@@ -188,17 +183,14 @@ export function renderActiveWorkoutView() {
   wireUpEventHandlers({
     activeWorkout,
     currentExerciseIndex,
-    currentSetIndex,
     currentExerciseData,
     routine,
     isHiitWorkout,
     hiitInterval,
-    totalExercises,
-    exercise,
-    localIndex,
     exercises,
     canUseAI,
     exerciseAIConfig,
+    exercise,
   });
 
   // Resume AI tracking across non-navigational re-renders; initial start still
@@ -215,7 +207,7 @@ export function renderActiveWorkoutView() {
     if (restEl) {
       const currentExerciseData = workoutWorkflowService.getExerciseData(
         currentExerciseIndex,
-        routine
+        routine,
       );
       const restTime = currentExerciseData?.restTime || 60;
       const elapsed = Math.floor((Date.now() - restoredRestStartTime) / 1000);
@@ -239,7 +231,7 @@ export function renderActiveWorkoutView() {
                   restStartedAt: null,
                 },
               },
-              { silent: true }
+              { silent: true },
             );
           }
         });
@@ -290,8 +282,8 @@ function renderActiveWorkoutTemplate({
       ${isHiitWorkout ? workoutTimerService.renderHiitSection(hiitInterval) : ''}
       
       ${
-        canUseAI
-          ? `
+    canUseAI
+      ? `
       <div id="ai-workout-container" class="ai-workout-video-container">
         <div id="ai-permission-prompt" class="ai-permission-prompt">
           <p>📷 ${t('ai_permission_explainer')}</p>
@@ -322,8 +314,8 @@ function renderActiveWorkoutTemplate({
         <span id="ai-status-text">${t('ai_waiting')}</span>
       </div>
       `
-          : ''
-      }
+      : ''
+    }
       
       <div id="set-timer-display" class="card margin-bottom-1">
         <h3>⏱ ${t('active_workout.timer')}</h3>
@@ -333,13 +325,13 @@ function renderActiveWorkoutTemplate({
       <div class="card card-muted current-exercise-card">
         <h2>${escapeHtml(exercise.name)}</h2>
         ${
-          !isHiitWorkout
-            ? `
+    !isHiitWorkout
+      ? `
           <p><strong>${t('routine_details.sets')} ${currentSetIndex + 1} ${t('active_workout.of')} ${currentExerciseData.sets}</strong></p>
           <p><strong>${t('routine_details.reps')}:</strong> ${currentExerciseData.reps}</p>
         `
-            : ''
-        }
+      : ''
+    }
       </div>
       
       <div id="rest-timer"></div>
@@ -349,10 +341,10 @@ function renderActiveWorkoutTemplate({
         <button id="adjust-btn" class="btn flex-1">⚙ ${t('active_workout.adjust')}</button>
         <button id="swap-btn" class="btn flex-1">🔄 ${t('active_workout.swap_exercise')}</button>
         ${
-          canUseAI
-            ? `<button id="ai-toggle-btn" class="btn btn-secondary flex-1">${aiEnabledState ? '⏹ ' + t('ai_stop_tracking') : '📷 ' + t('ai_start_tracking')}</button>`
-            : ''
-        }
+    canUseAI
+      ? `<button id="ai-toggle-btn" class="btn btn-secondary flex-1">${aiEnabledState ? '⏹ ' + t('ai_stop_tracking') : '📷 ' + t('ai_start_tracking')}</button>`
+      : ''
+    }
       </div>
     </div>
   `
@@ -365,14 +357,11 @@ function renderActiveWorkoutTemplate({
 function wireUpEventHandlers({
   activeWorkout,
   currentExerciseIndex,
-  currentSetIndex,
   currentExerciseData,
   routine,
   isHiitWorkout,
   hiitInterval,
-  totalExercises,
   exercises,
-  localIndex,
   canUseAI,
   exerciseAIConfig,
   exercise, // M-27 FIX: Add exercise parameter to fix undefined variable error
@@ -391,7 +380,7 @@ function wireUpEventHandlers({
         exerciseData: currentExerciseData,
         activeWorkout,
         routine,
-      })
+      }),
     );
   }
 
@@ -406,7 +395,7 @@ function wireUpEventHandlers({
         routine,
         exercises,
         currentDifficulty: exercise.difficulty,
-      })
+      }),
     );
   }
 
@@ -416,7 +405,7 @@ function wireUpEventHandlers({
     if (aiToggleBtn) {
       aiToggleBtn.addEventListener('click', async () => {
         const exercise = exercises.find(
-          (e) => String(e.id) === String(currentExerciseData.exerciseId)
+          (e) => String(e.id) === String(currentExerciseData.exerciseId),
         );
         if (isAIEnabled()) {
           stopAITracking();
@@ -437,7 +426,7 @@ function wireUpEventHandlers({
     if (startCameraBtn) {
       startCameraBtn.addEventListener('click', async () => {
         const exercise = exercises.find(
-          (e) => String(e.id) === String(currentExerciseData.exerciseId)
+          (e) => String(e.id) === String(currentExerciseData.exerciseId),
         );
         if (exerciseAIConfig && exercise) {
           startCameraBtn.disabled = true;
@@ -516,7 +505,7 @@ function handleSwapExercise({
     routine,
     exercises,
     currentDifficulty,
-    {}
+    {},
   );
 }
 

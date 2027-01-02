@@ -2,6 +2,7 @@
 // Provides separate metrics for weighted and bodyweight exercises
 import { getState } from '../services/state.js';
 import { t } from '../i18n.js';
+import { getWeightUnit } from './units.js';
 
 /**
  * Calculate volume metrics for a workout, separating weighted and bodyweight exercises
@@ -174,15 +175,6 @@ export function aggregateVolumeMetrics(workouts, options = {}) {
   });
 
   return totals;
-}
-
-/**
- * Get the weight unit label based on the user's unit preference
- * @returns {string} 'lbs' for imperial users, 'kg' otherwise
- */
-function getWeightUnit() {
-  const state = getState();
-  return state?.settings?.units === 'imperial' ? 'lbs' : 'kg';
 }
 
 /**

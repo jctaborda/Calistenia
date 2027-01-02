@@ -53,6 +53,7 @@ function activateWaitingWorker() {
 
 /**
  * Show the update banner
+ * @deprecated This function is only used internally by setupSWUpdateListeners. Kept for potential external use.
  */
 export function showUpdateBanner() {
   // Check if banner already exists
@@ -112,6 +113,7 @@ export function showUpdateBanner() {
 
 /**
  * Hide the update banner
+ * @deprecated This function is only used internally by showUpdateBanner. Kept for potential external use.
  */
 export function hideUpdateBanner() {
   const banner = document.getElementById('update-banner');

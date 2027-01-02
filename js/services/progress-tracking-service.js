@@ -301,7 +301,7 @@ export class ProgressTrackingService {
       const weekStartLocal = new Date(
         weekStart.getFullYear(),
         weekStart.getMonth(),
-        weekStart.getDate()
+        weekStart.getDate(),
       );
       const weekEndLocal = new Date(weekEnd.getFullYear(), weekEnd.getMonth(), weekEnd.getDate());
 
@@ -315,7 +315,7 @@ export class ProgressTrackingService {
         const workoutDateLocal = new Date(
           workoutDate.getFullYear(),
           workoutDate.getMonth(),
-          workoutDate.getDate()
+          workoutDate.getDate(),
         );
 
         if (workoutDateLocal >= weekStartLocal && workoutDateLocal < weekEndLocal) {
@@ -386,11 +386,11 @@ export class ProgressTrackingService {
     const durations = sortedHistory.map((workout) => {
       const totalWorkTime = (workout.setHistory || []).reduce(
         (sum, set) => sum + (set.duration || 0),
-        0
+        0,
       );
       const totalRestTime = (workout.setHistory || []).reduce(
         (sum, set) => sum + (set.actualRestTime || 0),
-        0
+        0,
       );
       return totalWorkTime + totalRestTime;
     });
@@ -405,11 +405,11 @@ export class ProgressTrackingService {
       .map((workout) => {
         const totalWorkTime = (workout.setHistory || []).reduce(
           (sum, set) => sum + (set.duration || 0),
-          0
+          0,
         );
         const totalRestTime = (workout.setHistory || []).reduce(
           (sum, set) => sum + (set.actualRestTime || 0),
-          0
+          0,
         );
         return {
           date: workout.date,
@@ -573,11 +573,11 @@ export class ProgressTrackingService {
     // Calculate percentages
     const totalWeightedVolume = Object.values(muscleStats).reduce(
       (sum, m) => sum + m.weightedVolume,
-      0
+      0,
     );
     const totalBodyweightVolume = Object.values(muscleStats).reduce(
       (sum, m) => sum + m.bodyweightVolume,
-      0
+      0,
     );
     const totalVolume = Object.values(muscleStats).reduce((sum, m) => sum + m.totalVolume, 0);
 
@@ -707,124 +707,124 @@ export class ProgressTrackingService {
    */
   getChartData(chartType, exerciseId = null) {
     switch (chartType) {
-      case 'weekly-volume': {
-        // C12 FIX: Use separateMetrics: false to get 'volume' field instead of 'totalVolume'
-        const weeklyVolume = this.getWeeklyVolume(4, { separateMetrics: false });
-        return {
-          type: 'line',
-          title: t('progress.chart.weekly_volume.title'),
-          labels: weeklyVolume.map((w) =>
-            t('progress.chart.weekly_volume.label', { week: w.weekStart.slice(5) })
-          ),
-          datasets: [
-            {
-              label: t('progress.chart.weekly_volume.dataset'),
-              data: weeklyVolume.map((w) => w.volume),
-              borderColor: 'rgba(76, 175, 80, 1)',
-              backgroundColor: 'rgba(76, 175, 80, 0.1)',
-              tension: 0.4,
-            },
-          ],
-        };
-      }
+    case 'weekly-volume': {
+      // C12 FIX: Use separateMetrics: false to get 'volume' field instead of 'totalVolume'
+      const weeklyVolume = this.getWeeklyVolume(4, { separateMetrics: false });
+      return {
+        type: 'line',
+        title: t('progress.chart.weekly_volume.title'),
+        labels: weeklyVolume.map((w) =>
+          t('progress.chart.weekly_volume.label', { week: w.weekStart.slice(5) }),
+        ),
+        datasets: [
+          {
+            label: t('progress.chart.weekly_volume.dataset'),
+            data: weeklyVolume.map((w) => w.volume),
+            borderColor: 'rgba(76, 175, 80, 1)',
+            backgroundColor: 'rgba(76, 175, 80, 0.1)',
+            tension: 0.4,
+          },
+        ],
+      };
+    }
 
-      case 'exercise-pr': {
-        const prs = this.getExercisePRs();
-        const topPRs = prs.slice(0, 10);
-        return {
-          type: 'bar',
-          title: t('progress.chart.exercise_pr.title'),
-          labels: topPRs.map((pr) => pr.exerciseName),
-          datasets: [
-            {
-              label: t('progress.chart.exercise_pr.dataset'),
-              data: topPRs.map((pr) => pr.estimated1RM || 0),
-              backgroundColor: 'rgba(33, 150, 243, 0.6)',
-            },
-          ],
-        };
-      }
+    case 'exercise-pr': {
+      const prs = this.getExercisePRs();
+      const topPRs = prs.slice(0, 10);
+      return {
+        type: 'bar',
+        title: t('progress.chart.exercise_pr.title'),
+        labels: topPRs.map((pr) => pr.exerciseName),
+        datasets: [
+          {
+            label: t('progress.chart.exercise_pr.dataset'),
+            data: topPRs.map((pr) => pr.estimated1RM || 0),
+            backgroundColor: 'rgba(33, 150, 243, 0.6)',
+          },
+        ],
+      };
+    }
 
-      case 'muscle-balance': {
-        // C12 FIX: Use separateMetrics: false to get 'volume' field instead of 'totalVolume'
-        const muscleBalance = this.getMuscleGroupBalance({ separateMetrics: false });
-        const muscleData = Object.values(muscleBalance)
-          .filter((m) => m.volume > 0)
-          .sort((a, b) => b.volume - a.volume);
-        return {
-          type: 'doughnut',
-          title: t('progress.chart.muscle_balance.title'),
-          labels: muscleData.map((m) => m.name),
-          datasets: [
-            {
-              data: muscleData.map((m) => m.percentage),
-              backgroundColor: [
-                'rgba(255, 99, 132, 0.8)',
-                'rgba(54, 162, 235, 0.8)',
-                'rgba(255, 206, 86, 0.8)',
-                'rgba(75, 192, 192, 0.8)',
-                'rgba(153, 102, 255, 0.8)',
-                'rgba(255, 159, 64, 0.8)',
-                'rgba(199, 199, 199, 0.8)',
-                'rgba(83, 102, 255, 0.8)',
-              ],
-            },
-          ],
-        };
-      }
+    case 'muscle-balance': {
+      // C12 FIX: Use separateMetrics: false to get 'volume' field instead of 'totalVolume'
+      const muscleBalance = this.getMuscleGroupBalance({ separateMetrics: false });
+      const muscleData = Object.values(muscleBalance)
+        .filter((m) => m.volume > 0)
+        .sort((a, b) => b.volume - a.volume);
+      return {
+        type: 'doughnut',
+        title: t('progress.chart.muscle_balance.title'),
+        labels: muscleData.map((m) => m.name),
+        datasets: [
+          {
+            data: muscleData.map((m) => m.percentage),
+            backgroundColor: [
+              'rgba(255, 99, 132, 0.8)',
+              'rgba(54, 162, 235, 0.8)',
+              'rgba(255, 206, 86, 0.8)',
+              'rgba(75, 192, 192, 0.8)',
+              'rgba(153, 102, 255, 0.8)',
+              'rgba(255, 159, 64, 0.8)',
+              'rgba(199, 199, 199, 0.8)',
+              'rgba(83, 102, 255, 0.8)',
+            ],
+          },
+        ],
+      };
+    }
 
-      case 'duration-trends': {
-        const durationTrends = this.getWorkoutDurationTrends(8);
-        const durationLabels = durationTrends.trendData.map((d) => {
-          const date = new Date(d.date);
-          return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
-        });
-        return {
-          type: 'line',
-          title: t('progress.chart.duration_trends.title'),
-          labels: durationLabels,
-          datasets: [
-            {
-              label: t('progress.chart.duration_trends.dataset'),
-              data: durationTrends.trendData.map((d) => Math.round(d.duration / 60)),
-              borderColor: 'rgba(156, 39, 176, 1)',
-              backgroundColor: 'rgba(156, 39, 176, 0.1)',
-              tension: 0.1,
-            },
-          ],
-        };
-      }
+    case 'duration-trends': {
+      const durationTrends = this.getWorkoutDurationTrends(8);
+      const durationLabels = durationTrends.trendData.map((d) => {
+        const date = new Date(d.date);
+        return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+      });
+      return {
+        type: 'line',
+        title: t('progress.chart.duration_trends.title'),
+        labels: durationLabels,
+        datasets: [
+          {
+            label: t('progress.chart.duration_trends.dataset'),
+            data: durationTrends.trendData.map((d) => Math.round(d.duration / 60)),
+            borderColor: 'rgba(156, 39, 176, 1)',
+            backgroundColor: 'rgba(156, 39, 176, 0.1)',
+            tension: 0.1,
+          },
+        ],
+      };
+    }
 
-      case 'exercise-progression': {
-        if (!exerciseId) {
-          return { error: t('progress.chart.exercise_progression.error') };
-        }
-        const progression = this.getExerciseProgression(exerciseId);
-        return {
-          type: 'line',
-          title: t('progress.chart.exercise_progression.title', {
-            name: this.getExerciseName(exerciseId),
-          }),
-          labels: progression.map((p) => new Date(p.date).toLocaleDateString(intlLocale())),
-          datasets: [
-            {
-              label: t('progress.chart.exercise_progression.weight'),
-              data: progression.map((p) => p.weight),
-              borderColor: 'rgba(76, 175, 80, 1)',
-              tension: 0.1,
-            },
-            {
-              label: t('progress.chart.exercise_progression.volume'),
-              data: progression.map((p) => p.volume),
-              borderColor: 'rgba(33, 150, 243, 1)',
-              tension: 0.1,
-            },
-          ],
-        };
+    case 'exercise-progression': {
+      if (!exerciseId) {
+        return { error: t('progress.chart.exercise_progression.error') };
       }
+      const progression = this.getExerciseProgression(exerciseId);
+      return {
+        type: 'line',
+        title: t('progress.chart.exercise_progression.title', {
+          name: this.getExerciseName(exerciseId),
+        }),
+        labels: progression.map((p) => new Date(p.date).toLocaleDateString(intlLocale())),
+        datasets: [
+          {
+            label: t('progress.chart.exercise_progression.weight'),
+            data: progression.map((p) => p.weight),
+            borderColor: 'rgba(76, 175, 80, 1)',
+            tension: 0.1,
+          },
+          {
+            label: t('progress.chart.exercise_progression.volume'),
+            data: progression.map((p) => p.volume),
+            borderColor: 'rgba(33, 150, 243, 1)',
+            tension: 0.1,
+          },
+        ],
+      };
+    }
 
-      default:
-        return { error: t('progress.chart.unknown_type') };
+    default:
+      return { error: t('progress.chart.unknown_type') };
     }
   }
 

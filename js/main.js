@@ -111,7 +111,7 @@ async function initializeApp() {
       () => {
         voiceCuesService.initialize();
       },
-      { timeout: 2000 }
+      { timeout: 2000 },
     );
   } else {
     setTimeout(() => {
@@ -125,7 +125,7 @@ async function initializeApp() {
       () => {
         routineSchedulingService.startReminderCheck();
       },
-      { timeout: 3000 }
+      { timeout: 3000 },
     );
   } else {
     setTimeout(() => {
@@ -141,7 +141,7 @@ async function initializeApp() {
       () => {
         scheduleMediaPrecache();
       },
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
   } else {
     setTimeout(() => {
@@ -220,7 +220,7 @@ function ensureDataLoaded(key, fetchFn, { showErrorView = false, errorMessage = 
             import('./views/error-view.js')
               .then((module) => {
                 main.innerHTML = module.renderErrorView(
-                  errorMessage || t('error.load_failed', { item: key })
+                  errorMessage || t('error.load_failed', { item: key }),
                 );
               })
               .catch(() => {
@@ -278,6 +278,7 @@ function ensureAIConfigsLoaded() {
 
 // ==================== Render Route Map ====================
 // Centralized map of routes to their async render functions and args
+// Note: awaitRender property is set but not currently used by router logic
 const renderRoutes = {
   '#onboarding': {
     view: 'onboarding-view.js',
@@ -338,6 +339,7 @@ const renderRoutes = {
 // Routes with dynamic parameters
 // `args` is an array of parts[] indices to pass as params, or a function
 // receiving the split path that returns the params array.
+// Note: awaitRender property is set but not currently used by router logic
 const paramRoutes = {
   '#exercise/': {
     view: 'exercise-details-view.js',

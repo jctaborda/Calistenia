@@ -70,8 +70,8 @@ export function renderWorkoutDetailView(workoutIndex) {
       <div class="exercise-details">
         <h2>${t('workout_detail.exercise_details')}</h2>
         ${exercisesList
-          .map(
-            (exercise, exIndex) => `
+    .map(
+      (exercise, exIndex) => `
           <div class="exercise-card">
             <h3>${escapeHtml(exercise.exerciseName)}</h3>
             <p class="exercise-target"><strong>${t('completion.target', { sets: exercise.targetSets, reps: exercise.targetReps })}</strong></p>
@@ -83,55 +83,55 @@ export function renderWorkoutDetailView(workoutIndex) {
                     <th>${t('workout_detail.table_set')}</th>
                     <th>${t('workout_detail.table_reps')}</th>
                     ${(() => {
-                      // R-12 FIX: Check if ANY set in this exercise has weight data
-                      const hasWeightData = (exercise.actualRepsWithWeight || []).some(
-                        (w) => w && w.weight > 0
-                      );
-                      return hasWeightData ? `<th>${t('workout_detail.table_weight')}</th>` : '';
-                    })()}
+    // R-12 FIX: Check if ANY set in this exercise has weight data
+    const hasWeightData = (exercise.actualRepsWithWeight || []).some(
+      (w) => w && w.weight > 0,
+    );
+    return hasWeightData ? `<th>${t('workout_detail.table_weight')}</th>` : '';
+  })()}
                     <th>${t('workout_detail.table_set_time')}</th>
                     <th>${t('workout_detail.table_rest_time')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${(exercise.actualReps || [])
-                    .map((reps, setIndex) => {
-                      const setDetail = stats.setDetails[exIndex]?.[setIndex];
-                      const setTime = setDetail?.setTime ?? 0;
-                      const restTime = setDetail?.restTime ?? 0;
-                      const weight = exercise.actualRepsWithWeight?.[setIndex]?.weight || 0;
+    .map((reps, setIndex) => {
+      const setDetail = stats.setDetails[exIndex]?.[setIndex];
+      const setTime = setDetail?.setTime ?? 0;
+      const restTime = setDetail?.restTime ?? 0;
+      const weight = exercise.actualRepsWithWeight?.[setIndex]?.weight || 0;
 
-                      // Don't show rest time for the last set
-                      const isLastSet = (exercise.actualReps || []).length - 1 === setIndex;
-                      const displayRestTime = isLastSet ? 0 : restTime;
+      // Don't show rest time for the last set
+      const isLastSet = (exercise.actualReps || []).length - 1 === setIndex;
+      const displayRestTime = isLastSet ? 0 : restTime;
 
-                      return `
+      return `
                     <tr>
                       <td>${setIndex + 1}</td>
                       <td><strong>${reps}</strong></td>
                       ${(() => {
-                        // R-12 FIX: Only render weight cell if header exists (hasWeightData)
-                        const hasWeightData = (exercise.actualRepsWithWeight || []).some(
-                          (w) => w && w.weight > 0
-                        );
-                        if (!hasWeightData) return '';
-                        return weight > 0
-                          ? `<td><strong>${weight}</strong> ${weightUnit}</td>`
-                          : '<td>-</td>';
-                      })()}
+    // R-12 FIX: Only render weight cell if header exists (hasWeightData)
+    const hasWeightData = (exercise.actualRepsWithWeight || []).some(
+      (w) => w && w.weight > 0,
+    );
+    if (!hasWeightData) return '';
+    return weight > 0
+      ? `<td><strong>${weight}</strong> ${weightUnit}</td>`
+      : '<td>-</td>';
+  })()}
                       <td>${setTime > 0 ? formatDuration(setTime) : '-'}</td>
                       <td>${displayRestTime > 0 ? formatDuration(displayRestTime) : '-'}</td>
                     </tr>
                   `;
-                    })
-                    .join('')}
+    })
+    .join('')}
                 </tbody>
               </table>
             </div>
           </div>
-        `
-          )
-          .join('')}
+        `,
+    )
+    .join('')}
       </div>
 
       <!-- Action Buttons -->

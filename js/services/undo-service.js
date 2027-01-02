@@ -151,7 +151,7 @@ async function restoreItem(type, originalId) {
   try {
     const deletedItems = await getDeletedItemsByType(type);
     const deletedItem = deletedItems.find(
-      (d) => d.originalId === String(originalId) || d.originalId === Number(originalId)
+      (d) => d.originalId === String(originalId) || d.originalId === Number(originalId),
     );
     if (!deletedItem) {
       logger.warn('No deleted item found for restore:', originalId, type);
@@ -160,86 +160,86 @@ async function restoreItem(type, originalId) {
     // Restore based on type
     let success = false;
     switch (type) {
-      case 'exercise':
-        // Exercises are stored as an array, so we need to add it back
-        const exercises = await exercisesLoad();
-        if (!exercises.find((e) => String(e.id) === String(deletedItem.originalId))) {
-          exercises.push(deletedItem.item);
-          await saveExercises(exercises);
-          // H9 FIX: Update state after DB write
-          updateState({ exercises });
-        }
-        success = true;
-        break;
+    case 'exercise':
+      // Exercises are stored as an array, so we need to add it back
+      const exercises = await exercisesLoad();
+      if (!exercises.find((e) => String(e.id) === String(deletedItem.originalId))) {
+        exercises.push(deletedItem.item);
+        await saveExercises(exercises);
+        // H9 FIX: Update state after DB write
+        updateState({ exercises });
+      }
+      success = true;
+      break;
 
-      case 'module':
-        const modules = await loadModules();
-        if (!modules.find((m) => String(m.id) === String(deletedItem.originalId))) {
-          modules.push(deletedItem.item);
-          await saveModules(modules);
-          // H9 FIX: Update state after DB write
-          updateState({ modules });
-        }
-        success = true;
-        break;
+    case 'module':
+      const modules = await loadModules();
+      if (!modules.find((m) => String(m.id) === String(deletedItem.originalId))) {
+        modules.push(deletedItem.item);
+        await saveModules(modules);
+        // H9 FIX: Update state after DB write
+        updateState({ modules });
+      }
+      success = true;
+      break;
 
-      case 'routine':
-        const routines = await routinesLoad();
-        if (!routines.find((r) => String(r.id) === String(deletedItem.originalId))) {
-          routines.push(deletedItem.item);
-          await storeRoutines(routines);
-          // H9 FIX: Update state after DB write
-          updateState({ routines });
-        }
-        success = true;
-        break;
-      case 'body-metric':
-        // Restore body metric to user state
-        const state = getState();
-        const existingMetrics = state.user?.bodyMetrics || [];
-        const newItem = deletedItem.item;
+    case 'routine':
+      const routines = await routinesLoad();
+      if (!routines.find((r) => String(r.id) === String(deletedItem.originalId))) {
+        routines.push(deletedItem.item);
+        await storeRoutines(routines);
+        // H9 FIX: Update state after DB write
+        updateState({ routines });
+      }
+      success = true;
+      break;
+    case 'body-metric':
+      // Restore body metric to user state
+      const state = getState();
+      const existingMetrics = state.user?.bodyMetrics || [];
+      const newItem = deletedItem.item;
 
-        // Check if already exists by stable identity (date + weight + bodyFat);
-        // array indices are reassigned on delete and are not reliable.
-        const isSameMetric = (m) =>
-          m &&
+      // Check if already exists by stable identity (date + weight + bodyFat);
+      // array indices are reassigned on delete and are not reliable.
+      const isSameMetric = (m) =>
+        m &&
           newItem &&
           String(m.date) === String(newItem.date) &&
           Number(m.weight) === Number(newItem.weight) &&
           Number(m.bodyFat ?? 0) === Number(newItem.bodyFat ?? 0);
-        if (!existingMetrics.some(isSameMetric)) {
-          const updatedMetrics = [...existingMetrics, newItem].map((metric, i) => ({
-            ...metric,
-            index: i,
-          }));
+      if (!existingMetrics.some(isSameMetric)) {
+        const updatedMetrics = [...existingMetrics, newItem].map((metric, i) => ({
+          ...metric,
+          index: i,
+        }));
 
-          updateState({ user: { ...state.user, bodyMetrics: updatedMetrics } });
+        updateState({ user: { ...state.user, bodyMetrics: updatedMetrics } });
+      }
+      success = true;
+      break;
+
+    case 'workout-history':
+      // Restore workout to history and persist to IndexedDB
+      const historyState = getState();
+      const existingHistory = historyState.history || [];
+      const newWorkout = deletedItem.item;
+
+      // Check if already exists (by id, normalized)
+      if (
+        !existingHistory.some((w) => w && newWorkout && String(w.id) === String(newWorkout.id))
+      ) {
+        const updatedHistory = [...existingHistory, newWorkout];
+        updateState({ history: updatedHistory });
+        // H9 FIX: Persist to IndexedDB
+        try {
+          const { storeWorkout } = await import('./database.js');
+          await storeWorkout(newWorkout);
+        } catch (err) {
+          logger.warn('Failed to persist restored workout to IndexedDB:', err);
         }
-        success = true;
-        break;
-
-      case 'workout-history':
-        // Restore workout to history and persist to IndexedDB
-        const historyState = getState();
-        const existingHistory = historyState.history || [];
-        const newWorkout = deletedItem.item;
-
-        // Check if already exists (by id, normalized)
-        if (
-          !existingHistory.some((w) => w && newWorkout && String(w.id) === String(newWorkout.id))
-        ) {
-          const updatedHistory = [...existingHistory, newWorkout];
-          updateState({ history: updatedHistory });
-          // H9 FIX: Persist to IndexedDB
-          try {
-            const { storeWorkout } = await import('./database.js');
-            await storeWorkout(newWorkout);
-          } catch (err) {
-            logger.warn('Failed to persist restored workout to IndexedDB:', err);
-          }
-        }
-        success = true;
-        break;
+      }
+      success = true;
+      break;
     }
     if (success) {
       // Delete from deleted items store

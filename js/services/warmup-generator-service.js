@@ -54,7 +54,7 @@ export class WarmUpGeneratorService {
           muscleId,
           exercises,
           muscles,
-          selectedExerciseIds
+          selectedExerciseIds,
         );
         if (muscleWarmUp) {
           // H13 FIX: Skip if exercise already selected

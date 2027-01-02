@@ -54,8 +54,8 @@ export async function renderProfileView() {
   </form>
   
   ${
-    bodyMetrics.length > 0
-      ? `
+  bodyMetrics.length > 0
+    ? `
     <table class="metrics-table">
     <thead>
     <tr>
@@ -67,11 +67,11 @@ export async function renderProfileView() {
     </thead>
     <tbody>
     ${bodyMetrics
-      .map((metric, idx) => {
-        // Use metric.index if available, otherwise use array index
-        const metricIndex = typeof metric.index === 'number' ? metric.index : idx;
-        const metricDeleteKey = metric.id !== undefined ? metric.id : String(metricIndex);
-        return `
+    .map((metric, idx) => {
+      // Use metric.index if available, otherwise use array index
+      const metricIndex = typeof metric.index === 'number' ? metric.index : idx;
+      const metricDeleteKey = metric.id !== undefined ? metric.id : String(metricIndex);
+      return `
     <tr>
     <td>${formatDate(metric.date)}</td>
     <td>${metric.weight}</td>
@@ -79,33 +79,33 @@ export async function renderProfileView() {
     <td><button class="btn btn-danger btn-sm" data-delete-metric data-index="${metricIndex}" data-metric-id="${escapeHtml(metricDeleteKey)}" aria-label="${t('profile.metrics_delete')}">${t('profile.metrics_delete')}</button></td>
     </tr>
     `;
-      })
-      .join('')}
+    })
+    .join('')}
     </tbody>
     </table>
     `
-      : `<p class="metrics-empty">${t('profile.no_metrics')}</p>`
-  }
+    : `<p class="metrics-empty">${t('profile.no_metrics')}</p>`
+}
   
   ${
-    bodyMetrics.length > 0 && history.length > 0
-      ? `
+  bodyMetrics.length > 0 && history.length > 0
+    ? `
   <div class="weight-performance-chart">
     <h3>${t('profile.weight_performance_correlation')}</h3>
     <div id="weight-performance-chart-container"></div>
     <p class="chart-description">${t('profile.weight_performance_desc')}</p>
   </div>
   `
-      : ''
-  }
+    : ''
+}
   </div>
   
   <!-- Achievements Section -->
   <div class="profile-section">
   <h2>${t('profile.achievements')}</h2>
   ${
-    achievementStatus.some((a) => a.unlocked)
-      ? `
+  achievementStatus.some((a) => a.unlocked)
+    ? `
   <div class="achievements-section">
   ${achievementStatus
     .filter((a) => a.unlocked)
@@ -118,13 +118,13 @@ export async function renderProfileView() {
   <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
-  `
+  `,
     )
     .join('')}
   </div>
   `
-      : `<p class="achievements-empty">${t('profile.no_achievements')}</p>`
-  }
+    : `<p class="achievements-empty">${t('profile.no_achievements')}</p>`
+}
   
   <div class="potential-achievements">
   <h3>${t('profile.potential_achievements')}</h3>
@@ -139,7 +139,7 @@ export async function renderProfileView() {
   <p>${escapeHtml(ach.description)}</p>
   </div>
   </div>
-  `
+  `,
     )
     .join('')}
   </div>
@@ -148,13 +148,13 @@ export async function renderProfileView() {
   <div class="profile-section">
    <h2>${t('profile.workout_history')}</h2>
    ${
-     history.length === 0
-       ? `<p>${t('profile.no_workouts')}</p>`
-       : `
+  history.length === 0
+    ? `<p>${t('profile.no_workouts')}</p>`
+    : `
            <ul class="workout-history-list">
              ${history
-               .map(
-                 (w, index) => `
+    .map(
+      (w, index) => `
                 <li class="workout-item" data-workout-item data-index="${index}">
                  <div class="workout-info">
                    <span class="workout-routine">${escapeHtml(w.routine?.name || t('summary.custom_workout'))}</span>
@@ -163,12 +163,12 @@ export async function renderProfileView() {
                  ${w.completedExercises ? `<span class="workout-count">${t('profile.exercises_count', { count: w.completedExercises.length })}</span>` : ''}
                   <button class="btn btn-danger btn-sm" data-delete-workout data-index="${index}" aria-label="${t('profile.delete_workout_aria')}">✕</button>
                </li>
-             `
-               )
-               .join('')}
+             `,
+    )
+    .join('')}
            </ul>
          `
-   }
+}
    </div>
   
   <!-- Export/Import Section -->
@@ -248,7 +248,7 @@ async function initProfileStorageStats() {
   // Clear data button handler
   const handleClearData = async () => {
     const confirmed = await import('../services/confirmation-modal.js').then((m) =>
-      m.showConfirmation(t('profile.clear_confirm'))
+      m.showConfirmation(t('profile.clear_confirm')),
     );
 
     if (!confirmed) return;

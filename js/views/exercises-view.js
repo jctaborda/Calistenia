@@ -72,7 +72,7 @@ export async function renderExercisesView() {
     if (existingEmptyStateClearBtn) {
       existingEmptyStateClearBtn.removeEventListener(
         'click',
-        main._handleExercisesViewEmptyStateClear
+        main._handleExercisesViewEmptyStateClear,
       );
     }
     delete main._handleExercisesViewEmptyStateClear;
@@ -81,25 +81,6 @@ export async function renderExercisesView() {
     document.removeEventListener('stateChange', main._handleExercisesViewFavoriteListener);
     delete main._handleExercisesViewFavoriteListener;
   }
-
-  /**
-   * Get difficulty label from ID (with caching for performance)
-   */
-  const getDifficultyLabel = (() => {
-    const cache = new Map();
-    return (diffId) => {
-      if (!cache.has(diffId)) {
-        const diff = difficulties.find((d) => d.id === diffId);
-        cache.set(
-          diffId,
-          diff
-            ? ValidationService.sanitizeText(diff.label)
-            : t('exercises.difficulty_fallback', { id: diffId })
-        );
-      }
-      return cache.get(diffId);
-    };
-  })();
 
   /**
    * Apply filters efficiently using the filter state service
@@ -126,8 +107,6 @@ export async function renderExercisesView() {
    * Render pagination numbers (optimized - only updates text content)
    */
   function renderPaginationNumbers(container, current, total) {
-    const existingElements = Array.from(container.children);
-
     // Clear and rebuild pagination
     container.innerHTML = '';
 
@@ -406,7 +385,7 @@ export async function renderExercisesView() {
             <span>${ValidationService.sanitizeText(cat.name)}</span>
           </label>
         </li>
-      `
+      `,
         )
         .join('');
     }
@@ -422,7 +401,7 @@ export async function renderExercisesView() {
             <span>${ValidationService.sanitizeText(muscle.name_en || muscle.name)}</span>
           </label>
         </li>
-      `
+      `,
         )
         .join('');
     }
@@ -438,7 +417,7 @@ export async function renderExercisesView() {
             <span>${ValidationService.sanitizeText(eq.name)}</span>
           </label>
         </li>
-      `
+      `,
         )
         .join('');
     }
@@ -454,7 +433,7 @@ export async function renderExercisesView() {
             <span>${ValidationService.sanitizeText(diff.label)}</span>
           </label>
         </li>
-      `
+      `,
         )
         .join('');
     }
@@ -634,60 +613,60 @@ export async function renderExercisesView() {
       const updates = {};
 
       switch (filterType) {
-        case 'category':
-          if (checkbox.checked) {
-            if (!filters.selectedCategories.includes(value)) {
-              updates.selectedCategories = [...filters.selectedCategories, value];
-            }
-            updates.showAllCategories = false;
-          } else {
-            updates.selectedCategories = filters.selectedCategories.filter((id) => id !== value);
-            if (updates.selectedCategories.length === 0) {
-              updates.showAllCategories = true;
-            }
+      case 'category':
+        if (checkbox.checked) {
+          if (!filters.selectedCategories.includes(value)) {
+            updates.selectedCategories = [...filters.selectedCategories, value];
           }
-          break;
-        case 'muscle':
-          if (checkbox.checked) {
-            if (!filters.selectedMuscles.includes(value)) {
-              updates.selectedMuscles = [...filters.selectedMuscles, value];
-            }
-            updates.showAllMuscles = false;
-          } else {
-            updates.selectedMuscles = filters.selectedMuscles.filter((id) => id !== value);
-            if (updates.selectedMuscles.length === 0) {
-              updates.showAllMuscles = true;
-            }
+          updates.showAllCategories = false;
+        } else {
+          updates.selectedCategories = filters.selectedCategories.filter((id) => id !== value);
+          if (updates.selectedCategories.length === 0) {
+            updates.showAllCategories = true;
           }
-          break;
-        case 'equipment':
-          if (checkbox.checked) {
-            if (!filters.selectedEquipment.includes(value)) {
-              updates.selectedEquipment = [...filters.selectedEquipment, value];
-            }
-            updates.showAllEquipment = false;
-          } else {
-            updates.selectedEquipment = filters.selectedEquipment.filter((id) => id !== value);
-            if (updates.selectedEquipment.length === 0) {
-              updates.showAllEquipment = true;
-            }
+        }
+        break;
+      case 'muscle':
+        if (checkbox.checked) {
+          if (!filters.selectedMuscles.includes(value)) {
+            updates.selectedMuscles = [...filters.selectedMuscles, value];
           }
-          break;
-        case 'difficulty':
-          if (checkbox.checked) {
-            if (!filters.selectedDifficulties.includes(value)) {
-              updates.selectedDifficulties = [...filters.selectedDifficulties, value];
-            }
-            updates.showAllDifficulties = false;
-          } else {
-            updates.selectedDifficulties = filters.selectedDifficulties.filter(
-              (id) => id !== value
-            );
-            if (updates.selectedDifficulties.length === 0) {
-              updates.showAllDifficulties = true;
-            }
+          updates.showAllMuscles = false;
+        } else {
+          updates.selectedMuscles = filters.selectedMuscles.filter((id) => id !== value);
+          if (updates.selectedMuscles.length === 0) {
+            updates.showAllMuscles = true;
           }
-          break;
+        }
+        break;
+      case 'equipment':
+        if (checkbox.checked) {
+          if (!filters.selectedEquipment.includes(value)) {
+            updates.selectedEquipment = [...filters.selectedEquipment, value];
+          }
+          updates.showAllEquipment = false;
+        } else {
+          updates.selectedEquipment = filters.selectedEquipment.filter((id) => id !== value);
+          if (updates.selectedEquipment.length === 0) {
+            updates.showAllEquipment = true;
+          }
+        }
+        break;
+      case 'difficulty':
+        if (checkbox.checked) {
+          if (!filters.selectedDifficulties.includes(value)) {
+            updates.selectedDifficulties = [...filters.selectedDifficulties, value];
+          }
+          updates.showAllDifficulties = false;
+        } else {
+          updates.selectedDifficulties = filters.selectedDifficulties.filter(
+            (id) => id !== value,
+          );
+          if (updates.selectedDifficulties.length === 0) {
+            updates.showAllDifficulties = true;
+          }
+        }
+        break;
       }
 
       // Apply updates to the service

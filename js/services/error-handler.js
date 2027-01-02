@@ -26,6 +26,7 @@ export function handleError(error, messageKey, context = '') {
  * @param {Error} error - The error object
  * @param {string} messageKey - i18n key for the error message
  * @param {string} context - Optional context for logging
+ * @deprecated This function is not used externally. Kept for potential external use.
  */
 export function logError(error, messageKey, context = '') {
   const contextPrefix = context ? `[${context}] ` : '';
@@ -38,6 +39,8 @@ export function logError(error, messageKey, context = '') {
  * @param {string} messageKey - i18n key for the base message
  * @param {Error} error - Optional error object for details
  * @returns {string} Formatted error message
+ * @deprecated This function uses exercise-form-specific key 'exercise_form.with_details'.
+ * It's not generic and should not be used outside exercise form context.
  */
 export function createErrorMessage(messageKey, error = null) {
   const message = t(messageKey);

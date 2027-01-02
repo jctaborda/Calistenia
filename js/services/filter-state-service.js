@@ -221,7 +221,7 @@ export class FilterStateService {
       filtered = filtered.filter((ex) => {
         const exerciseDiffIds = Array.isArray(ex.difficulty) ? ex.difficulty : [ex.difficulty];
         return filters.selectedDifficulties.some((difficultyId) =>
-          exerciseDiffIds.includes(difficultyId)
+          exerciseDiffIds.includes(difficultyId),
         );
       });
     }

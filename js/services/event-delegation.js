@@ -181,6 +181,7 @@ function handleStartRoutinesFromHome(programIndex) {
 
 /**
  * Handle edit routine action
+ * @deprecated This function is not used externally. Kept for potential external use.
  */
 export function handleEditRoutines(type, id) {
   updateState({
@@ -191,6 +192,7 @@ export function handleEditRoutines(type, id) {
 
 /**
  * Handle copy routine action
+ * @deprecated This function is not used externally. Kept for potential external use.
  */
 export function handleCopyRoutines(type, id) {
   const state = getState();
@@ -422,6 +424,10 @@ function handleErrorCodeClick(e) {
  * ==================== ACTION HANDLERS ====================
  */
 
+/**
+ * Handle delete routine action
+ * @deprecated This function is not used externally. Kept for potential external use.
+ */
 export async function handleDeleteRoutines(type, id) {
   const state = getState();
 
@@ -429,7 +435,7 @@ export async function handleDeleteRoutines(type, id) {
     const routine = state.routines?.find((p) => String(p.id) === String(id));
     if (routine) {
       const confirmed = await showConfirmationModal(
-        t('routines.delete_confirm', { name: routine.name })
+        t('routines.delete_confirm', { name: routine.name }),
       );
       if (confirmed) {
         try {
@@ -714,6 +720,7 @@ async function handleCommentSubmit(form) {
 
 /**
  * Get current editing module (for undo save)
+ * @deprecated This function is not used externally. Kept for potential external use.
  */
 export function setCurrentEditingModule(module) {
   window.currentEditingModule = module;
@@ -721,6 +728,7 @@ export function setCurrentEditingModule(module) {
 
 /**
  * Clean up all event listeners and release references
+ * @deprecated This function is not used externally. Kept for potential external use.
  */
 export function cleanupEventDelegation() {
   handlers.forEach(({ el, type, fn }) => {

@@ -7,6 +7,7 @@ import { installPromptService } from '../services/install-prompt-service.js';
 
 /**
  * Render install banner HTML
+ * @deprecated This function is only used internally by showInstallBanner. Kept for potential external use.
  */
 export function renderInstallBanner() {
   return `
@@ -63,7 +64,7 @@ function markBannerDismissed() {
       JSON.stringify({
         version: INSTALL_BANNER_VERSION,
         timestamp: Date.now(),
-      })
+      }),
     );
   } catch (e) {
     // If localStorage is unavailable, silently fail (banner will show again)
@@ -73,6 +74,7 @@ function markBannerDismissed() {
 
 /**
  * Show the install banner
+ * @deprecated This function is only used internally via the pwaInstallPrompt event listener. Kept for potential external use.
  */
 export function showInstallBanner() {
   // Check if app is already installed
@@ -151,6 +153,7 @@ export function showInstallBanner() {
 
 /**
  * Hide the install banner
+ * @deprecated This function is not used externally. Kept for potential external use.
  */
 export function hideInstallBanner() {
   const banner = document.getElementById('install-banner');

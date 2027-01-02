@@ -193,7 +193,7 @@ class InstallPromptService {
     document.dispatchEvent(
       new CustomEvent('pwaInstallPrompt', {
         detail: { message },
-      })
+      }),
     );
   }
 
@@ -250,7 +250,7 @@ class InstallPromptService {
     document.dispatchEvent(
       new CustomEvent('pwaInstallTrack', {
         detail: installData,
-      })
+      }),
     );
   }
 

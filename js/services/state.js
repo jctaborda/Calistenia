@@ -61,6 +61,7 @@ function isValidImmutableUpdate(original, newValue) {
  * @param {*} newValue - New value being assigned
  * @param {string} path - Path for error message
  * @returns {*} The value to use (cloned if necessary)
+ * @deprecated This function is not used by updateState. It uses isValidImmutableUpdate instead.
  */
 function enforceImmutable(original, newValue, path = 'state') {
   if (typeof original === 'object' && original !== null) {
@@ -433,7 +434,7 @@ export async function initializeState() {
       if (stateHistory.length > 0) {
         // Migrate localStorage workouts to IDB (one-time migration)
         logger.info(
-          `[State] Migrating ${stateHistory.length} workouts from localStorage to IndexedDB`
+          `[State] Migrating ${stateHistory.length} workouts from localStorage to IndexedDB`,
         );
         await storeWorkouts(stateHistory);
         state = deepFreeze({ ...state, history: stateHistory });

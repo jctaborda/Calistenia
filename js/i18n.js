@@ -61,7 +61,7 @@ const translations = {
 
     // Onboarding
     'onboarding.title': 'Welcome to Calisthenics Mastery',
-    'onboarding.subtitle': "Let's personalize your experience",
+    'onboarding.subtitle': 'Let\'s personalize your experience',
     'onboarding.name_label': 'Your Name',
     'onboarding.name_placeholder': 'Enter your name',
     'onboarding.skip': 'Skip',
@@ -249,7 +249,7 @@ const translations = {
 
     // Progress & Analytics
     'progress.not_enough_data': 'Not enough data',
-    'progress.progression_reason': "You're averaging {{reps}} reps. Consider increasing weight!",
+    'progress.progression_reason': 'You\'re averaging {{reps}} reps. Consider increasing weight!',
     'progress.keep_training': 'Keep training at current weight',
     'progress.title': 'Progress & Analytics',
     'progress.total_workouts': 'Total Workouts',
@@ -261,7 +261,7 @@ const translations = {
     'progress.weight_progress': 'Weight Progress',
     'progress.weight_progress_exercises': 'Weight Progression by Exercise',
     'progress.weight_progress.description':
-      "Track your weight progression across exercises. Shows volume (reps × weight) over time for exercises where you've used weight.",
+      'Track your weight progression across exercises. Shows volume (reps × weight) over time for exercises where you\'ve used weight.',
     'progress.weight_progress.empty':
       'No weight data yet. Start adding weight to your exercises to track progression!',
     'progress.muscle_balance': 'Muscle Balance',
@@ -563,7 +563,7 @@ const translations = {
     'shared_workout.title': 'Shared Workout',
     'shared_workout.not_found': 'Workout Not Found',
     'shared_workout.not_found_desc':
-      "The shared workout you're looking for doesn't exist or has been removed.",
+      'The shared workout you\'re looking for doesn\'t exist or has been removed.',
     'shared_workout.back': 'Back to Home',
     'shared_workout.shared_on': 'Shared on',
     'shared_workout.comments': 'Comments',
@@ -644,7 +644,7 @@ const translations = {
     // Exercise Details
     'exercise_details.no_description': 'No description available.',
     'exercise_details.none_specified': 'None specified',
-    'exercise_details.progression_none': "None - you've mastered this exercise!",
+    'exercise_details.progression_none': 'None - you\'ve mastered this exercise!',
     'exercise_details.image': 'image',
     'exercise_details.not_found': 'Exercise not found.',
     'exercise_details.exercise_information': 'Exercise Information',
@@ -825,7 +825,7 @@ const translations = {
     'summary.completed_exercises': 'You completed {{count}} exercises today! Great work!',
     'summary.total_volume': 'Total Volume:',
     'summary.recent_achievements': '🎉 Recent Achievements',
-    'summary.feedback_heading': "How was today's workout?",
+    'summary.feedback_heading': 'How was today\'s workout?',
     'summary.feedback_instruction': 'Rate the difficulty to help us improve your future workouts:',
     'summary.rating_easy': 'Too Easy',
     'summary.rating_right': 'Just Right',
@@ -857,7 +857,7 @@ const translations = {
     'completion.total_sets': 'Total Sets Completed:',
     'completion.avg_rest': 'Avg Rest Time:',
     'completion.log_reps_prompt':
-      "Great job! Now let's log the reps you actually completed for each set.",
+      'Great job! Now let\'s log the reps you actually completed for each set.',
     'completion.achievements_unlocked': '🎉 Achievements Unlocked!',
     'completion.target': 'Target: {{sets}} sets ✕ {{reps}} reps',
     'completion.set_reps': 'Set {{number}} - Reps completed:',
@@ -961,7 +961,7 @@ const translations = {
     'skill_module_detail.view_details': 'View Details →',
     'skill_module_detail.congrats': '🎉 Congratulations!',
     'skill_module_detail.congrats_desc':
-      "You've completed all exercises in the {{name}} progression. Great work on your dedication and progress!",
+      'You\'ve completed all exercises in the {{name}} progression. Great work on your dedication and progress!',
 
     // Skills Tree
     'skills_tree.basic_skills': 'Basic Skills',
@@ -998,7 +998,7 @@ const translations = {
     'exercise_form.progression_hint':
       'Hold Ctrl/Cmd to select multiple exercises that are progressions from this one.',
     'exercise_form.form_cue_placeholder': 'e.g., Keep your core tight',
-    'exercise_form.mistake_placeholder': "e.g., Don't let hips sag",
+    'exercise_form.mistake_placeholder': 'e.g., Don\'t let hips sag',
     'exercise_form.remove': 'Remove',
 
     // Exercise Form - Toast messages (M-09 FIX)

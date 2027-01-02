@@ -131,7 +131,7 @@ export async function renderRoutinesView() {
         if (routine) {
           const routineName = routine.name;
           const confirmed = await showConfirmation(
-            t('routines.delete_confirm_recovery', { name: routineName })
+            t('routines.delete_confirm_recovery', { name: routineName }),
           );
           if (confirmed) {
             try {
@@ -169,7 +169,7 @@ export async function renderRoutinesView() {
       const restoreKey = String(restoreBtn.getAttribute('data-id'));
       // Find the deleted routine by tombstone key (fallback to original id)
       const deletedRoutine = deletedRoutines.find(
-        (r) => String(r.tombstoneId) === restoreKey || String(r.originalId) === restoreKey
+        (r) => String(r.tombstoneId) === restoreKey || String(r.originalId) === restoreKey,
       );
 
       // R-3 FIX: Check item exists before disabling button
@@ -181,7 +181,7 @@ export async function renderRoutinesView() {
       // R-3 FIX: Pass raw name to modal (no double-escaping)
       const routineName = deletedRoutine.name || t('routines.this_routine');
       const confirmed = await showConfirmation(
-        t('routines.restore_confirm', { name: routineName })
+        t('routines.restore_confirm', { name: routineName }),
       );
       if (confirmed) {
         try {
@@ -233,7 +233,7 @@ export async function renderRoutinesView() {
     if (permDeleteBtn) {
       const deletedItemId = String(permDeleteBtn.getAttribute('data-id'));
       const deletedRoutine = deletedRoutines.find(
-        (r) => String(r.tombstoneId) === deletedItemId || String(r.id) === deletedItemId
+        (r) => String(r.tombstoneId) === deletedItemId || String(r.id) === deletedItemId,
       );
 
       // R-3 FIX: Check item exists before disabling button
@@ -245,7 +245,7 @@ export async function renderRoutinesView() {
       // R-3 FIX: Pass raw name to modal (no double-escaping)
       const routineName = deletedRoutine.name || t('routines.this_routine');
       const confirmed = await showConfirmation(
-        t('routines.permanent_delete_confirm', { name: routineName })
+        t('routines.permanent_delete_confirm', { name: routineName }),
       );
       if (confirmed) {
         try {
@@ -299,7 +299,7 @@ export async function renderRoutinesView() {
           document.dispatchEvent(
             new CustomEvent('routineStarted', {
               detail: { routineId: routine.id, routineName: routine.name },
-            })
+            }),
           );
 
           window.location.hash = '#active-workout';
@@ -323,19 +323,19 @@ export async function renderRoutinesView() {
   
       <!-- Routines List -->
       ${
-        allRoutines.length === 0
-          ? `
+  allRoutines.length === 0
+    ? `
         <div class="empty-state">
           <h2>${t('routines.no_routines')}</h2>
           <p>${t('routines.create')}</p>
           <button class="btn btn-primary" id="create-from-empty">${t('routines.create')}</button>
         </div>
       `
-          : `
+    : `
         <div class="list-container">
           ${allRoutines
-            .map(
-              (p) => `
+    .map(
+      (p) => `
             <div class="routine-card" data-type="routine" data-id="${escapeHtml(p.id)}">
               <div class="routine-header">
                 <h3 class="routine-name-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="view">${escapeHtml(p.name)}</h3>
@@ -353,24 +353,24 @@ export async function renderRoutinesView() {
                 <button class="btn btn-danger delete-btn" data-type="routine" data-id="${escapeHtml(p.id)}" data-action="delete" aria-label="${t('routines.delete_aria')}">${t('common.delete')}</button>
               </div>
             </div>
-          `
-            )
-            .join('')}
+          `,
+    )
+    .join('')}
         </div>
       `
-      }
+}
     
     <!-- Recently Deleted Section -->
     ${
-      deletedRoutines.length > 0
-        ? `
+  deletedRoutines.length > 0
+    ? `
       <div class="card deleted-section">
         <h2 class="section-title">🗑️ ${t('routines.recently_deleted', { count: deletedRoutines.length })}</h2>
         <p class="small-text text-muted">${t('routines.recently_deleted_desc')}</p>
         <div class="list-container">
           ${deletedRoutines
-            .map(
-              (r) => `
+    .map(
+      (r) => `
             <div class="routine-card deleted-card" data-type="routine" data-id="${escapeHtml(r.originalId)}">
               <div class="routine-header">
                 <h3 class="routine-name">${escapeHtml(r.name)}</h3>
@@ -382,14 +382,14 @@ export async function renderRoutinesView() {
                 <button class="btn btn-danger permanently-delete-btn" data-type="routine" data-id="${escapeHtml(r.tombstoneId ?? r.id)}" data-action="permanently-delete">${t('routines.delete_forever_btn')}</button>
               </div>
             </div>
-          `
-            )
-            .join('')}
+          `,
+    )
+    .join('')}
         </div>
       </div>
     `
-        : ''
-    }
+    : ''
+}
     </div>
   `;
 

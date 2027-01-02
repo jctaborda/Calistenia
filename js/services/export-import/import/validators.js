@@ -169,7 +169,7 @@ function validateSchema(data, schema, path = 'root') {
   // Allowed values check
   if (schema.allowedValues && !schema.allowedValues.includes(data)) {
     errors.push(
-      `${path}: Value '${data}' not in allowed list: [${schema.allowedValues.join(', ')}]`
+      `${path}: Value '${data}' not in allowed list: [${schema.allowedValues.join(', ')}]`,
     );
     return { success: false, errors };
   }
@@ -244,7 +244,7 @@ export function validateImportData(importData) {
     // Check version compatibility
     if (importData.version !== EXPORT_VERSION) {
       validation.errors.push(
-        `Version mismatch: File version '${importData.version}' not compatible with app version '${EXPORT_VERSION}'`
+        `Version mismatch: File version '${importData.version}' not compatible with app version '${EXPORT_VERSION}'`,
       );
       validation.success = false;
     }
@@ -285,7 +285,7 @@ export function validateImportData(importData) {
             const result = validateSchema(
               mod,
               MODULE_ITEM_SCHEMA,
-              `root.skillModules.${locale}[${index}]`
+              `root.skillModules.${locale}[${index}]`,
             );
             if (!result.success) validation.errors.push(...result.errors);
           });

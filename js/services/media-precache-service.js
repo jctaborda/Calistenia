@@ -136,7 +136,7 @@ export async function precacheExerciseMedia() {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return true;
-      })
+      }),
     );
     for (const result of results) {
       if (result.status === 'fulfilled') {
@@ -155,7 +155,7 @@ export async function precacheExerciseMedia() {
   }
 
   logger.info(
-    `[MediaPrecache] Cached ${cached}/${urls.length} exercise media files (SW ${swVersion})`
+    `[MediaPrecache] Cached ${cached}/${urls.length} exercise media files (SW ${swVersion})`,
   );
   return { status: 'done', cached, failed, total: urls.length, swVersion };
 }

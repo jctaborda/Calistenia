@@ -56,6 +56,9 @@ async function fetchLocaleDataDeduped() {
 
 /**
  * Clear fetch promises for a specific locale (useful on locale change)
+ * @deprecated This function has a latent race condition and is not used externally.
+ * The race: if a new fetch starts for the same locale before the old one completes,
+ * clearing the promise will delete the newer in-flight promise via stale finally.
  */
 export function clearFetchPromises(locale) {
   const targetLocale = locale || getLocale();
@@ -66,6 +69,7 @@ export function clearFetchPromises(locale) {
 
 /**
  * Clear all fetch promises (useful on app reset)
+ * @deprecated This function is not used externally. Kept for potential external use.
  */
 export function clearAllFetchPromises() {
   fetchPromises.clear();
@@ -78,6 +82,7 @@ let cachedDataFile = null; // Stores the parsed data.json to distribute to store
 
 /**
  * Get the appropriate data filename based on current locale
+ * @deprecated This function is not used externally. Kept for potential external use.
  */
 export function getDataFilename() {
   const locale = getLocale();
@@ -310,7 +315,7 @@ function isUsableLocaleData(data) {
     typeof data === 'object' &&
     Array.isArray(data.exercises) &&
     Array.isArray(data.routines) &&
-    Array.isArray(data.categories)
+    Array.isArray(data.categories),
   );
 }
 
@@ -457,7 +462,10 @@ export async function loadAllRoutines() {
   return loadFromCacheOrFetch(routinesLoad, cachedDataFile?.routines);
 }
 
-// Clear all data cache (for debugging/testing)
+/**
+ * Clear all data cache (for debugging/testing)
+ * @deprecated This function is not used externally. Kept for potential external use.
+ */
 export async function clearDataCache() {
   // H6 FIX: Serialize through mutation chain to prevent races with in-flight loads
   return runCacheMutation(async () => {
@@ -480,7 +488,10 @@ export async function clearDataCache() {
   });
 }
 
-// Get the current cached data (for admin page and other consumers)
+/**
+ * Get the current cached data (for admin page and other consumers)
+ * @deprecated This function is not used externally. Kept for potential external use.
+ */
 export function getCachedData() {
   return cachedDataFile;
 }

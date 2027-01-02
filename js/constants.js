@@ -24,6 +24,7 @@ export const BODY_FAT_MIN = 3;
 export const BODY_FAT_MAX = 60;
 
 // UI constants
+/** @deprecated VIEW_INIT_DELAY_MS is unused. Kept for potential future use. */
 export const VIEW_INIT_DELAY_MS = 100;
 
 // Cleanup initial delay (ms)

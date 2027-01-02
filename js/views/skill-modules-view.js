@@ -47,17 +47,17 @@ export async function renderSkillModulesView() {
       
       <ul class="modules-list">
         ${modulesData
-          .map((module) => {
-            // R-17 FIX: Calculate actual percentage instead of binary 0/100
-            const exercises = module.exercises || [];
-            const completedCount = exercises.filter((exId) =>
-              isExerciseCompleted(exId, history)
-            ).length;
-            const progress =
+    .map((module) => {
+      // R-17 FIX: Calculate actual percentage instead of binary 0/100
+      const exercises = module.exercises || [];
+      const completedCount = exercises.filter((exId) =>
+        isExerciseCompleted(exId, history),
+      ).length;
+      const progress =
               exercises.length > 0 ? Math.round((completedCount / exercises.length) * 100) : 0;
-            const isCompleted = progress === 100;
+      const isCompleted = progress === 100;
 
-            return `
+      return `
             <li class="module-item">
               <div class="workout-card module-card">
                 <h3 class="module-title">${escapeHtml(module.name)}</h3>
@@ -75,8 +75,8 @@ export async function renderSkillModulesView() {
               </div>
             </li>
           `;
-          })
-          .join('')}
+    })
+    .join('')}
       </ul>
     </div>
   `;

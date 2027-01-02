@@ -93,7 +93,7 @@ export async function renderSkillsTreeView() {
         const moduleProgress = associatedModules.map((mod) => {
           const modExercises = moduleExerciseMap[mod.id]?.exerciseIds || new Set();
           const completedCount = [...modExercises].filter((eId) =>
-            isExerciseCompleted(eId, history)
+            isExerciseCompleted(eId, history),
           ).length;
           // M-15: Guard against division by zero for empty modules
           const progress =
@@ -139,7 +139,7 @@ export async function renderSkillsTreeView() {
     if (node.prerequisites && node.prerequisites.length > 0) {
       for (const prereqId of node.prerequisites) {
         const prereqNode = exercisesData.nodes.find(
-          (n) => String(n.exerciseId) === String(prereqId)
+          (n) => String(n.exerciseId) === String(prereqId),
         );
         if (!prereqNode) continue;
         if (prereqNode.exerciseId && !isExerciseCompleted(prereqNode.exerciseId, history)) {
@@ -164,7 +164,7 @@ export async function renderSkillsTreeView() {
         if (!node) continue;
         const prereqsDone = node.prerequisites.every((prereqId) => {
           const prereqNode = exercisesData.nodes.find(
-            (n) => String(n.exerciseId) === String(prereqId)
+            (n) => String(n.exerciseId) === String(prereqId),
           );
           return !prereqNode || isExerciseCompleted(prereqNode.exerciseId, history);
         });
@@ -278,7 +278,7 @@ export async function renderSkillsTreeView() {
     const totalGaps = Object.keys(depthGroups).length * MODULE_GAP;
     const svgHeight = Math.max(
       500,
-      filteredNodes.length * NODE_SPACING_Y + totalGaps + PADDING * 3
+      filteredNodes.length * NODE_SPACING_Y + totalGaps + PADDING * 3,
     );
 
     // Store node positions for connection drawing
@@ -384,9 +384,9 @@ export async function renderSkillsTreeView() {
           const overallModuleProgress =
             node.moduleProgress.length > 0
               ? Math.round(
-                  node.moduleProgress.reduce((sum, m) => sum + m.progress, 0) /
-                    node.moduleProgress.length
-                )
+                node.moduleProgress.reduce((sum, m) => sum + m.progress, 0) /
+                    node.moduleProgress.length,
+              )
               : 0;
 
           let strokeColor, fillColor;
@@ -434,12 +434,12 @@ export async function renderSkillsTreeView() {
           svgNodes.push(`
             <g class="node" data-node-id="${node.exerciseId}" ${tooltipData}>
               ${
-                isCompleted
-                  ? `
+  isCompleted
+    ? `
                 <circle cx="${x}" cy="${y}" r="${radius + 5}" fill="none" stroke="var(--btn-start, #4CAF50)" stroke-width="3"/>
               `
-                  : ''
-              }
+    : ''
+}
               ${pulseRing}
               <circle
                 cx="${x}"
@@ -452,16 +452,16 @@ export async function renderSkillsTreeView() {
               />
               ${progressRing}
               ${
-                isCompleted
-                  ? `
+  isCompleted
+    ? `
                 <text x="${x}" y="${y + 3}" text-anchor="middle" font-size="12" fill="var(--btn-start, #4CAF50)" font-weight="bold">✅</text>
               `
-                  : isNext
-                    ? `
+    : isNext
+      ? `
                 <text x="${x}" y="${y + 3}" text-anchor="middle" font-size="10" fill="var(--warning-dark, #FF9800)" font-weight="bold">→</text>
               `
-                    : ''
-              }
+      : ''
+}
               <text
                 x="${x}"
                 y="${labelY}"
